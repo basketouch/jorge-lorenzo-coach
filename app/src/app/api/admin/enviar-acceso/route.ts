@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { correoCoach, parrafo, boton, textoABloques, esc } from "@/lib/email-shell";
 import { requireAdmin } from "@/lib/admin-guard";
+import { findAuthUserByEmail } from "@/lib/find-auth-user";
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY!;
 const SENDER = { name: "Jorge Lorenzo Coach", email: "info@jorgelorenzo.coach" };
@@ -14,8 +15,7 @@ export async function POST(req: NextRequest) {
   if (!email) return NextResponse.json({ error: "email es obligatorio" }, { status: 400 });
 
   // 1. Comprobar si ya existe en Auth
-  const { data: lista } = await admin.auth.admin.listUsers();
-  const usuarioAuth = lista?.users?.find((u) => u.email === email);
+  const usuarioAuth = await findAuthUserByEmail(admin, email);
 
   if (!usuarioAuth) {
     // 2. Crear usuario en Auth (email confirmado, sin contraseña)
@@ -54,8 +54,7 @@ export async function POST(req: NextRequest) {
 
   // 4. Actualizar nombre/apellido en usuarios por UUID de auth
   if (nombre?.trim() || apellido?.trim()) {
-    const { data: authList2 } = await admin.auth.admin.listUsers();
-    const authUser = authList2?.users?.find((u) => u.email === email);
+    const authUser = await findAuthUserByEmail(admin, email);
     if (authUser) {
       await admin.from("usuarios")
         .update({ nombre: nombre?.trim() || null, apellido: apellido?.trim() || null })

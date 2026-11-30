@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
+import { findAuthUserByEmail } from "@/lib/find-auth-user";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -60,8 +61,7 @@ export async function POST(req: NextRequest) {
   // Buscar o crear usuario
   let userId: string;
   let usuarioNuevo = false;
-  const { data: existingUsers } = await supabase.auth.admin.listUsers();
-  const existingUser = existingUsers?.users?.find((u) => u.email === customerEmail);
+  const existingUser = await findAuthUserByEmail(supabase, customerEmail);
 
   if (existingUser) {
     userId = existingUser.id;
