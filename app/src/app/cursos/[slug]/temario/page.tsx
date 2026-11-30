@@ -45,7 +45,7 @@ export default async function TemarioPage({ params }: { params: Promise<{ slug: 
             Qué hay dentro, vídeo a vídeo.
           </h2>
           <p style={{ fontSize: 17, color: "var(--texto-suave)", lineHeight: 1.7, marginBottom: 12 }}>
-            {capitulos.length} capítulos y {totalVideos} vídeos. De cada uno puedes leer de qué trata y qué sabrás hacer al terminarlo.
+            {capitulos.length} capítulos y {totalVideos} vídeos. De cada uno puedes leer de qué trata y qué objetivos persigue. Los resúmenes describen lo que Jorge Lorenzo explica en cada vídeo; el curso no incluye evaluación.
           </p>
         </div>
       </div>
@@ -74,7 +74,7 @@ export default async function TemarioPage({ params }: { params: Promise<{ slug: 
               <h3 style={{ fontSize: "clamp(22px, 3.2vw, 30px)", marginBottom: 6 }}>{c.titulo}</h3>
               <p style={{ fontSize: 14, color: "var(--oro)", fontWeight: 700, marginBottom: 20 }}>{c.meta}</p>
 
-              <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 10 }}>Al terminar, el entrenador es capaz de:</p>
+              <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 10 }}>Al terminar, el entrenador podrá:</p>
               <ul style={{ listStyle: "disc", display: "grid", gap: 8, paddingLeft: 20, marginBottom: 28, color: "var(--texto-suave)", fontSize: 15, lineHeight: 1.6 }}>
                 {c.objetivos.map((o) => (
                   <li key={o}>{o}</li>
