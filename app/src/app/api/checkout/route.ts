@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
-    success_url: `${origin}/cuenta?compra=ok`,
+    success_url: `${origin}/gracias?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/cursos`,
   });
 
