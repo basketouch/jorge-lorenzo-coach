@@ -165,6 +165,11 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
               {/* Temario */}
               <div>
                 <p className="section-label">Temario completo</p>
+                {slug === "laboratorio-2526" && (
+                  <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 20, lineHeight: 1.6 }}>
+                    ¿Quieres más detalle? <a href={`/cursos/${slug}/temario`} style={{ color: "var(--oro)" }}>Ver el temario detallado</a>, con el resumen y los objetivos de cada vídeo.
+                  </p>
+                )}
                 <CurriculumAccordion modulos={modulos} slug={slug} />
               </div>
             </div>
