@@ -58,7 +58,7 @@ export default function LoginForm() {
         setLoading(false);
         return;
       }
-      const { error } = await supabase.auth.signUp({
+      const { data: registro, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -73,6 +73,14 @@ export default function LoginForm() {
         } else {
           setError(error.message);
         }
+        setLoading(false);
+        return;
+      }
+
+      // Con confirmación por email, Supabase no da error si el email ya tiene cuenta (por ejemplo, una
+      // compra reciente) y tampoco envía nada: se reconoce porque el usuario viene sin identidades.
+      if (registro.user && (registro.user.identities?.length ?? 0) === 0) {
+        setError("Ya existe una cuenta con ese email. Si acabas de comprar, pulsa «¿Olvidaste tu contraseña?» para crear tu contraseña y entrar.");
         setLoading(false);
         return;
       }
