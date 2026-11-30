@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
+import { sendAccessEmail } from "@/lib/access-email";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -52,13 +53,13 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jorgelorenzo.coach";
 
   const [nombre = "", ...apellidoParts] = customerName.trim().split(" ");
   const apellido = apellidoParts.join(" ");
 
   // Buscar o crear usuario
   let userId: string;
+  let usuarioNuevo = false;
   const { data: existingUsers } = await supabase.auth.admin.listUsers();
   const existingUser = existingUsers?.users?.find((u) => u.email === customerEmail);
 
@@ -76,14 +77,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Error creando usuario" }, { status: 500 });
     }
     userId = newUser.user.id;
+    usuarioNuevo = true;
   }
 
-  // Enviar magic link para acceso inmediato
-  await supabase.auth.admin.generateLink({
-    type: "magiclink",
-    email: customerEmail,
-    options: { redirectTo: `${siteUrl}/cuenta` },
-  });
+  // Cuenta nueva: enviar el email para crear la contraseña y entrar. Si el envío falla no se rechaza
+  // el webhook (Stripe lo reintentaría y se duplicaría la compra); queda en el log y se puede reenviar
+  // desde el panel de admin.
+  if (usuarioNuevo) {
+    await sendAccessEmail(supabase, customerEmail, nombre).catch((error) =>
+      console.error("No se pudo enviar el email de acceso", customerEmail, error)
+    );
+  }
 
   if (nombre) {
     await supabase.from("usuarios")
