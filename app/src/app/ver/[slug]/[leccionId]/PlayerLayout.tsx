@@ -6,11 +6,12 @@ interface Props {
   sidebar: React.ReactNode;
   player: React.ReactNode;
   header: React.ReactNode;
+  isLive?: boolean;
 }
 
-export default function PlayerLayout({ sidebar, player, header }: Props) {
+export default function PlayerLayout({ sidebar, player, header, isLive = false }: Props) {
   const [esMobil, setEsMobil] = useState(false);
-  const [sidebarAbierto, setSidebarAbierto] = useState(true);
+  const [sidebarAbierto, setSidebarAbierto] = useState(!isLive);
 
   useEffect(() => {
     const check = () => {
@@ -22,6 +23,10 @@ export default function PlayerLayout({ sidebar, player, header }: Props) {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  useEffect(() => {
+    if (isLive) setSidebarAbierto(false);
+  }, [isLive]);
 
   return (
     <div style={{
@@ -88,12 +93,12 @@ export default function PlayerLayout({ sidebar, player, header }: Props) {
       )}
 
       {/* PLAYER */}
-      <div style={{ overflowY: "auto", height: "100%", position: "relative", gridColumn: esMobil ? "1 / -1" : undefined }}>
+      <div style={{ overflowY: isLive ? "hidden" : "auto", height: "100%", position: "relative", gridColumn: esMobil ? "1 / -1" : undefined }}>
         {/* Botón abrir sidebar (desktop cerrado) */}
         {!esMobil && !sidebarAbierto && (
           <button
             onClick={() => setSidebarAbierto(true)}
-            title="Ver temario"
+            title="Abrir temario"
             style={{
               position: "absolute", top: 0, left: 0,
               width: 18, height: 48,

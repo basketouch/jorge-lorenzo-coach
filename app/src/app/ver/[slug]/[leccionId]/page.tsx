@@ -6,6 +6,7 @@ import MarcarCompletada from "./MarcarCompletada";
 import SidebarModulos from "./SidebarModulos";
 import { NavBarPlayer } from "@/components/NavBar";
 import PlayerLayout from "./PlayerLayout";
+import LiveSessionLobby from "./LiveSessionLobby";
 
 export default async function PlayerLeccion({
   params,
@@ -36,6 +37,9 @@ export default async function PlayerLeccion({
   const idx = todasLecciones.findIndex((l: { id: number }) => l.id === parseInt(leccionId));
   const leccion = todasLecciones[idx] as unknown as { id: number; titulo: string; video_id?: string; duracion?: string; es_preview: boolean } | undefined;
   if (!leccion) notFound();
+  const moduloActual = curso.modulos?.find((modulo: { lecciones_curso: { id: number }[] }) =>
+    modulo.lecciones_curso.some((lesson: { id: number }) => lesson.id === leccion.id)
+  );
 
   const { data: acceso } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
 
@@ -87,9 +91,58 @@ export default async function PlayerLeccion({
 
   const completadasIds = new Set(todoProgreso?.filter((p) => p.completada).map((p) => p.leccion_id) ?? []);
 
+  // The feature flag means existing deployments never touch the new table until
+  // the migration has been proven in a separate Supabase project.
+  let directo: {
+    fecha_inicio: string;
+    duracion_minutos: number;
+    acceso_previo_minutos: number;
+    estado: "programada" | "en_directo" | "finalizada" | "cancelada";
+  } | null = null;
+
+  if (process.env.DAILY_CLASSROOM_ENABLED === "true") {
+    const { data } = await createAdminClient()
+      .from("lecciones_directo")
+      .select("fecha_inicio, duracion_minutos, acceso_previo_minutos, estado")
+      .eq("leccion_id", leccion.id)
+      .maybeSingle();
+    directo = data;
+  }
+
+  const inicioDirecto = directo ? new Date(directo.fecha_inicio).getTime() : NaN;
+  const aperturaDirecto = directo ? inicioDirecto - directo.acceso_previo_minutos * 60_000 : NaN;
+  const cierreDirecto = directo ? inicioDirecto + directo.duracion_minutos * 60_000 : NaN;
+  // Esta página se renderiza en el servidor para cada visita: la disponibilidad
+  // del aula debe calcularse con la hora de esa petición.
+  // eslint-disable-next-line react-hooks/purity
+  const ahora = Date.now();
+  const aulaAbierta = !!directo
+    && (directo.estado === "programada" || directo.estado === "en_directo")
+    && ahora >= aperturaDirecto
+    && ahora <= cierreDirecto;
+  const directoPendiente = !!directo
+    && (directo.estado === "programada" || directo.estado === "en_directo")
+    && ahora < aperturaDirecto;
   const playerContent = (
     <>
-      {leccion.video_id ? (
+      {aulaAbierta ? (
+        <iframe
+          title="Aula virtual en directo"
+          src={`/aula/${leccion.id}`}
+          style={{ display: "block", width: "100%", height: "100%", border: 0, background: "#111" }}
+          allow="camera; microphone; fullscreen; display-capture"
+          allowFullScreen
+        />
+      ) : directoPendiente ? (
+        <LiveSessionLobby
+          title={leccion.titulo}
+          courseTitle={curso.titulo}
+          moduleTitle={moduloActual?.titulo ?? "Sesión en directo"}
+          startsAt={directo!.fecha_inicio}
+          duration={directo!.duracion_minutos}
+          earlyAccess={directo!.acceso_previo_minutos}
+        />
+      ) : leccion.video_id ? (
         <div style={{ position: "relative", paddingBottom: "56.25%", background: "#000" }}>
           <iframe
             src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${leccion.video_id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
@@ -98,12 +151,16 @@ export default async function PlayerLeccion({
             allowFullScreen
           />
         </div>
+      ) : directo?.estado === "finalizada" ? (
+        <div style={{ aspectRatio: "16/9", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
+          <p style={{ color: "var(--texto-suave)" }}>La grabación estará disponible aquí cuando se publique en Bunny.</p>
+        </div>
       ) : (
         <div style={{ aspectRatio: "16/9", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <p style={{ color: "var(--texto-suave)" }}>Vídeo próximamente</p>
         </div>
       )}
-      <div className="player-info">
+      <div className="player-info" style={aulaAbierta ? { display: "none" } : undefined}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
           <div>
             <h2 style={{ fontSize: "clamp(18px, 3vw, 28px)", marginBottom: 4 }}>{leccion.titulo}</h2>
@@ -133,6 +190,7 @@ export default async function PlayerLeccion({
         />
       }
       player={playerContent}
+      isLive={aulaAbierta}
     />
   );
 }

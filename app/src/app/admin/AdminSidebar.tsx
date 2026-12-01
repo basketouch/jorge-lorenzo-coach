@@ -1,12 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 
 const navLinks = [
   { href: "/admin", label: "Dashboard", icon: "◉" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "👥" },
   { href: "/admin/cursos", label: "Contenido", icon: "📚" },
+  { href: "/admin/directos", label: "Directos", icon: "◉" },
   { href: "/admin/ventas", label: "Ventas", icon: "💳" },
   { href: "/admin/marketing", label: "Marketing", icon: "📧" },
   { href: "/admin/newsletter", label: "Audiencia", icon: "◎" },
@@ -24,13 +26,6 @@ export default function AdminSidebar() {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
-
-  // Cerrar al navegar en móvil
-  useEffect(() => {
-    if (esMobil) setAbierto(false);
-  }, [pathname, esMobil]);
-
-  const sidebarVisible = !esMobil || abierto;
 
   return (
     <>
@@ -82,11 +77,11 @@ export default function AdminSidebar() {
       >
         {/* Logo */}
         <div style={{ padding: "28px 24px 20px", borderBottom: "1px solid var(--borde)" }}>
-          <a href="/" style={{ textDecoration: "none" }}>
+          <Link href="/" style={{ textDecoration: "none" }}>
             <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--blanco)" }}>
               Jorge <span style={{ color: "var(--oro)" }}>Lorenzo</span>
             </span>
-          </a>
+          </Link>
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--oro)", display: "inline-block" }} />
             <span style={{ fontSize: 11, color: "var(--texto-suave)", letterSpacing: "0.12em", textTransform: "uppercase" }}>Panel Admin</span>
@@ -116,13 +111,13 @@ export default function AdminSidebar() {
 
         {/* Footer */}
         <div style={{ padding: "20px 24px", borderTop: "1px solid var(--borde)", display: "flex", flexDirection: "column", gap: 10 }}>
-          <a href="/cuenta" style={{
+          <Link href="/cuenta" style={{
             display: "flex", alignItems: "center", gap: 8,
             textDecoration: "none", fontSize: 13, color: "var(--texto-suave)",
             transition: "color 0.15s", padding: "6px 0",
           }}>
             <span>←</span> Mis cursos
-          </a>
+          </Link>
           <form action="/api/logout" method="post">
             <button type="submit" style={{
               background: "none", border: "none", cursor: "pointer",

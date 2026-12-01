@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 
 export default function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") ?? "/cuenta";
   const esDesdeSkool = redirect.includes("/drills/activar");
@@ -41,16 +40,29 @@ export default function LoginForm() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) { setError("Email o contraseña incorrectos."); setLoading(false); return; }
 
-      if (data.session?.access_token) {
-        fetch("/api/post-login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accessToken: data.session.access_token }),
-        }).catch(() => {});
+      if (!data.session?.access_token || !data.session.refresh_token) {
+        setError("No hemos podido iniciar la sesión. Vuelve a intentarlo.");
+        setLoading(false);
+        return;
       }
 
-      router.push(redirect);
-      router.refresh();
+      // Guardar la sesión en cookies antes de navegar: el middleware del servidor
+      // debe reconocer al alumno al cargar la siguiente pantalla.
+      const sessionResponse = await fetch("/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessToken: data.session.access_token,
+          refreshToken: data.session.refresh_token,
+        }),
+      });
+      if (!sessionResponse.ok) {
+        setError("No hemos podido guardar la sesión. Vuelve a intentarlo.");
+        setLoading(false);
+        return;
+      }
+
+      window.location.assign(redirect);
 
     } else {
       if (!nombre.trim() || !apellido.trim()) {

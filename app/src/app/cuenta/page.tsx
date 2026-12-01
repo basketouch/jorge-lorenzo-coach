@@ -19,7 +19,9 @@ export default async function CuentaPage() {
 
   const admin = createAdminClient();
   const [{ data: compras }, { data: perfil }, { data: accesoModulos }, { data: bdlAccess }, { count: bdlViews }] = await Promise.all([
-    supabase.from("compras").select("*, cursos(slug, titulo, portada_url)").eq("user_id", user.id),
+    // La página ya ha verificado la sesión. Consultar desde el servidor evita que
+    // una política antigua oculte los cursos que pertenecen al propio alumno.
+    admin.from("compras").select("*, cursos(slug, titulo, portada_url)").eq("user_id", user.id),
     supabase.from("usuarios").select("nombre, apellido, is_admin").eq("id", user.id).single(),
     admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url)").eq("user_id", user.id),
     admin.from("bdl_user_access").select("access_level").eq("user_id", user.id).single(),
@@ -33,7 +35,11 @@ export default async function CuentaPage() {
   const drillLabAccess = bdlAccess?.access_level === "member" ? "member" : "free";
   const drillViewsUsed = bdlViews ?? 0;
 
-  const nombre = perfil?.nombre ? `${perfil.nombre}${perfil.apellido ? ` ${perfil.apellido}` : ""}` : null;
+  const nombreDesdeRegistro = [user.user_metadata?.nombre, user.user_metadata?.apellido]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .join(" ");
+  const nombre = perfil?.nombre ? `${perfil.nombre}${perfil.apellido ? ` ${perfil.apellido}` : ""}` : nombreDesdeRegistro || null;
+  const nombreCorto = perfil?.nombre || user.user_metadata?.nombre || null;
 
   return (
     <>
@@ -77,7 +83,7 @@ export default async function CuentaPage() {
                 Accede a tus datos
               </p>
               <h2 style={{ fontSize: "clamp(20px, 3vw, 32px)", marginBottom: 2 }}>
-                {nombre ? `Hola, ${perfil!.nombre}.` : "Bienvenido."}
+                {nombreCorto ? `Hola, ${nombreCorto}.` : "Bienvenido."}
               </h2>
               <p style={{ fontSize: 14, color: "var(--texto-suave)" }}>{user.email}</p>
             </div>

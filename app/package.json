@@ -5,10 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:next": "next build",
+    "build:zoom-classroom": "npm --prefix zoom-classroom ci && npm --prefix zoom-classroom run build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@daily-co/daily-js": "^0.95.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.112.4",
     "next": "16.2.6",
