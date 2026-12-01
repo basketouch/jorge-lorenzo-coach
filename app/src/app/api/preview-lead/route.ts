@@ -17,8 +17,10 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         email: email.trim(),
         attributes: {
-          FIRSTNAME: nombre?.trim() ?? "",
-          ...(apellido?.trim() ? { LASTNAME: apellido.trim() } : {}),
+          // Los atributos de esta cuenta de Brevo se llaman NOMBRE y APELLIDOS.
+          // Con FIRSTNAME/LASTNAME Brevo descartaba el nombre sin avisar.
+          ...(nombre?.trim() ? { NOMBRE: nombre.trim() } : {}),
+          ...(apellido?.trim() ? { APELLIDOS: apellido.trim() } : {}),
         },
         listIds: [35],
         updateEnabled: true,
