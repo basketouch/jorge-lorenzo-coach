@@ -4,6 +4,30 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 
+/**
+ * Mensaje para cada fallo de updateUser. Antes todos mostraban «el enlace puede haber expirado»,
+ * y eso engañaba: una contraseña igual a la anterior (same_password) no es un enlace caducado.
+ */
+function mensajeDeError(error: { code?: string; name?: string; message?: string }): string {
+  switch (error.code) {
+    case "same_password":
+      return "La nueva contraseña debe ser distinta de la anterior.";
+    case "weak_password":
+      return "La contraseña es demasiado débil. Prueba con una más larga y mezcla letras y números.";
+    case "over_request_rate_limit":
+      return "Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.";
+    case "session_not_found":
+    case "session_expired":
+    case "otp_expired":
+      return "El enlace ha caducado o ya se ha usado. Solicita uno nuevo.";
+  }
+  // Sin sesión de recuperación (enlace abierto en otro navegador, ya usado o caducado).
+  if (error.name === "AuthSessionMissingError" || /auth session missing/i.test(error.message ?? "")) {
+    return "El enlace ha caducado o ya se ha usado. Solicita uno nuevo.";
+  }
+  return "No se pudo actualizar la contraseña. Inténtalo de nuevo y, si sigue fallando, solicita un enlace nuevo.";
+}
+
 export default function NuevaContrasenaForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -31,7 +55,7 @@ export default function NuevaContrasenaForm() {
     setLoading(false);
 
     if (error) {
-      setError("No se pudo actualizar la contraseña. El enlace puede haber expirado — solicita uno nuevo.");
+      setError(mensajeDeError(error));
       return;
     }
 
