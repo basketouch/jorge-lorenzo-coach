@@ -30,8 +30,8 @@ export default function ReconfirmClient({ token }: { token?: string }) {
         <p style={{ color: "var(--oro)", fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 12 }}>Jorge Lorenzo Coach</p>
         {status === "done" ? (
           <>
-            <h1 style={{ fontSize: 28, marginBottom: 12 }}>Listo, seguimos en contacto</h1>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Has confirmado que quieres seguir recibiendo la newsletter. Puedes darte de baja cuando quieras desde el enlace que verás al final de cada email.</p>
+            <h1 style={{ fontSize: 28, marginBottom: 12 }}>Listo, confirmado</h1>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Has confirmado que quieres recibir la newsletter. Puedes darte de baja cuando quieras desde el enlace que verás al final de cada email.</p>
           </>
         ) : status === "gone" ? (
           <>
@@ -40,15 +40,15 @@ export default function ReconfirmClient({ token }: { token?: string }) {
           </>
         ) : (
           <>
-            <h1 style={{ fontSize: 28, marginBottom: 12 }}>¿Quieres seguir recibiendo la newsletter?</h1>
+            <h1 style={{ fontSize: 28, marginBottom: 12 }}>¿Quieres recibir la newsletter?</h1>
             <p style={{ color: "var(--texto-suave)", lineHeight: 1.65, marginBottom: 28 }}>
-              Estoy poniendo al día mi lista de contactos. Si quieres seguir recibiendo una idea a la semana sobre baloncesto y entrenamiento, confírmalo con un clic. Si no lo confirmas, dejaré de escribirte. Puedes darte de baja cuando quieras.
+              Estoy poniendo al día mi lista de contactos. Si quieres recibir una idea a la semana sobre baloncesto y entrenamiento, confírmalo con un clic. Si no lo confirmas, no recibirás la newsletter. Puedes darte de baja cuando quieras.
             </p>
             {!token ? (
               <p style={{ color: "#e07a7a" }}>Este enlace no es válido.</p>
             ) : (
               <button onClick={confirm} disabled={status === "loading"} style={{ width: "100%", border: "1px solid var(--oro)", background: "var(--oro)", color: "#111", borderRadius: 8, padding: "12px 16px", cursor: "pointer", font: "inherit", fontWeight: 700 }}>
-                {status === "loading" ? "Procesando…" : "Sí, quiero seguir recibiéndola"}
+                {status === "loading" ? "Procesando…" : "Sí, quiero recibirla"}
               </button>
             )}
             {status === "error" && <p style={{ color: "#e07a7a", marginTop: 16, fontSize: 14 }}>No hemos podido procesar la confirmación. Inténtalo de nuevo.</p>}

@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: subscriber, error: readError } = await admin
     .from("newsletter_subscribers")
-    .select("id, status, metadata")
+    .select("id, status, marketing_consent, metadata")
     .eq("unsubscribe_token", token)
     .maybeSingle();
 
@@ -47,17 +47,24 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
-  // La reconfirmación se guarda aparte en metadata: no se tocan consent_at,
-  // consent_source ni marketing_consent, que conservan el consentimiento original.
+  // Quien ya tenía consentimiento lo conserva tal cual: la reconfirmación se guarda aparte
+  // en metadata y no se tocan consent_at, consent_source ni marketing_consent.
+  // Quien no lo tenía (contactos de formularios sin casilla) da aquí su primer consentimiento
+  // con este clic: se registra con su fecha y origen.
+  const grantsConsent = subscriber.marketing_consent !== true;
   const { error: writeError } = await admin
     .from("newsletter_subscribers")
     .update({
+      ...(grantsConsent
+        ? { marketing_consent: true, consent_at: now.slice(0, 10), consent_source: RECONFIRM_SOURCE }
+        : {}),
       metadata: {
         ...metadata,
         reconfirmation: {
           confirmed_at: now,
           text_version: RECONFIRM_TEXT_VERSION,
           source: RECONFIRM_SOURCE,
+          granted_first_consent: grantsConsent,
         },
       },
       updated_at: now,
