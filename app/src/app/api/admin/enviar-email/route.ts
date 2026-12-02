@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { sendEmail } from "@/lib/send-email";
 
 function buildHtml(asunto: string, contenido: string): string {
-  return correoCoach({ title: esc(asunto), bodyHtml: textoABloques(contenido) });
+  return correoCoach({ title: esc(asunto), motivo: "Recibes este correo porque eres alumno de El Laboratorio del Entrenador.", bodyHtml: textoABloques(contenido) });
 }
 
 export async function POST(req: NextRequest) {

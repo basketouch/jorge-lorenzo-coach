@@ -35,6 +35,7 @@ export async function GET(req: Request) {
 
     const html = correoCoach({
       title: "Trial Drill Lab — 7 días",
+      motivo: "Aviso interno de la web de Jorge Lorenzo Coach.",
       bodyHtml:
         parrafo(`El usuario <strong>${esc(nombre)}</strong> (${esc(u.email)}) lleva <strong>7 días</strong> de prueba en el Drill Lab.`) +
         parrafo(`Inicio del trial: ${inicio}`) +

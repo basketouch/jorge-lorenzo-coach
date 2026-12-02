@@ -25,5 +25,5 @@ Supabase usa su SMTP integrado, configurado hacia Resend (`smtp.resend.com`), co
 - Asunto en el mismo idioma que el cuerpo (español).
 - El logo se carga desde el propio dominio: `https://www.jorgelorenzo.coach/email/logo-comunidad.png`
   (archivo en `app/public/email/`).
-- Contacto en el pie: `info@jorgelorenzo.coach`. El SMTP no admite `reply_to`.
+- Pie en tres líneas (estándar de todos los correos de la suite): motivo («Recibes este correo porque…»); «Darte de baja» solo en los comerciales, que aquí no hay; y «Basketouch Solutions Spain SL · info@jorgelorenzo.coach». El SMTP no admite `reply_to`, por eso el contacto va en el pie.
 - No se guarda ninguna clave en este repositorio.

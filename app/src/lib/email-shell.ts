@@ -29,9 +29,30 @@ export function textoABloques(texto: string): string {
     .join("");
 }
 
-export function correoCoach(opts: { title: string; bodyHtml: string; hero?: string | null; footer?: string }): string {
-  const year = new Date().getFullYear();
-  const footer = opts.footer ?? `© ${year} Jorge Lorenzo Coach · <a href="https://jorgelorenzo.coach" style="color:#52606d;text-decoration:underline">jorgelorenzo.coach</a>`;
+const LINK_STYLE = "color:#52606d;text-decoration:underline";
+const RAZON_SOCIAL = "Basketouch Solutions Spain SL";
+const CONTACTO = "info@jorgelorenzo.coach";
+const MOTIVO_POR_DEFECTO = "Recibes este correo porque tienes una cuenta en jorgelorenzo.coach.";
+
+/**
+ * Pie estándar de los correos de la suite, en tres líneas:
+ *   1. el motivo («Recibes este correo porque…»), en todos;
+ *   2. «Darte de baja», SOLO en los comerciales (campañas, newsletter, promociones): se indica con `baja`;
+ *   3. la razón social con el contacto del producto, en todos.
+ * Los correos de servicio (acceso, autenticación, avisos) no llevan baja.
+ */
+export function pieCorreo(opts: { motivo: string; baja?: { href: string; label?: string } }): string {
+  const lineas = [esc(opts.motivo)];
+  if (opts.baja) {
+    lineas.push(`<a href="${opts.baja.href}" style="${LINK_STYLE}">${esc(opts.baja.label ?? "Darte de baja")}</a>.`);
+  }
+  lineas.push(`${RAZON_SOCIAL} · <a href="mailto:${CONTACTO}" style="${LINK_STYLE}">${CONTACTO}</a>`);
+  return lineas.join("<br>");
+}
+
+export function correoCoach(opts: { title: string; bodyHtml: string; hero?: string | null; footer?: string; motivo?: string }): string {
+  // `footer` (HTML ya hecho) sigue mandando si se pasa; si no, se usa el pie estándar con el motivo de cada correo.
+  const footer = opts.footer ?? pieCorreo({ motivo: opts.motivo ?? MOTIVO_POR_DEFECTO });
   const hero = opts.hero
     ? `<tr><td style="padding:0"><img src="${opts.hero}" alt="" width="520" style="display:block;width:100%;height:auto;border:0" /></td></tr>`
     : "";
