@@ -12,12 +12,16 @@ async function reportGrowthConversion(session: Stripe.Checkout.Session) {
   const url = process.env.GROWTH_HUB_INGEST_URL;
   const token = process.env.GROWTH_HUB_INGEST_TOKEN;
   const meta = session.metadata || {};
-  if (!url || !token || meta.growth_project !== "jorge_lorenzo_coach" || !meta.utm_campaign) return;
+  if (!url || !token) return;
+  // Toda compra de curso se envía al Hub, también la que llega sin UTM (enlace directo, sin cookie de
+  // atribución o sin `growth_project` en los metadatos): así el total de ventas cuadra con Stripe. Las
+  // que no traen campaña quedan con los UTM vacíos y se marcan en `metadata`.
   const base = {
     project: "jorge_lorenzo_coach", provider: "stripe", provider_event_id: session.id,
     transaction_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
     utm_source: meta.utm_source, utm_medium: meta.utm_medium, utm_campaign: meta.utm_campaign, utm_content: meta.utm_content,
     amount_minor: session.amount_total, currency_code: session.currency?.toUpperCase(), occurred_at: new Date((session.created || Math.floor(Date.now() / 1000)) * 1000).toISOString(),
+    metadata: { product_slug: meta.slug ?? null, ...(meta.utm_campaign ? {} : { sin_utm: true }) },
   };
   for (const event_type of ["checkout_completed", "subscription_paid"]) {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ ...base, event_type, dedupe_key: `stripe:${session.id}:${event_type}` }) });
