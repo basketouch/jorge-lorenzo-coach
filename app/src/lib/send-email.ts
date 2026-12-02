@@ -5,10 +5,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
  * emails del panel de admin y avisos internos). Los correos de autenticación (confirmar cuenta y restablecer
  * contraseña) NO pasan por aquí: los envía Supabase por SMTP (ver app/email-templates/supabase-auth).
  *
- * Proveedor, según la variable de entorno EMAIL_PROVIDER:
- *   - "resend": Resend (requiere RESEND_API_KEY, clave de solo envío del dominio jorgelorenzo.coach).
- *   - cualquier otro valor o ausente: Brevo (requiere BREVO_API_KEY). Es el comportamiento de siempre y sirve
- *     de vuelta atrás inmediata: basta cambiar la variable, sin desplegar.
+ * Proveedor: Resend (requiere RESEND_API_KEY, clave de solo envío del dominio jorgelorenzo.coach).
  *
  * Cada envío se anota en la tabla email_envios (ver supabase_email_envios.sql). Si la tabla no existe o la
  * anotación falla, el envío no se ve afectado.
@@ -28,11 +25,7 @@ export type EnvioEmail = {
   idempotencyKey?: string;
 };
 
-type Proveedor = "resend" | "brevo";
-
-function proveedorActual(): Proveedor {
-  return process.env.EMAIL_PROVIDER === "resend" ? "resend" : "brevo";
-}
+type Proveedor = "resend";
 
 async function enviarConResend(envio: EnvioEmail): Promise<string | null> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -63,28 +56,6 @@ async function enviarConResend(envio: EnvioEmail): Promise<string | null> {
   return cuerpo.id ?? null;
 }
 
-async function enviarConBrevo(envio: EnvioEmail): Promise<string | null> {
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) throw new Error("Falta BREVO_API_KEY");
-
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sender: REMITENTE,
-      to: [{ email: envio.to, name: envio.toName ?? envio.to }],
-      subject: envio.subject,
-      htmlContent: envio.html,
-    }),
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { message?: string };
-    throw new Error(`Brevo: ${err.message ?? res.status}`);
-  }
-  const cuerpo = (await res.json().catch(() => ({}))) as { messageId?: string };
-  return cuerpo.messageId ?? null;
-}
-
 async function anotarEnvio(
   envio: EnvioEmail,
   proveedor: Proveedor,
@@ -110,9 +81,9 @@ async function anotarEnvio(
 
 /** Envía un correo y lo anota. Lanza un error si el proveedor lo rechaza (el fallo también queda anotado). */
 export async function sendEmail(envio: EnvioEmail): Promise<{ id: string | null; proveedor: Proveedor }> {
-  const proveedor = proveedorActual();
+  const proveedor: Proveedor = "resend";
   try {
-    const id = proveedor === "resend" ? await enviarConResend(envio) : await enviarConBrevo(envio);
+    const id = await enviarConResend(envio);
     await anotarEnvio(envio, proveedor, "enviado", id, null);
     return { id, proveedor };
   } catch (error) {
@@ -120,9 +91,4 @@ export async function sendEmail(envio: EnvioEmail): Promise<{ id: string | null;
     await anotarEnvio(envio, proveedor, "fallido", null, mensaje);
     throw error;
   }
-}
-
-/** True si los correos de la web salen por Resend. */
-export function usaResend(): boolean {
-  return proveedorActual() === "resend";
 }

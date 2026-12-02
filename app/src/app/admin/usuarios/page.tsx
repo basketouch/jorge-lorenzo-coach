@@ -1,6 +1,5 @@
 import { requireAdmin } from "@/lib/admin-guard";
 import CrearUsuario from "./CrearUsuario";
-import EnviarEmailTodos from "./EnviarEmailTodos";
 import InvitarUsuario from "./InvitarUsuario";
 import UsuariosTable from "./UsuariosTable";
 
@@ -57,7 +56,6 @@ export default async function AdminUsuarios() {
           >
             ↓ Exportar CSV
           </a>
-          <EnviarEmailTodos total={usuarios.length} />
           <InvitarUsuario />
           <CrearUsuario />
         </div>

@@ -93,7 +93,7 @@ export default function EnviarEmailUsuario({ email, nombre }: Props) {
               </div>
 
               {estado === "error" && (
-                <p style={{ fontSize: 13, color: "#e06" }}>Error al enviar. Comprueba la configuración de Brevo.</p>
+                <p style={{ fontSize: 13, color: "#e06" }}>Error al enviar. Mira el registro de envíos para ver el motivo.</p>
               )}
               {estado === "ok" && (
                 <p style={{ fontSize: 13, color: "#4a9" }}>✓ Email enviado correctamente.</p>
