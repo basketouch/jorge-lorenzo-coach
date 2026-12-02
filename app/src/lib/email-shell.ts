@@ -44,7 +44,7 @@ const MOTIVO_POR_DEFECTO = "Recibes este correo porque tienes una cuenta en jorg
 export function pieCorreo(opts: { motivo: string; baja?: { href: string; label?: string } }): string {
   const lineas = [esc(opts.motivo)];
   if (opts.baja) {
-    lineas.push(`<a href="${opts.baja.href}" style="${LINK_STYLE}">${esc(opts.baja.label ?? "Darte de baja")}</a>.`);
+    lineas.push(`<a href="${opts.baja.href}" style="${LINK_STYLE}">${esc(opts.baja.label ?? "Darte de baja")}</a>`);
   }
   lineas.push(`${RAZON_SOCIAL} · <a href="mailto:${CONTACTO}" style="${LINK_STYLE}">${CONTACTO}</a>`);
   return lineas.join("<br>");
