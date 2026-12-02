@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { correoCoach, parrafo, textoABloques, esc } from "@/lib/email-shell";
 import { requireAdmin } from "@/lib/admin-guard";
+import { usaResend } from "@/lib/send-email";
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY!;
 const SENDER = { name: "Jorge Lorenzo Coach", email: "info@jorgelorenzo.coach" };
@@ -12,6 +13,15 @@ function buildHtml(asunto: string, contenido: string, nombre: string): string {
 
 export async function POST(req: NextRequest) {
   const { admin } = await requireAdmin();
+
+  // El envío masivo no sale por este camino con Resend: va por las campañas del Hub, que respetan el consentimiento.
+  if (usaResend()) {
+    return NextResponse.json(
+      { error: "El envío a todos los usuarios ya no sale desde aquí. Usa las campañas del Hub." },
+      { status: 409 },
+    );
+  }
+
   const { asunto, contenido } = await req.json();
 
   if (!asunto || !contenido) {

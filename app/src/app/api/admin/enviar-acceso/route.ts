@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { correoCoach, parrafo, boton, textoABloques, esc } from "@/lib/email-shell";
 import { requireAdmin } from "@/lib/admin-guard";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
+import { sendEmail } from "@/lib/send-email";
 
-const BREVO_API_KEY = process.env.BREVO_API_KEY!;
-const SENDER = { name: "Jorge Lorenzo Coach", email: "info@jorgelorenzo.coach" };
 const REDIRECT_URL = "https://www.jorgelorenzo.coach";
 
 export async function POST(req: NextRequest) {
@@ -79,7 +78,7 @@ export async function POST(req: NextRequest) {
   const supabaseType = actionUrl.searchParams.get("type") ?? "recovery";
   const enlaceSeguro = `https://www.jorgelorenzo.coach/api/ir?token=${encodeURIComponent(supabaseToken)}&type=${encodeURIComponent(supabaseType)}`;
 
-  // 7. Enviar email con Brevo
+  // 7. Enviar el email (módulo de envío de la web)
   const nombreMostrado = nombre?.trim() || "entrenador";
   const year = new Date().getFullYear();
 
@@ -93,20 +92,16 @@ export async function POST(req: NextRequest) {
       '<p style="margin:16px 0 0;font-size:14px;line-height:1.55;color:#52606d">Si no esperabas este email, puedes ignorarlo con seguridad.</p>',
   });
 
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sender: SENDER,
-      to: [{ email, name: nombreMostrado }],
+  try {
+    await sendEmail({
+      to: email,
+      toName: nombreMostrado,
       subject: "Tu acceso a El Laboratorio del Entrenador",
-      htmlContent: html,
-    }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json();
-    return NextResponse.json({ error: err.message ?? "Error al enviar el email" }, { status: 500 });
+      html,
+      tipo: "acceso_manual",
+    });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error al enviar el email" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

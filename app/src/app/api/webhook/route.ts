@@ -82,9 +82,9 @@ export async function POST(req: NextRequest) {
 
   // Cuenta nueva: enviar el email para crear la contraseña y entrar. Si el envío falla no se rechaza
   // el webhook (Stripe lo reintentaría y se duplicaría la compra); queda en el log y se puede reenviar
-  // desde el panel de admin.
+  // desde el panel de admin. El fallo queda anotado en la tabla email_envios.
   if (usuarioNuevo) {
-    await sendAccessEmail(supabase, customerEmail, nombre).catch((error) =>
+    await sendAccessEmail(supabase, customerEmail, nombre, { idempotencyKey: `acceso-${sessionId}` }).catch((error) =>
       console.error("No se pudo enviar el email de acceso", customerEmail, error)
     );
   }
