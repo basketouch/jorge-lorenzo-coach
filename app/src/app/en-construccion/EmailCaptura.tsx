@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 
 export default function EmailCaptura() {
   const [email, setEmail] = useState("");
   const [nombre, setNombre] = useState("");
+  const [aceptaMarketing, setAceptaMarketing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState("");
@@ -18,7 +20,7 @@ export default function EmailCaptura() {
       await fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim() }),
+        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), origen: "espera", consentimiento: aceptaMarketing }),
       });
       setEnviado(true);
     } catch {
@@ -50,6 +52,10 @@ export default function EmailCaptura() {
         placeholder="Tu email" required
         style={{ ...inputStyle, borderColor: error ? "#e06" : undefined }}
       />
+      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12, lineHeight: 1.5, color: "var(--texto-suave)", cursor: "pointer", textAlign: "left" }}>
+        <input type="checkbox" checked={aceptaMarketing} onChange={(e) => setAceptaMarketing(e.target.checked)} required style={{ marginTop: 2, flexShrink: 0 }} />
+        <span>{MARKETING_CONSENT_TEXT}</span>
+      </label>
       {error && <p style={{ fontSize: 12, color: "#e06" }}>{error}</p>}
       <button type="submit" disabled={loading} className="btn-primary"
         style={{ padding: "13px", fontSize: 15, fontWeight: 600, border: "none", cursor: "pointer", borderRadius: 8, marginTop: 4 }}>
