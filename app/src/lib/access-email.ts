@@ -33,6 +33,7 @@ export async function sendAccessEmail(
   const nombreMostrado = nombre?.trim() || "entrenador";
   const html = correoCoach({
     title: "Tu acceso a El Laboratorio del Entrenador",
+    motivo: "Recibes este correo porque se ha creado o activado tu acceso a El Laboratorio del Entrenador.",
     bodyHtml:
       parrafo(`Hola <strong>${esc(nombreMostrado)}</strong>,`) +
       parrafo("Gracias por tu compra. Ya tienes acceso a <strong>El Laboratorio del Entrenador</strong>. Haz clic en el botón para crear tu contraseña y entrar.") +
