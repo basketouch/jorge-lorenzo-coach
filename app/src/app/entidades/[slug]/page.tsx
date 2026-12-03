@@ -32,26 +32,34 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const entidad = entidades.find((e) => e.slug === slug);
   if (!entidad) notFound();
+  const corto = entidad.nombreCorto ?? entidad.nombre;
 
   return (
     <main className={styles.page}>
       <div className={styles.topbar}>
-        <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          {entidad.logo ? (
-            <Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={120} height={40} style={{ height: 40, width: "auto", objectFit: "contain" }} />
-          ) : (
-            <span style={{ border: "1px dashed #8a7a3a", borderRadius: 6, padding: "6px 12px", fontSize: 11, letterSpacing: "0.1em" }}>LOGO DE LA ENTIDAD</span>
-          )}
-          <span style={{ opacity: 0.5 }}>×</span>
-          <span>JORGE <strong>LORENZO</strong></span>
-        </span>
+        <span>JORGE <strong>LORENZO</strong></span>
         <span>CONDICIONES PARA MIEMBROS</span>
       </div>
+
+      <section style={{ maxWidth: 1240, margin: "0 auto", padding: "8px 28px 0" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 36, flexWrap: "wrap", padding: "32px 28px", border: "1px solid #8a7a3a", borderRadius: 14, background: "rgba(216,179,63,0.06)" }}>
+          {entidad.logo ? (
+            <span style={{ background: "#fff", borderRadius: 12, padding: "10px 18px", display: "inline-flex" }}><Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={320} height={214} style={{ height: 120, width: "auto", maxWidth: "100%", objectFit: "contain" }} /></span>
+          ) : (
+            <span style={{ border: "2px dashed #8a7a3a", borderRadius: 10, padding: "34px 44px", fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", color: "#d8b33f" }}>LOGO DE LA ENTIDAD</span>
+          )}
+          <span style={{ fontSize: 40, opacity: 0.5 }}>×</span>
+          <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>JORGE <span style={{ color: "#d8b33f" }}>LORENZO</span></span>
+        </div>
+        <p style={{ textAlign: "center", margin: "18px 0 0", fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", color: "#aaa79f" }}>
+          UNA COLABORACIÓN ENTRE {entidad.nombre.toUpperCase()} Y JORGE LORENZO
+        </p>
+      </section>
 
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>EL LABORATORIO DEL ENTRENADOR<span className={styles.eyebrowExtra}> · 25/26</span></p>
-          <h1>Condiciones especiales<br /><em>para los miembros de {entidad.nombre}.</em></h1>
+          <h1>Condiciones especiales<br /><em>para los miembros de {corto}.</em></h1>
           <p className={styles.forWhom}>Para entrenadores que quieren llegar a cada sesión y a cada partido con las ideas claras.</p>
           <p className={styles.intro}>
             {totalVideos} vídeos en {capitulos.length} capítulos y 23 h 24 min de formación en vídeo de Jorge Lorenzo: estilos de juego, defensa, técnica individual, sistemas de ataque, planificación de entrenamientos y scouting.
@@ -60,7 +68,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
 
           <div className={styles.offer}>
             <div>
-              <span>MIEMBROS DE {entidad.nombre.toUpperCase()}</span>
+              <span>MIEMBROS DE {corto.toUpperCase()}</span>
               <p>Precio público <s>{PRECIO_PUBLICO}</s></p>
               <p className={styles.perHour}>Disponible hasta el {COLABORACION_HASTA}</p>
             </div>
@@ -104,6 +112,28 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       </section>
 
       <section className={styles.proof}>
+        <p className={styles.sectionLabel}>{(entidad.tipo ?? "ENTIDAD").toUpperCase()} COLABORADORA</p>
+        <div className={styles.proofHeading}>
+          <h2>{corto}<br />y el Laboratorio.</h2>
+          <p>
+            {entidad.descripcion ?? `${entidad.nombre} ofrece esta formación a sus miembros en condiciones especiales.`}
+            {entidad.web && (
+              <>
+                {" "}
+                <a href={entidad.web} target="_blank" rel="noopener noreferrer" style={{ color: "#d8b33f" }}>Web de la entidad →</a>
+              </>
+            )}
+          </p>
+        </div>
+        {entidad.mensaje && (
+          <blockquote style={{ margin: "36px 0 0", padding: "24px 28px", borderLeft: "3px solid #d8b33f", background: "rgba(216,179,63,0.06)", borderRadius: 8 }}>
+            <p style={{ margin: 0, fontSize: 19, lineHeight: 1.55 }}>«{entidad.mensaje.texto}»</p>
+            <footer style={{ marginTop: 14, fontSize: 13, fontWeight: 800, letterSpacing: "0.08em", color: "#d8b33f" }}>{entidad.mensaje.firma}</footer>
+          </blockquote>
+        )}
+      </section>
+
+      <section className={styles.proof}>
         <p className={styles.sectionLabel}>QUÉ HAY DENTRO</p>
         <div className={styles.proofHeading}>
           <h2>Nueve capítulos,<br />vídeo a vídeo.</h2>
@@ -126,7 +156,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       </section>
 
       <section className={styles.finalCta}>
-        <p className={styles.sectionLabel}>CONDICIÓN PARA MIEMBROS DE {entidad.nombre.toUpperCase()} · HASTA EL {COLABORACION_HASTA.toUpperCase()}</p>
+        <p className={styles.sectionLabel}>CONDICIÓN PARA MIEMBROS DE {corto.toUpperCase()} · HASTA EL {COLABORACION_HASTA.toUpperCase()}</p>
         <h2>El Laboratorio completo.<br /><em>{PRECIO_ENTIDAD}.</em></h2>
         <p className={styles.checkoutNote}>
           ¿Dudas? Escribe a <a href="mailto:info@jorgelorenzo.coach" style={{ color: "#d8b33f" }}>info@jorgelorenzo.coach</a>

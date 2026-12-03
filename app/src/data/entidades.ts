@@ -4,12 +4,38 @@
 export type Entidad = {
   slug: string;
   nombre: string;
+  // Nombre abreviado para titulares y etiquetas (por ejemplo, las siglas). Sin él se usa el nombre completo.
+  nombreCorto?: string;
   // Ruta pública del logo (por ejemplo /entidades/mi-federacion.png). Sin logo, la página muestra un hueco.
   logo?: string;
+  // Tipo de entidad: "Federación", "Asociación de entrenadores", "Club"...
+  tipo?: string;
+  // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
+  descripcion?: string;
+  // Web oficial de la entidad.
+  web?: string;
+  // Mensaje de la entidad a sus miembros (opcional).
+  mensaje?: { texto: string; firma: string };
 };
 
 export const entidades: Entidad[] = [
-  { slug: "ejemplo", nombre: "Federación de Ejemplo" },
+  {
+    slug: "aaeeb",
+    nombre: "Asociación Aragonesa de Entrenadoras y Entrenadores de Baloncesto",
+    nombreCorto: "AAEEB",
+    logo: "/entidades/aaeeb.webp",
+    tipo: "Asociación",
+    descripcion: "La AAEEB reúne a las entrenadoras y entrenadores de baloncesto de Aragón. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://aaeeb.es/",
+  },
+  {
+    slug: "ejemplo",
+    nombre: "Federación de Ejemplo",
+    tipo: "Federación",
+    descripcion: "Aquí irá la presentación de la entidad: quiénes son, a cuántos entrenadores representan y por qué han decidido ofrecer esta formación a sus miembros.",
+    web: "https://www.ejemplo.es",
+    mensaje: { texto: "Mensaje de la entidad a sus entrenadores sobre por qué recomiendan esta formación.", firma: "Nombre y cargo, Federación de Ejemplo" },
+  },
 ];
 
 // Fin de la colaboración de esta temporada.
