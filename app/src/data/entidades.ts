@@ -12,6 +12,8 @@ export type Entidad = {
   tipo?: string;
   // Segunda línea del titular de la página (tras «Condiciones especiales»). Sin ella: «para los miembros de <nombre corto>.»
   titular?: string;
+  // Añade un asterisco al titular que lleva a la nota sobre horas complementarias.
+  titularAsterisco?: boolean;
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
   // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
@@ -40,7 +42,8 @@ export const entidades: Entidad[] = [
     logo: "/colaboraciones/fbpa.png",
     codigo: "FBPA",
     tipo: "Federación",
-    titular: "para los Entrenadores Asturianos (miembros de la FBPA).",
+    titular: "para los Entrenadores Asturianos.",
+    titularAsterisco: true,
     descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbpa.es/",
   },

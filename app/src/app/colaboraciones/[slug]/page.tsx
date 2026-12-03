@@ -73,7 +73,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>EL LABORATORIO DEL ENTRENADOR<span className={styles.eyebrowExtra}> · 25/26</span></p>
-          <h1>Condiciones especiales<br /><em>{entidad.titular ?? `para los miembros de ${corto}.`}</em></h1>
+          <h1>Condiciones especiales<br /><em>{entidad.titular ?? `para los miembros de ${corto}.`}{entidad.titularAsterisco && <a href="#nota-horas" style={{ color: "inherit", textDecoration: "none" }}>*</a>}</em></h1>
           <p className={styles.forWhom}>Para entrenadores que quieren llegar a cada sesión y a cada partido con las ideas claras.</p>
           <p className={styles.intro}>
             {totalVideos} vídeos en {capitulos.length} capítulos y 23 h 24 min de formación en vídeo de Jorge Lorenzo: estilos de juego, defensa, técnica individual, sistemas de ataque, planificación de entrenamientos y scouting.
