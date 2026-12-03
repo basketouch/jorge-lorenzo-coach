@@ -7,6 +7,13 @@ import temario from "@/data/temario-laboratorio-2526.json";
 // El temario detallado solo existe para El Laboratorio del Entrenador 25/26.
 const SLUG = "laboratorio-2526";
 
+// Las dos lecciones completas de muestra (las mismas del Black Friday y de las páginas de entidades).
+const BUNNY_LIBRARY_ID = "667464";
+const exampleVideos = [
+  { id: "1fb67132-41e2-44f4-b0ea-f527aa066a85", title: "Defensa Show · Defensa del bloqueo directo" },
+  { id: "d6446f73-61b6-4524-9464-e93f5187b13e", title: "Sistemas para tiradores · Sistemas de ataque" },
+];
+
 type Video = {
   n: string;
   titulo: string;
@@ -52,6 +59,31 @@ export default async function TemarioPage({ params }: { params: Promise<{ slug: 
 
       <section style={{ paddingTop: 48, paddingBottom: 100 }}>
         <div className="container" style={{ maxWidth: 860 }}>
+          {/* Lecciones de muestra */}
+          <div style={{ marginBottom: 56 }}>
+            <p className="section-label">Lecciones de muestra</p>
+            <p style={{ fontSize: 15, color: "var(--texto-suave)", marginBottom: 18 }}>
+              Mira dos lecciones completas del curso.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+              {exampleVideos.map((video) => (
+                <div key={video.id}>
+                  <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 8, overflow: "hidden", background: "#000" }}>
+                    <iframe
+                      src={`https://iframe.mediadelivery.net/embed/${BUNNY_LIBRARY_ID}/${video.id}?autoplay=false&preload=false&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
+                      title={video.title}
+                      loading="lazy"
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                      allowFullScreen
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                    />
+                  </div>
+                  <p style={{ fontSize: 13, color: "var(--texto-suave)", marginTop: 8 }}>{video.title}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Índice */}
           <div role="navigation" aria-label="Capítulos" style={{ marginBottom: 56 }}>
             <p className="section-label">Capítulos</p>
