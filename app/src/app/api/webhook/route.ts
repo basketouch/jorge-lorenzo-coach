@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
+import { buscarEntidad } from "@/lib/entidad-origen";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -121,6 +122,17 @@ export async function POST(req: NextRequest) {
     await supabase.from("usuarios")
       .upsert({ id: userId, nombre, apellido, updated_at: new Date().toISOString() })
       .eq("id", userId);
+  }
+
+  // Origen: compra hecha desde la página de una entidad. Si falla (por ejemplo, la migración aún no está aplicada)
+  // no se rechaza el webhook: la compra y el acceso siguen su curso.
+  const entidad = buscarEntidad(metadata.entidad);
+  if (entidad) {
+    const { error: entidadError } = await supabase.from("usuario_entidad").upsert(
+      { user_id: userId, entidad: entidad.slug, origen: "compra", aviso_pago_en: new Date().toISOString(), stripe_session_id: sessionId },
+      { onConflict: "user_id,entidad" }
+    );
+    if (entidadError) console.error("No se pudo anotar la entidad de origen", entidad.slug, entidadError.message);
   }
 
   // Módulo individual

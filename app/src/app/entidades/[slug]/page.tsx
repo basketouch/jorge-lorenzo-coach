@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import StripeCheckoutButton from "@/components/StripeCheckoutButton";
 import { createAdminClient } from "@/lib/supabase-admin";
 import temario from "@/data/temario-laboratorio-2526.json";
+import { avisoEntidad } from "@/lib/entidad-origen";
 import { COLABORACION_HASTA, PRECIO_ENTIDAD, PRECIO_PUBLICO, entidades } from "@/data/entidades";
 import styles from "../../black-friday-laboratorio/page.module.css";
 
@@ -91,9 +92,12 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
 
           <div className={styles.cta}>
             {pagoActivo ? (
-              <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
-                Quiero el Laboratorio completo →
-              </StripeCheckoutButton>
+              <>
+                <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
+                  Quiero el Laboratorio completo →
+                </StripeCheckoutButton>
+                <p className={styles.checkoutNote} style={{ marginTop: 12 }}>{avisoEntidad(entidad)}</p>
+              </>
             ) : (
               <>
                 <button
@@ -184,6 +188,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
               Quiero el Laboratorio completo →
             </StripeCheckoutButton>
+            <p className={styles.checkoutNote} style={{ marginTop: 12 }}>{avisoEntidad(entidad)}</p>
           </div>
         )}
         <p className={styles.checkoutNote}>

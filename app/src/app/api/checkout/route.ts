@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase-server";
+import { avisoEntidad, buscarEntidad } from "@/lib/entidad-origen";
 import { BF_PROMO_CODE, isBlackFridayOfferOpen } from "@/lib/black-friday";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -35,12 +36,15 @@ export async function POST(req: NextRequest) {
     if (!found.data[0]) return NextResponse.json({ error: "La promoción no está disponible." }, { status: 400 });
     promotionCodeId = found.data[0].id;
   }
+  // Compra desde la página de una entidad: se avisa en el pago de que la entidad puede recibir el informe de visionado.
+  const entidad = buscarEntidad(metadata?.entidad);
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [{ price: priceId, quantity: 1 }],
     customer_email: customerEmail,
     metadata: { ...(metadata ?? {}), ...attribution },
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
+    ...(entidad ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
     // Factura de Stripe en cada compra (con dirección y NIF opcional) en lugar de solo recibo.
