@@ -9,6 +9,7 @@ const navLinks = [
   { href: "/admin/usuarios", label: "Usuarios", icon: "👥" },
   { href: "/admin/cursos", label: "Contenido", icon: "📚" },
   { href: "/admin/directos", label: "Directos", icon: "◉" },
+  { href: "/admin/mentorias", label: "Mentorías", icon: "◷" },
   { href: "/admin/ventas", label: "Ventas", icon: "💳" },
   { href: "/admin/newsletter", label: "Audiencia", icon: "◎" },
 ];

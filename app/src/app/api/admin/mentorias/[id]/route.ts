@@ -1,0 +1,39 @@
+import { createClient } from "@/lib/supabase-server";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { NextRequest, NextResponse } from "next/server";
+
+async function adminForRequest() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const admin = createAdminClient();
+  const { data: profile } = await admin.from("usuarios").select("is_admin").eq("id", user.id).maybeSingle();
+  return profile?.is_admin || (Boolean(process.env.ADMIN_USER_ID) && user.id === process.env.ADMIN_USER_ID) ? admin : null;
+}
+
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const admin = await adminForRequest();
+  if (!admin) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  try {
+    const { id } = await params;
+    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; activo?: boolean };
+    const patch: Record<string, string | number | boolean | null> = { updated_at: new Date().toISOString() };
+    if (typeof body.titulo === "string") {
+      const title = body.titulo.trim();
+      if (title.length < 3 || title.length > 120) throw new Error("El servicio necesita un nombre de entre 3 y 120 caracteres.");
+      patch.titulo = title;
+    }
+    if (typeof body.descripcion === "string") patch.descripcion = body.descripcion.trim() || null;
+    if (body.duracion_minutos !== undefined) { const value = Number(body.duracion_minutos); if (!Number.isInteger(value) || value < 15 || value > 240) throw new Error("La duración debe estar entre 15 y 240 minutos."); patch.duracion_minutos = value; }
+    if (body.descanso_minutos !== undefined) { const value = Number(body.descanso_minutos); if (!Number.isInteger(value) || value < 0 || value > 120) throw new Error("El descanso debe estar entre 0 y 120 minutos."); patch.descanso_minutos = value; }
+    if (body.acceso !== undefined) patch.acceso = body.acceso === "alumnos" ? "alumnos" : "publico";
+    if (body.curso_id !== undefined) patch.curso_id = body.curso_id ? Number(body.curso_id) : null;
+    if (typeof body.activo === "boolean") patch.activo = body.activo;
+    const { data, error } = await admin.from("mentoria_servicios").update(patch).eq("id", id).select().single();
+    if (error) throw error;
+    if (data.acceso === "alumnos" && !data.curso_id) throw new Error("Un servicio solo para alumnos necesita un curso asociado.");
+    return NextResponse.json({ data });
+  } catch (cause) {
+    return NextResponse.json({ error: cause instanceof Error ? cause.message : "No se ha podido actualizar el servicio." }, { status: 400 });
+  }
+}
