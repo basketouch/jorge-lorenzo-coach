@@ -32,6 +32,16 @@ export const entidades: Entidad[] = [
     web: "https://aaeeb.es/",
   },
   {
+    slug: "fbpa",
+    nombre: "Federación de Baloncesto del Principado de Asturias",
+    nombreCorto: "FBPA",
+    logo: "/colaboraciones/fbpa.png",
+    codigo: "FBPA",
+    tipo: "Federación",
+    descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://www.fbpa.es/",
+  },
+  {
     slug: "ejemplo",
     nombre: "Federación de Ejemplo",
     tipo: "Federación",
