@@ -45,7 +45,7 @@ export default function InformeVisionado({ userId, cursos, error }: { userId: st
         const t = c.totales;
         const pctReproducido = t.duracionTotalS > 0 ? (t.segundosComputables / t.duracionTotalS) * 100 : 0;
         return (
-          <section key={c.cursoId} style={{ marginBottom: 12 }}>
+          <div key={c.cursoId} style={{ marginBottom: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
               <h3 style={{ fontSize: 16, fontWeight: 700 }}>{c.titulo}</h3>
               <a
@@ -121,7 +121,7 @@ export default function InformeVisionado({ userId, cursos, error }: { userId: st
                 </details>
               );
             })}
-          </section>
+          </div>
         );
       })}
     </div>
