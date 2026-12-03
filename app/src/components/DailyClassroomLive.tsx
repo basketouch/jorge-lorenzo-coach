@@ -144,8 +144,9 @@ export default function DailyClassroomLive({
 
   return (
     <main style={{ minHeight: "100dvh", display: "grid", gridTemplateRows: "68px minmax(0, 1fr)", background: "#111", color: "#f7f3ea", fontFamily: "Arial, sans-serif" }}>
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 28px", borderBottom: "1px solid #303030", background: "#161616" }}>
+      <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 28px", borderBottom: "1px solid #303030", background: "#161616" }}>
         <strong style={{ letterSpacing: 1.4, fontSize: 17 }}>JORGE <span style={{ color: "#d5b254" }}>LORENZO</span></strong>
+        <span style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", maxWidth: "36vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#b9b4aa", fontSize: 13, fontWeight: 700 }}>{roomLabel}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span style={{ color: "#69df9a", fontSize: 13, fontWeight: 700, letterSpacing: 1.2 }}>● EN DIRECTO</span>
           {isOwner && <button onClick={toggleRecording} disabled={recordingPending} title={recordingError || undefined} style={{ border: "1px solid #d5b254", borderRadius: 7, padding: "8px 12px", background: recording ? "#d5b254" : "#3d3420", color: recording ? "#171717" : "#fff", fontWeight: 800, cursor: recordingPending ? "wait" : "pointer", opacity: recordingPending ? 0.7 : 1 }}>

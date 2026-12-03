@@ -12,6 +12,7 @@ export type OpenRoom = {
   acceso_previo_minutos: number;
   estado: "programada" | "abierta" | "finalizada" | "cancelada";
   created_at: string;
+  updated_at: string;
 };
 
 type RoomMode = "abierta" | "programada";
@@ -71,10 +72,11 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
     const response = await fetch(`/api/admin/salas/${room.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: "finalizada" }) });
     const result = await response.json() as { data?: { estado: OpenRoom["estado"] }; error?: string };
     if (!response.ok || !result.data) { setNotice(result.error || "No se ha podido cerrar la sala."); return; }
-    setRooms((current) => current.map((item) => item.id === room.id ? { ...item, estado: result.data!.estado } : item));
+    setRooms((current) => current.map((item) => item.id === room.id ? { ...item, estado: result.data!.estado, updated_at: new Date().toISOString() } : item));
   };
 
   const activeRooms = rooms.filter((room) => room.estado === "abierta" || room.estado === "programada");
+  const historicRooms = rooms.filter((room) => room.estado === "finalizada" || room.estado === "cancelada");
   return <section style={section}>
     <div style={sectionHeading}>
       <div><p style={eyebrow}>Videollamada sin cuenta</p><h3 style={heading}>Sala por enlace</h3><p style={subheading}>Para un directo abierto o una llamada rápida. Creas el pase, compartes enlace y contraseña, y entran sin registrarse.</p></div>
@@ -107,25 +109,35 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 11 }}><p style={eyebrow}>Salas por enlace</p><span style={{ color: "#8a8f9a", fontSize: 12 }}>{activeRooms.length} activas</span></div>
       {activeRooms.length === 0 ? <p style={{ color: "#8a8f9a", fontSize: 14 }}>Aquí aparecerán tus salas abiertas y programadas.</p> : <div style={{ display: "grid", gap: 8 }}>{activeRooms.map((room) => <RoomRow key={room.id} room={room} onCopy={copy} onClose={closeRoom} />)}</div>}
     </div>
+    <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", marginTop: 26, paddingTop: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 11 }}><div><p style={eyebrow}>Histórico</p><p style={{ marginTop: 3, color: "#8a8f9a", fontSize: 13 }}>Actas de salas cerradas: quedan guardadas para que sepas qué ocurrió y cuándo.</p></div><span style={{ color: "#8a8f9a", fontSize: 12 }}>{historicRooms.length} archivadas</span></div>
+      {historicRooms.length === 0 ? <p style={{ color: "#8a8f9a", fontSize: 14 }}>Todavía no has cerrado ninguna sala.</p> : <div style={{ display: "grid", gap: 8 }}>{historicRooms.map((room) => <HistoryRow key={room.id} room={room} />)}</div>}
+    </div>
   </section>;
 }
 
 function CourtPass({ room, onCopy }: { room: OpenRoom & { password: string }; onCopy: (text: string, message: string) => void }) {
   const link = typeof window === "undefined" ? `/sala/${room.slug}` : `${window.location.origin}/sala/${room.slug}`;
+  const invitation = `Sala: ${room.titulo}\nEnlace: ${link}\nContraseña: ${room.password}`;
   return <aside style={pass}>
     <p style={eyebrow}>Pase de sala listo</p>
     <h4 style={{ margin: "7px 0 19px", color: "#fff", fontSize: 22, lineHeight: 1.1 }}>{room.titulo}</h4>
-    <div style={passLine}><span>ENLACE DE ACCESO</span><code>{link}</code><button type="button" onClick={() => void onCopy(link, "Enlace copiado.")} style={copyButton}>Copiar enlace</button></div>
+    <div style={passLine}><span>ENLACE DE ACCESO</span><strong style={{ color: "#f7f3ea", fontSize: 14 }}>Listo para compartir</strong><div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}><button type="button" onClick={() => void onCopy(invitation, "Invitación completa copiada.")} style={copyButton}>Copiar invitación</button><button type="button" onClick={() => void onCopy(link, "Enlace copiado.")} style={{ ...copyButton, color: "#b9b4aa", borderColor: "rgba(255,255,255,.2)" }}>Solo enlace</button></div></div>
     <div style={passLine}><span>CONTRASEÑA</span><code>{room.password}</code><button type="button" onClick={() => void onCopy(room.password, "Contraseña copiada.")} style={copyButton}>Copiar contraseña</button></div>
     <p style={{ color: "#b9b4aa", fontSize: 12, lineHeight: 1.5, margin: "17px 0 0" }}>La contraseña solo se muestra ahora. Guárdala antes de salir de esta pantalla.</p>
-    <a href={`/admin/salas/${room.id}`} style={hostButton}>Entrar como anfitrión →</a>
+    <a href={`/sala-anfitrion/${room.id}`} style={hostButton}>Entrar como anfitrión →</a>
   </aside>;
 }
 
 function RoomRow({ room, onCopy, onClose }: { room: OpenRoom; onCopy: (text: string, message: string) => void; onClose: (room: OpenRoom) => void }) {
   const link = typeof window === "undefined" ? `/sala/${room.slug}` : `${window.location.origin}/sala/${room.slug}`;
   const scheduled = room.estado === "programada";
-  return <article style={roomRow}><div style={marker}>{scheduled ? "◷" : "↗"}</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#fff" }}>{room.titulo}</strong><span style={{ color: scheduled ? "#e1bd52" : "#65df9b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>{scheduled ? "● PROGRAMADA" : "● ABIERTA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>{dateLabel(room.fecha_inicio)}{room.duracion_minutos ? ` · ${room.duracion_minutos} min` : ""}</p></div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}><button onClick={() => void onCopy(link, "Enlace copiado.")} style={quietButton}>Copiar enlace</button><a href={`/admin/salas/${room.id}`} style={{ ...quietButton, textDecoration: "none", color: "#e1bd52", borderColor: "rgba(213,178,84,.48)" }}>Anfitrión</a><button onClick={() => onClose(room)} style={{ ...quietButton, color: "#df8a82" }}>Cerrar</button></div></article>;
+  return <article style={roomRow}><div style={marker}>{scheduled ? "◷" : "↗"}</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#fff" }}>{room.titulo}</strong><span style={{ color: scheduled ? "#e1bd52" : "#65df9b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>{scheduled ? "● PROGRAMADA" : "● ABIERTA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>{dateLabel(room.fecha_inicio)}{room.duracion_minutos ? ` · ${room.duracion_minutos} min` : ""}</p></div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}><button onClick={() => void onCopy(link, "Enlace copiado.")} style={quietButton}>Copiar enlace</button><a href={`/sala-anfitrion/${room.id}`} style={{ ...quietButton, textDecoration: "none", color: "#e1bd52", borderColor: "rgba(213,178,84,.48)" }}>Anfitrión</a><button onClick={() => onClose(room)} style={{ ...quietButton, color: "#df8a82" }}>Cerrar</button></div></article>;
+}
+
+function HistoryRow({ room }: { room: OpenRoom }) {
+  const cancelled = room.estado === "cancelada";
+  return <article style={{ ...roomRow, opacity: .72 }}><div style={{ ...marker, background: "#282828", color: "#a7a39b" }}>✓</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#e8e8e8" }}>{room.titulo}</strong><span style={{ color: cancelled ? "#df8a82" : "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>● {cancelled ? "CANCELADA" : "FINALIZADA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>Cerrada {dateLabel(room.updated_at)}{room.duracion_minutos ? ` · Duración prevista: ${room.duracion_minutos} min` : " · Sala por enlace"}</p></div><span style={{ color: "#777c85", fontSize: 12, fontWeight: 700 }}>ACTA</span></article>;
 }
 
 const section: React.CSSProperties = { marginBottom: 38, padding: 24, background: "#16191f", border: "1px solid rgba(201,168,76,.35)", borderRadius: 12 };

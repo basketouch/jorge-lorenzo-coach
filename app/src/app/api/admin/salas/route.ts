@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
         daily_room_name: roomSlug("sala"),
         created_by: access.user.id,
       })
-      .select("id, slug, titulo, descripcion, fecha_inicio, duracion_minutos, acceso_previo_minutos, estado, created_at")
+      .select("id, slug, titulo, descripcion, fecha_inicio, duracion_minutos, acceso_previo_minutos, estado, created_at, updated_at")
       .single();
     if (error) throw error;
     return NextResponse.json({ data });

@@ -38,7 +38,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
     : null;
   const expiresAt = scheduledEnd && scheduledEnd > new Date() ? scheduledEnd : new Date(Date.now() + 12 * 60 * 60_000);
   const dailyRoom = await ensureNamedDailyRoom(room.daily_room_name);
-  const ownerName = [access.user.user_metadata?.nombre, access.user.user_metadata?.apellido].filter((value): value is string => typeof value === "string").join(" ") || "Jorge Lorenzo";
+  const ownerName = "Jorge Lorenzo";
   const token = await createDailyMeetingToken({ roomName: room.daily_room_name, userId: access.user.id, userName: ownerName, isOwner: true, expiresAt });
   return NextResponse.json({ roomUrl: dailyRoom.url, token, userName: ownerName, isOwner: true }, { headers: { "Cache-Control": "no-store" } });
 }

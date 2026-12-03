@@ -11,7 +11,7 @@ export default async function AdminDirectos() {
     admin.from("modulos").select("id, curso_id, titulo, orden").order("orden"),
     admin.from("lecciones_curso").select("id, modulo_id, titulo, orden").order("orden"),
     admin.from("lecciones_directo").select("leccion_id, fecha_inicio, duracion_minutos, acceso_previo_minutos, estado").order("fecha_inicio"),
-    admin.from("directos_abiertos").select("id, slug, titulo, descripcion, fecha_inicio, duracion_minutos, acceso_previo_minutos, estado, created_at").order("created_at", { ascending: false }),
+    admin.from("directos_abiertos").select("id, slug, titulo, descripcion, fecha_inicio, duracion_minutos, acceso_previo_minutos, estado, created_at, updated_at").order("created_at", { ascending: false }),
   ]);
 
   const courseById = new Map((courses ?? []).map((course) => [course.id, course]));
