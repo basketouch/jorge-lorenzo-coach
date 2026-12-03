@@ -1,8 +1,18 @@
-import { formatDuracion, formatFechaHora, type InformeCurso } from "@/lib/informe-visionado";
+import { formatDuracion, formatFechaHora, type FilaInforme, type InformeCurso } from "@/lib/informe-visionado";
 
 const etiqueta = { fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)" } as const;
 const th = { textAlign: "left", fontSize: 11, color: "var(--texto-suave)", fontWeight: 600, padding: "8px 8px", borderBottom: "1px solid var(--borde)", whiteSpace: "nowrap" } as const;
 const td = { fontSize: 12, padding: "8px 8px", borderBottom: "1px solid var(--borde)", verticalAlign: "top" } as const;
+
+function agruparPorModulo(filas: FilaInforme[]) {
+  const grupos: { modulo: string; filas: FilaInforme[] }[] = [];
+  for (const f of filas) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.modulo === f.modulo) ultimo.filas.push(f);
+    else grupos.push({ modulo: f.modulo, filas: [f] });
+  }
+  return grupos;
+}
 
 export default function InformeVisionado({ userId, cursos, error }: { userId: string; cursos: InformeCurso[]; error: string | null }) {
   return (
@@ -46,37 +56,47 @@ export default function InformeVisionado({ userId, cursos, error }: { userId: st
                 </div>
               ))}
             </div>
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
-                <thead>
-                  <tr>
-                    <th style={th}>Lección</th>
-                    <th style={th}>Duración</th>
-                    <th style={th}>% máx. visto</th>
-                    <th style={th}>Reproducido</th>
-                    <th style={th}>Completada</th>
-                    <th style={th}>Última visualización</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {c.filas.map((f) => (
-                    <tr key={f.leccionId}>
-                      <td style={td}>
-                        <span style={{ color: "var(--texto-suave)", fontSize: 11, display: "block" }}>{f.modulo}</span>
-                        {f.titulo}
-                      </td>
-                      <td style={{ ...td, color: "var(--texto-suave)", whiteSpace: "nowrap" }}>{f.duracionS ? formatDuracion(f.duracionS) : "—"}</td>
-                      <td style={{ ...td, whiteSpace: "nowrap", fontWeight: f.porcentajeMax >= 90 ? 700 : 400 }}>{f.porcentajeMax > 0 ? `${f.porcentajeMax} %` : "—"}</td>
-                      <td style={{ ...td, whiteSpace: "nowrap" }}>{f.segundosVistos > 0 ? formatDuracion(f.segundosVistos) : "—"}</td>
-                      <td style={{ ...td, whiteSpace: "nowrap" }}>
-                        {f.completada ? (formatFechaHora(f.completadaEn) || "Sí (sin fecha)") : "—"}
-                      </td>
-                      <td style={{ ...td, color: "var(--texto-suave)", whiteSpace: "nowrap" }}>{formatFechaHora(f.ultimaVista) || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {agruparPorModulo(c.filas).map((m) => {
+              const vistas = m.filas.filter((f) => f.segundosVistos > 0 || f.porcentajeMax > 0).length;
+              const completadas = m.filas.filter((f) => f.completada).length;
+              const repro = m.filas.reduce((acc, f) => acc + f.segundosComputables, 0);
+              return (
+                <details key={m.modulo} style={{ border: "1px solid var(--borde)", borderRadius: 8, marginBottom: 8 }}>
+                  <summary style={{ cursor: "pointer", padding: "12px 14px", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", fontSize: 13, fontWeight: 600 }}>
+                    <span>{m.modulo}</span>
+                    <span style={{ fontWeight: 400, color: "var(--texto-suave)", fontSize: 12 }}>
+                      {vistas}/{m.filas.length} vistas · {completadas} completadas · {repro > 0 ? formatDuracion(repro) : "0 min"} reproducidos
+                    </span>
+                  </summary>
+                  <div style={{ overflowX: "auto", padding: "0 14px 10px" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
+                      <thead>
+                        <tr>
+                          <th style={th}>Lección</th>
+                          <th style={th}>Duración</th>
+                          <th style={th}>% máx. visto</th>
+                          <th style={th}>Reproducido</th>
+                          <th style={th}>Completada</th>
+                          <th style={th}>Última visualización</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {m.filas.map((f) => (
+                          <tr key={f.leccionId}>
+                            <td style={td}>{f.titulo}</td>
+                            <td style={{ ...td, color: "var(--texto-suave)", whiteSpace: "nowrap" }}>{f.duracionS ? formatDuracion(f.duracionS) : "—"}</td>
+                            <td style={{ ...td, whiteSpace: "nowrap", fontWeight: f.porcentajeMax >= 90 ? 700 : 400 }}>{f.porcentajeMax > 0 ? `${f.porcentajeMax} %` : "—"}</td>
+                            <td style={{ ...td, whiteSpace: "nowrap" }}>{f.segundosVistos > 0 ? formatDuracion(f.segundosVistos) : "—"}</td>
+                            <td style={{ ...td, whiteSpace: "nowrap" }}>{f.completada ? (formatFechaHora(f.completadaEn) || "Sí (sin fecha)") : "—"}</td>
+                            <td style={{ ...td, color: "var(--texto-suave)", whiteSpace: "nowrap" }}>{formatFechaHora(f.ultimaVista) || "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              );
+            })}
           </div>
         );
       })}
