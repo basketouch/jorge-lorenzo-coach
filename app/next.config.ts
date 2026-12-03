@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Enlaces cortos para las bios de las redes (X no admite el enlace largo con UTM). Temporales (307) para poder cambiarlos.
     return [
+      // «Entidades» pasó a llamarse «Colaboraciones»: los enlaces antiguos siguen funcionando.
+      { source: "/entidades/:path*", destination: "/colaboraciones/:path*", permanent: true },
       {
         source: "/x",
         destination:
