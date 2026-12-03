@@ -13,7 +13,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 
 const REMITENTE = { name: "Jorge Lorenzo Coach", email: "info@jorgelorenzo.coach" };
 
-export type TipoEnvio = "acceso_compra" | "acceso_manual" | "email_admin" | "aviso_interno" | "mentoria_confirmacion" | "mentoria_reprogramada" | "mentoria_cancelada" | "mentoria_recordatorio";
+export type TipoEnvio = "acceso_compra" | "acceso_manual" | "email_admin" | "aviso_interno";
 
 export type EnvioEmail = {
   to: string;

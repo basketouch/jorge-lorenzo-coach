@@ -1,29 +1,9 @@
 import { calculateMentoringSlots } from "@/lib/mentoria-slots";
 import { MentoringService } from "@/lib/mentoria";
-import { MARKETING_CONSENT_VERSION, ORIGEN_HUB } from "@/lib/marketing-consent";
-import { sendMentoringConfirmation, sendMentoringInternalNotice } from "@/lib/mentoria-email";
+import { sendMentoringConfirmation } from "@/lib/mentoria-email";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
-import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-
-async function reportMentoringLead(input: { bookingId: string; service: { slug: string; titulo: string }; email: string; nombre: string; startsAt: string; consent: boolean }) {
-  const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
-  const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
-  if (!endpoint || !secret) return;
-  try {
-    const fingerprint = createHash("sha256").update(`${input.bookingId}:${input.email}`).digest("hex");
-    await fetch(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({
-        project: "jorge_lorenzo_coach", event_type: "contact_upsert", event_id: `mentoria:${fingerprint}`,
-        email: input.email, first_name: input.nombre, source: ORIGEN_HUB.mentoria, lifecycle: "lead", preferred_language: "es",
-        payload: { asset: "mentoria", service_slug: input.service.slug, service_title: input.service.titulo, booking_id: input.bookingId, starts_at: input.startsAt },
-        ...(input.consent ? { email_marketing_consent: true, consent_text_version: MARKETING_CONSENT_VERSION } : {}),
-      }), cache: "no-store", signal: AbortSignal.timeout(5_000),
-    });
-  } catch (error) { console.error("mentoria: no se ha podido registrar el lead:", error); }
-}
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
@@ -65,13 +45,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 });
       throw insertError;
     }
-    void reportMentoringLead({ bookingId: booking.id, service, email, nombre, startsAt: booking.fecha_inicio, consent: body.consentimiento === true });
-    const emailReservation = { ...booking, serviceTitle: service.titulo };
-    void sendMentoringConfirmation(emailReservation)
+    const emailReservation = { ...booking, serviceTitle: service.titulo, serviceSlug: service.slug };
+    void sendMentoringConfirmation(emailReservation, { consent: body.consentimiento === true, lifecycle: "lead" })
       .then(() => admin.from("mentoria_reservas").update({ confirmacion_enviada_at: new Date().toISOString() }).eq("id", booking.id))
       .catch((emailError) => console.error("mentoria: no se ha podido enviar la confirmación", emailError));
-    void sendMentoringInternalNotice(emailReservation, "confirmed")
-      .catch((emailError) => console.error("mentoria: no se ha podido enviar el aviso interno", emailError));
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (cause) {
     return NextResponse.json({ error: cause instanceof Error ? cause.message : "No se ha podido confirmar la reserva." }, { status: 400 });

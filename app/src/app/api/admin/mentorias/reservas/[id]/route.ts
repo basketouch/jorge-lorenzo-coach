@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { calculateMentoringSlots } from "@/lib/mentoria-slots";
 import { MentoringService } from "@/lib/mentoria";
-import { sendMentoringCancellation, sendMentoringConfirmation, sendMentoringInternalNotice, sendMentoringRescheduled } from "@/lib/mentoria-email";
+import { sendMentoringCancellation, sendMentoringConfirmation, sendMentoringRescheduled } from "@/lib/mentoria-email";
 import { NextRequest, NextResponse } from "next/server";
 
 async function adminForRequest() {
@@ -53,14 +53,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.nota_interna !== undefined) patch.nota_interna = body.nota_interna.trim().slice(0, 1_000) || null;
     const { data, error } = await admin.from("mentoria_reservas").update(patch).eq("id", id).select("id, servicio_id, nombre, email, fecha_inicio, fecha_fin, estado, nota_interna").single();
     if (error) throw error;
-    const emailReservation = { ...data, serviceTitle: service.titulo };
+    const emailReservation = { ...data, serviceTitle: service.titulo, serviceSlug: service.slug };
     if (reprogramada) {
       await sendMentoringRescheduled(emailReservation).catch((emailError) => console.error("mentoria: aviso de cambio fallido", emailError));
-      await sendMentoringInternalNotice(emailReservation, "rescheduled").catch((emailError) => console.error("mentoria: aviso interno de cambio fallido", emailError));
     }
     if (body.estado === "cancelada" && previous.estado !== "cancelada") {
       await sendMentoringCancellation(emailReservation).catch((emailError) => console.error("mentoria: aviso de cancelación fallido", emailError));
-      await sendMentoringInternalNotice(emailReservation, "cancelled").catch((emailError) => console.error("mentoria: aviso interno de cancelación fallido", emailError));
     }
     if (body.reenviar_confirmacion) await sendMentoringConfirmation(emailReservation, { resend: true }).catch((emailError) => console.error("mentoria: reenvío de confirmación fallido", emailError));
     return NextResponse.json({ data });
