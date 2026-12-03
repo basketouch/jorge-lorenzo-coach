@@ -110,8 +110,8 @@ export const entidades: Entidad[] = [
     sinArticulo: true,
     sinNotaHoras: true,
     titular: "para la comunidad de Basket De Elite.",
-    dato: "El canal de baloncesto de Iñigo Santamaría, analizado desde el punto de vista de un entrenador.",
-    descripcion: "Basket De Elite es el canal de Iñigo Santamaría: Euroliga, NBA, ACB y selección española analizados desde el punto de vista de un entrenador. Con esta colaboración, su comunidad accede al Laboratorio del Entrenador en condiciones especiales.",
+    dato: "El canal de Iñigo Santamaría, coach: ayuda a entender el baloncesto como un entrenador.",
+    descripcion: "Basket De Elite es el canal de Iñigo Santamaría, coach: ayuda a entender el baloncesto como un entrenador, con análisis de Euroliga, NBA, ACB y selección española en YouTube e Instagram. Con esta colaboración, su comunidad accede al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.youtube.com/@BasketDeElite",
   },
   {
