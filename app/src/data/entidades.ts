@@ -14,6 +14,8 @@ export type Entidad = {
   titular?: string;
   // Añade un asterisco al titular que lleva a la nota sobre horas complementarias.
   titularAsterisco?: boolean;
+  // Reconocimientos propios de esta colaboración, que se suman al palmarés de la sección «Hola, soy Jorge Lorenzo».
+  palmaresExtra?: { icon: string; title: string; sub: string }[];
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
   // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
@@ -43,6 +45,7 @@ export const entidades: Entidad[] = [
     codigo: "FBPA",
     tipo: "Federación",
     titular: "para los Entrenadores Asturianos.",
+    palmaresExtra: [{ icon: "🏆", title: "Entrenador del Año FBPA", sub: "2017" }],
     descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbpa.es/",
   },
