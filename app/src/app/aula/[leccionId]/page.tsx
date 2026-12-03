@@ -6,6 +6,6 @@ export default async function AulaVirtual({ params }: { params: Promise<{ leccio
   if (!/^\d+$/.test(leccionId)) notFound();
 
   return (
-    <DailyClassroom leccionId={leccionId} />
+    <DailyClassroom meetingEndpoint={`/api/daily/meeting/${leccionId}`} backHref="/cuenta" />
   );
 }

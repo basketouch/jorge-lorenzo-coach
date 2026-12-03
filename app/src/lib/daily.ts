@@ -28,7 +28,12 @@ export function dailyRoomName(leccionId: number) {
 }
 
 export async function ensureDailyRoom(leccionId: number) {
-  const name = dailyRoomName(leccionId);
+  return ensureNamedDailyRoom(dailyRoomName(leccionId));
+}
+
+/** Creates or refreshes a private Daily room. Used by both course classrooms
+ * and password-protected rooms shared by link. */
+export async function ensureNamedDailyRoom(name: string) {
 
   try {
     const room = await dailyFetch<DailyRoom>(`/rooms/${name}`);

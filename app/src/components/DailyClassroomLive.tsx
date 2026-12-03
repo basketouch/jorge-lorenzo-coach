@@ -10,7 +10,15 @@ type ChatMessage = { id: string; author: string; text: string };
  * Daily Prebuilt handles the call itself. The surrounding shell is ours, so
  * the classroom keeps its own identity without reimplementing WebRTC.
  */
-export default function DailyClassroomLive({ leccionId }: { leccionId: string }) {
+export default function DailyClassroomLive({
+  meetingEndpoint,
+  backHref = "/",
+  roomLabel = "Aula virtual",
+}: {
+  meetingEndpoint: string;
+  backHref?: string;
+  roomLabel?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const call = useRef<DailyCall | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +36,7 @@ export default function DailyClassroomLive({ leccionId }: { leccionId: string })
     let disposed = false;
     const join = async () => {
       try {
-        const response = await fetch(`/api/daily/meeting/${leccionId}`, { cache: "no-store" });
+        const response = await fetch(meetingEndpoint, { cache: "no-store" });
         const meeting = await response.json() as Meeting & { error?: string };
         if (!response.ok) throw new Error(meeting.error || "No se ha podido abrir el aula.");
         if (disposed || !host.current) return;
@@ -75,7 +83,7 @@ export default function DailyClassroomLive({ leccionId }: { leccionId: string })
         daily.on("participant-joined", refresh);
         daily.on("participant-updated", refresh);
         daily.on("participant-left", refresh);
-        daily.on("left-meeting", () => window.history.back());
+        daily.on("left-meeting", () => window.location.assign(backHref));
         daily.on("recording-started", () => {
           setRecording(true);
           setRecordingPending(false);
@@ -110,7 +118,7 @@ export default function DailyClassroomLive({ leccionId }: { leccionId: string })
       call.current = null;
       if (daily) void daily.destroy();
     };
-  }, [leccionId, syncParticipants]);
+  }, [backHref, meetingEndpoint, syncParticipants]);
 
   const people = useMemo(() => Object.values(participants), [participants]);
   const sendChat = (event: React.FormEvent) => {
@@ -132,7 +140,7 @@ export default function DailyClassroomLive({ leccionId }: { leccionId: string })
     else call.current.startRecording();
   };
 
-  if (error) return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, background: "#111", color: "#f7f3ea", fontFamily: "Arial, sans-serif" }}><div style={{ maxWidth: 460, textAlign: "center" }}><p style={{ color: "#d5b254", fontWeight: 800 }}>Aula virtual</p><p>{error}</p></div></main>;
+  if (error) return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, background: "#111", color: "#f7f3ea", fontFamily: "Arial, sans-serif" }}><div style={{ maxWidth: 460, textAlign: "center" }}><p style={{ color: "#d5b254", fontWeight: 800 }}>{roomLabel}</p><p>{error}</p></div></main>;
 
   return (
     <main style={{ minHeight: "100dvh", display: "grid", gridTemplateRows: "68px minmax(0, 1fr)", background: "#111", color: "#f7f3ea", fontFamily: "Arial, sans-serif" }}>

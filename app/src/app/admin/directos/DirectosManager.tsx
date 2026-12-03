@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import OpenRoomsManager, { type OpenRoom } from "./OpenRoomsManager";
 
 export type DirectLesson = { id: number; title: string; moduleTitle: string; courseTitle: string; courseSlug: string };
 export type LiveClass = {
@@ -32,7 +33,7 @@ function dateLabel(iso: string) {
   return new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
-export default function DirectosManager({ lessons, initialClasses }: { lessons: DirectLesson[]; initialClasses: LiveClass[] }) {
+export default function DirectosManager({ lessons, initialClasses, initialOpenRooms }: { lessons: DirectLesson[]; initialClasses: LiveClass[]; initialOpenRooms: OpenRoom[] }) {
   const [classes, setClasses] = useState(initialClasses);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -86,6 +87,8 @@ export default function DirectosManager({ lessons, initialClasses }: { lessons: 
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#65df9b", fontSize: 13, fontWeight: 800, letterSpacing: 1 }}><span>●</span> DAILY CONECTADO</div>
     </header>
+
+    <OpenRoomsManager initialRooms={initialOpenRooms} />
 
     <section style={{ padding: 0, marginBottom: 34, background: "var(--card)", border: "1px solid rgba(201,168,76,0.38)", borderRadius: 12, overflow: "visible" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 20, padding: "20px 24px", borderBottom: "1px solid var(--borde)" }}>
