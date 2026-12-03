@@ -88,6 +88,26 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
       </div>
 
       <div className="container" style={{ maxWidth: 860, paddingBottom: 100 }}>
+        <Seccion n={++n} titulo={`Qué se lleva la ${entidad}`}>
+          <Lista
+            items={[
+              <><B>Un ingreso por cada venta:</B> 25 € por cada miembro que compre con su código, sin inversión ni coste. Si prefiere no cobrarlo, lo comunica y los miembros mantienen igualmente su precio.</>,
+              <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 23 h 24 min de vídeo de un entrenador que ha sido asistente de la Selección Española.</>,
+              federacion
+                ? <><B>Formación complementaria para sus entrenadores:</B> la federación puede valorar si reconoce las horas del curso. La decisión es siempre suya.</>
+                : <><B>Un servicio más para sus socios:</B> una formación de referencia que la {entidad} puede ofrecer sin organizar nada.</>,
+              <><B>Sin trabajo para la {entidad}:</B> Jorge Lorenzo prepara su página con su logo, su código y su enlace, y se ocupa de las compras, los accesos y el soporte. A la {entidad} solo le queda comunicar la propuesta a sus miembros.</>,
+              <><B>Sin riesgo:</B> la colaboración no es exclusiva y llega hasta el 31 de agosto de 2027.</>,
+            ]}
+          />
+          <p style={{ margin: "22px 0 0", color: "var(--texto)", fontWeight: 700 }}>Ejemplo de lo que supone la comisión</p>
+          <Tabla
+            cabecera={["Miembros que compran", "Comisión para la entidad"]}
+            filas={[["20", "500 €"], ["50", "1.250 €"], ["100", "2.500 €"]]}
+          />
+          <p style={{ fontSize: 14 }}>Ejemplo orientativo, no una previsión de ventas. La comisión es de 25 € por venta, más IVA si procede.</p>
+        </Seccion>
+
         <Seccion n={++n} titulo="El curso">
           <P>El Laboratorio del Entrenador es una formación online en vídeo de Jorge Lorenzo dirigida a entrenadores de baloncesto. Recoge el trabajo de una temporada completa: estilos de juego, defensa, técnica individual, sistemas de ataque, planificación de entrenamientos y scouting.</P>
           <Tabla cabecera={["Dato", "Valor"]} filas={datosCurso} />
