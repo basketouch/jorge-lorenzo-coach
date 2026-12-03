@@ -38,7 +38,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
-      path: `/sala/${slug}`,
+      // The access form is under /sala, while the classroom obtains its
+      // Daily token from /api/daily/open. Limit the signed pass to the API
+      // surface so the browser sends it to the token route as well.
+      path: "/api",
       expires: expiresAt,
     });
     return response;
