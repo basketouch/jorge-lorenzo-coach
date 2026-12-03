@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import CrearUsuario from "./CrearUsuario";
 import InvitarUsuario from "./InvitarUsuario";
 import UsuariosTable from "./UsuariosTable";
+import { formatDuracion } from "@/lib/informe-visionado";
 
 export default async function AdminUsuarios() {
   const { admin } = await requireAdmin();
@@ -36,6 +37,20 @@ export default async function AdminUsuarios() {
     };
   });
 
+  // Resumen de visionado (migración supabase_registro_visionado.sql). Si aún no está aplicada, la columna queda en «—».
+  const { data: visionados } = await admin
+    .from("progreso")
+    .select("user_id, segundos_vistos, duracion_s")
+    .in("user_id", userIds)
+    .gt("segundos_vistos", 0);
+  const visionadoMap: Record<string, string> = {};
+  const segundosPorUsuario: Record<string, number> = {};
+  visionados?.forEach((v) => {
+    const s = v.duracion_s ? Math.min(v.segundos_vistos, v.duracion_s) : v.segundos_vistos;
+    segundosPorUsuario[v.user_id] = (segundosPorUsuario[v.user_id] ?? 0) + s;
+  });
+  Object.entries(segundosPorUsuario).forEach(([id, s]) => { visionadoMap[id] = formatDuracion(s); });
+
   const bdlAccesoMap: Record<string, boolean> = {};
   bdlAccesos?.forEach((a) => { if (a.access_level === "member") bdlAccesoMap[a.user_id] = true; });
 
@@ -66,6 +81,7 @@ export default async function AdminUsuarios() {
         ultimoAccesoMap={ultimoAccesoMap}
         progresosMap={progresosMap}
         bdlAccesoMap={bdlAccesoMap}
+        visionadoMap={visionadoMap}
       />
     </>
   );

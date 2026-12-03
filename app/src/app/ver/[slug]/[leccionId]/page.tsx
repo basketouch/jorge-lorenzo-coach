@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import MarcarCompletada from "./MarcarCompletada";
+import VideoBunny from "./VideoBunny";
 import SidebarModulos from "./SidebarModulos";
 import { NavBarPlayer } from "@/components/NavBar";
 import PlayerLayout from "./PlayerLayout";
@@ -78,6 +79,15 @@ export default async function PlayerLeccion({
     .eq("leccion_id", leccion.id)
     .single();
 
+  // Visionado real (migración supabase_registro_visionado.sql). Consulta aparte: si la migración aún no está
+  // aplicada, falla sin afectar a la marca de completada.
+  const { data: visionado } = await supabase
+    .from("progreso")
+    .select("porcentaje_max")
+    .eq("user_id", user.id)
+    .eq("leccion_id", leccion.id)
+    .maybeSingle();
+
   // Registrar visualización (en background, no bloquea el render)
   void createAdminClient()
     .from("visualizaciones")
@@ -143,14 +153,12 @@ export default async function PlayerLeccion({
           earlyAccess={directo!.acceso_previo_minutos}
         />
       ) : leccion.video_id ? (
-        <div style={{ position: "relative", paddingBottom: "56.25%", background: "#000" }}>
-          <iframe
-            src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${leccion.video_id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
-            style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        <VideoBunny
+          src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${leccion.video_id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
+          leccionId={leccion.id}
+          completada={!!progreso?.completada}
+          porcentajeInicial={visionado?.porcentaje_max ?? 0}
+        />
       ) : directo?.estado === "finalizada" ? (
         <div style={{ aspectRatio: "16/9", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
           <p style={{ color: "var(--texto-suave)" }}>La grabación estará disponible aquí cuando se publique en Bunny.</p>
