@@ -9,6 +9,8 @@ export type MentoringService = {
   descanso_minutos: number;
   acceso: "publico" | "alumnos";
   curso_id: number | null;
+  precio_cents: number | null;
+  stripe_price_id: string | null;
   activo: boolean;
 };
 

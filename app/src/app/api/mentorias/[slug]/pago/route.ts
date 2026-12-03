@@ -1,0 +1,63 @@
+import { calculateMentoringSlots } from "@/lib/mentoria-slots";
+import { MentoringService } from "@/lib/mentoria";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { createClient } from "@/lib/supabase-server";
+import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+
+const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  try {
+    const { slug } = await params;
+    const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string };
+    const nombre = body.nombre?.trim() || "";
+    const email = body.email?.trim().toLowerCase() || "";
+    if (nombre.length < 2 || nombre.length > 100) throw new Error("Escribe tu nombre completo.");
+    if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) throw new Error("Escribe un email válido.");
+    if (!body.inicio || Number.isNaN(new Date(body.inicio).getTime())) throw new Error("Elige un horario disponible.");
+    const admin = createAdminClient();
+    const { data: service, error } = await admin.from("mentoria_servicios").select("*").eq("slug", slug).eq("activo", true).maybeSingle();
+    if (error || !service?.stripe_price_id || !service.precio_cents) return NextResponse.json({ error: "Esta mentoría no tiene un pago configurado." }, { status: 404 });
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (service.acceso === "alumnos") {
+      if (!user) return NextResponse.json({ error: "Inicia sesión con tu cuenta de alumno para reservar esta mentoría." }, { status: 401 });
+      const { data: purchase } = await admin.from("compras").select("id").eq("user_id", user.id).eq("curso_id", service.curso_id).maybeSingle();
+      if (!purchase) return NextResponse.json({ error: "Esta mentoría está reservada a alumnos de este curso." }, { status: 403 });
+    }
+    // Libera de forma automática los pagos abandonados hace más de media hora.
+    await admin.from("mentoria_reservas").update({ estado: "cancelada", updated_at: new Date().toISOString() }).eq("estado", "pendiente_pago").lt("pago_expira_en", new Date().toISOString());
+    const now = new Date(); const horizon = new Date(now.getTime() + 25 * 24 * 60 * 60_000);
+    const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
+      admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
+      admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin").eq("servicio_id", service.id).in("estado", ["pendiente_pago", "confirmada", "realizada"]).lt("fecha_inicio", horizon.toISOString()).gt("fecha_fin", now.toISOString()),
+      admin.from("mentoria_bloqueos").select("inicio, fin").lt("inicio", horizon.toISOString()).gt("fin", now.toISOString()),
+    ]);
+    const allowed = calculateMentoringSlots({ service: service as MentoringService, availability: availability ?? [], reserved: (reservations ?? []).map((item) => ({ inicio: item.fecha_inicio, fin: new Date(new Date(item.fecha_fin).getTime() + service.descanso_minutos * 60_000).toISOString() })), blocked: blocks ?? [] });
+    const selected = allowed.find((slot) => slot.start === new Date(body.inicio!).toISOString());
+    if (!selected) return NextResponse.json({ error: "Ese horario acaba de dejar de estar disponible. Elige otro." }, { status: 409 });
+    const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
+    const { data: reservation, error: insertError } = await admin.from("mentoria_reservas").insert({
+      servicio_id: service.id, usuario_id: user?.id ?? null, nombre, email, fecha_inicio: selected.start, fecha_fin: selected.end,
+      mensaje: body.mensaje?.trim().slice(0, 1_000) || null, estado: "pendiente_pago", pago_expira_en: expiresAt,
+    }).select("id").single();
+    if (insertError) { if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 }); throw insertError; }
+    const origin = request.headers.get("origin") ?? "https://www.jorgelorenzo.coach";
+    try {
+      const session = await getStripe().checkout.sessions.create({
+        mode: "payment", line_items: [{ price: service.stripe_price_id, quantity: 1 }], customer_email: email,
+        metadata: { kind: "mentoria", mentoria_reserva_id: reservation.id, mentoria_service_slug: service.slug },
+        automatic_tax: { enabled: true }, tax_id_collection: { enabled: true },
+        success_url: `${origin}/mentoria/${service.slug}?pago=ok`, cancel_url: `${origin}/mentoria/${service.slug}?pago=cancelado`,
+      });
+      await admin.from("mentoria_reservas").update({ stripe_checkout_session_id: session.id }).eq("id", reservation.id);
+      return NextResponse.json({ url: session.url });
+    } catch (stripeError) {
+      await admin.from("mentoria_reservas").update({ estado: "cancelada", updated_at: new Date().toISOString() }).eq("id", reservation.id);
+      throw stripeError;
+    }
+  } catch (cause) {
+    return NextResponse.json({ error: cause instanceof Error ? cause.message : "No se ha podido abrir el pago." }, { status: 400 });
+  }
+}

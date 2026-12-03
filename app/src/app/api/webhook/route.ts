@@ -53,6 +53,30 @@ export async function POST(req: NextRequest) {
   const productSlug = metadata.slug ?? null;
   const moduloId = metadata.modulo_id ? parseInt(metadata.modulo_id) : null;
 
+  // Mentorías: el hueco queda definitivamente confirmado solo después de que Stripe confirme el pago.
+  if (metadata.kind === "mentoria" && metadata.mentoria_reserva_id) {
+    const supabase = createAdminClient();
+    const { data: booking, error } = await supabase.from("mentoria_reservas")
+      .update({ estado: "confirmada", pago_expira_en: null, updated_at: new Date().toISOString() })
+      .eq("id", metadata.mentoria_reserva_id)
+      .eq("estado", "pendiente_pago")
+      .select("email, nombre")
+      .maybeSingle();
+    if (error) return NextResponse.json({ error: "No se ha podido confirmar la mentoría." }, { status: 500 });
+    if (booking) {
+      await reportClientToHub({
+        email: booking.email,
+        firstName: booking.nombre,
+        stripeSessionId: sessionId,
+        productSlug: metadata.mentoria_service_slug ?? null,
+        amountMinor: session.amount_total,
+        currency: session.currency,
+        attribution: metadata,
+      }).catch((hubError) => console.error("Error registrando mentoría en el Hub", hubError));
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   if (!customerEmail || (!productSlug && !moduloId)) {
     return NextResponse.json({ error: "Missing data" }, { status: 400 });
   }
