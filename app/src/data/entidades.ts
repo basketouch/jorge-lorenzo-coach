@@ -43,7 +43,6 @@ export const entidades: Entidad[] = [
     codigo: "FBPA",
     tipo: "Federación",
     titular: "para los Entrenadores Asturianos.",
-    titularAsterisco: true,
     descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbpa.es/",
   },
