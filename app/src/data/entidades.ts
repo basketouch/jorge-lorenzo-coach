@@ -1,12 +1,12 @@
 // Entidades colaboradoras del programa institucional.
-// Cada entrada genera su landing en /entidades/[slug].
+// Cada entrada genera su landing en /colaboraciones/[slug].
 // Maqueta: de momento solo hay una entidad de ejemplo, sin pago real.
 export type Entidad = {
   slug: string;
   nombre: string;
   // Nombre abreviado para titulares y etiquetas (por ejemplo, las siglas). Sin él se usa el nombre completo.
   nombreCorto?: string;
-  // Ruta pública del logo (por ejemplo /entidades/mi-federacion.png). Sin logo, la página muestra un hueco.
+  // Ruta pública del logo (por ejemplo /colaboraciones/mi-federacion.png). Sin logo, la página muestra un hueco.
   logo?: string;
   // Tipo de entidad: "Federación", "Asociación de entrenadores", "Club"...
   tipo?: string;
@@ -25,7 +25,7 @@ export const entidades: Entidad[] = [
     slug: "aaeeb",
     nombre: "Asociación Aragonesa de Entrenadoras y Entrenadores de Baloncesto",
     nombreCorto: "AAEEB",
-    logo: "/entidades/aaeeb.webp",
+    logo: "/colaboraciones/aaeeb.webp",
     codigo: "AAEEB",
     tipo: "Asociación",
     descripcion: "La AAEEB reúne a las entrenadoras y entrenadores de baloncesto de Aragón. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
