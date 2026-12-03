@@ -5,6 +5,8 @@ import AccesoModuloToggle from "./AccesoModuloToggle";
 import EliminarUsuario from "./EliminarUsuario";
 import EnviarEmailUsuario from "./EnviarEmailUsuario";
 import InformeVisionado from "./InformeVisionado";
+import EntidadUsuario from "./EntidadUsuario";
+import { entidades } from "@/data/entidades";
 import { cargarInformeAlumno } from "@/lib/informe-visionado";
 
 function formatFecha(iso?: string) {
@@ -24,6 +26,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     { data: accesoModulos },
     { data: accesos },
     informe,
+    { data: vinculosEntidad },
   ] = await Promise.all([
     admin.from("usuarios").select("*").eq("id", userId).single(),
     admin.from("cursos").select("id, slug, titulo, activo").order("id"),
@@ -32,6 +35,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     admin.from("accesos_modulo").select("modulo_id").eq("user_id", userId),
     admin.from("accesos").select("created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(1),
     cargarInformeAlumno(admin, userId),
+    admin.from("usuario_entidad").select("entidad, origen, aviso_pago_en").eq("user_id", userId),
   ]);
 
   if (!usuario) notFound();
@@ -99,6 +103,11 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
               <span style={{ fontSize: 13, color: "var(--texto)", fontWeight: 600, textAlign: "right", wordBreak: "break-all" }}>{valor}</span>
             </div>
           ))}
+          <EntidadUsuario
+            userId={userId}
+            vinculos={(vinculosEntidad ?? []).map((v) => ({ entidad: v.entidad, origen: v.origen, avisoPago: !!v.aviso_pago_en }))}
+            opciones={entidades.map((e) => ({ slug: e.slug, nombre: e.nombreCorto ?? e.nombre }))}
+          />
           <div style={{ paddingTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
               <span style={{ fontSize: 13, color: "var(--texto-suave)" }}>Lecciones marcadas como completadas</span>

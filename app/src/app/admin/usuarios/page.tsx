@@ -2,18 +2,31 @@ import { requireAdmin } from "@/lib/admin-guard";
 import CrearUsuario from "./CrearUsuario";
 import InvitarUsuario from "./InvitarUsuario";
 import UsuariosTable from "./UsuariosTable";
+import { entidades } from "@/data/entidades";
 import { formatDuracion } from "@/lib/informe-visionado";
 
-export default async function AdminUsuarios() {
+export default async function AdminUsuarios({ searchParams }: { searchParams: Promise<{ entidad?: string }> }) {
   const { admin } = await requireAdmin();
+  const { entidad: entidadFiltro } = await searchParams;
 
-  const { data: usuarios } = await admin
+  const { data: todosUsuarios } = await admin
     .from("usuarios")
     .select("id, nombre, apellido, email, is_admin")
     .eq("is_admin", false)
     .order("nombre");
 
-  if (!usuarios) return <p>Error cargando datos.</p>;
+  if (!todosUsuarios) return <p>Error cargando datos.</p>;
+
+  // Entidad de origen (migración supabase_origen_entidad.sql). Si aún no está aplicada, no hay filtros.
+  const { data: vinculos } = await admin.from("usuario_entidad").select("user_id, entidad");
+  const porEntidad = new Map<string, Set<string>>();
+  vinculos?.forEach((v) => {
+    if (!porEntidad.has(v.entidad)) porEntidad.set(v.entidad, new Set());
+    porEntidad.get(v.entidad)!.add(v.user_id);
+  });
+  const entidadesConAlumnos = entidades.filter((e) => porEntidad.has(e.slug));
+  const filtro = entidadesConAlumnos.find((e) => e.slug === entidadFiltro);
+  const usuarios = filtro ? todosUsuarios.filter((u) => porEntidad.get(filtro.slug)!.has(u.id)) : todosUsuarios;
 
   const userIds = usuarios.map((u) => u.id);
 
@@ -75,6 +88,28 @@ export default async function AdminUsuarios() {
           <CrearUsuario />
         </div>
       </div>
+
+      {entidadesConAlumnos.length > 0 && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 24 }}>
+          <span style={{ fontSize: 12, color: "var(--texto-suave)", marginRight: 4 }}>Origen:</span>
+          {[{ slug: "", nombre: "Todos", n: todosUsuarios.length }, ...entidadesConAlumnos.map((e) => ({ slug: e.slug, nombre: e.nombreCorto ?? e.nombre, n: porEntidad.get(e.slug)!.size }))].map((e) => {
+            const activo = (filtro?.slug ?? "") === e.slug;
+            return (
+              <a key={e.slug} href={e.slug ? "/admin/usuarios?entidad=" + e.slug : "/admin/usuarios"}
+                style={{ fontSize: 12, padding: "5px 12px", borderRadius: 999, textDecoration: "none",
+                  border: "1px solid " + (activo ? "var(--oro)" : "var(--borde)"), color: activo ? "var(--oro)" : "var(--texto-suave)" }}>
+                {e.nombre} <span style={{ opacity: 0.6 }}>{e.n}</span>
+              </a>
+            );
+          })}
+          {filtro && (
+            <a href={"/api/admin/export-entidad?entidad=" + filtro.slug}
+              style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, textDecoration: "none", border: "1px solid var(--borde)", color: "var(--texto-suave)", marginLeft: "auto" }}>
+              ↓ Informe de {filtro.nombreCorto ?? filtro.nombre} (CSV)
+            </a>
+          )}
+        </div>
+      )}
 
       <UsuariosTable
         usuarios={usuarios}
