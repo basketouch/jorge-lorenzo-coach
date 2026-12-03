@@ -41,6 +41,7 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
   const [openPicker, setOpenPicker] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showClassForm, setShowClassForm] = useState(true);
   const selectedLesson = lessons.find((lesson) => lesson.id === draft.leccion_id) ?? null;
   const matches = useMemo(() => lessons.filter((lesson) => `${lesson.courseTitle} ${lesson.moduleTitle} ${lesson.title}`.toLocaleLowerCase("es").includes(lessonSearch.toLocaleLowerCase("es"))).slice(0, 8), [lessons, lessonSearch]);
   const upcoming = classes.filter((classroom) => classroom.estado !== "finalizada" && classroom.estado !== "cancelada");
@@ -52,6 +53,7 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
     setEditingId(classroom.leccion_id);
     setDraft({ leccion_id: classroom.leccion_id, fecha_inicio: toLocalInput(classroom.fecha_inicio), duracion_minutos: classroom.duracion_minutos, acceso_previo_minutos: classroom.acceso_previo_minutos, estado: classroom.estado });
     setNotice(null);
+    setShowClassForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const save = async (event: React.FormEvent) => {
@@ -91,11 +93,14 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
     <OpenRoomsManager initialRooms={initialOpenRooms} />
 
     <section style={{ padding: 0, marginBottom: 34, background: "var(--card)", border: "1px solid rgba(201,168,76,0.38)", borderRadius: 12, overflow: "visible" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 20, padding: "20px 24px", borderBottom: "1px solid var(--borde)" }}>
-        <div><p style={eyebrow}>{editingId ? "Editar directo" : "Nueva convocatoria"}</p><strong style={{ display: "block", color: "var(--blanco)", marginTop: 4 }}>{editingId ? "Ajusta la sesión y guarda los cambios" : "Programa la próxima sesión con calma"}</strong></div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 20, padding: "20px 24px", borderBottom: showClassForm ? "1px solid var(--borde)" : 0 }}>
+        <button type="button" onClick={() => setShowClassForm((value) => !value)} aria-expanded={showClassForm} style={collapseHeading}>
+          <span><span style={eyebrow}>{editingId ? "Editar directo" : "Nueva convocatoria"}</span><strong style={{ display: "block", color: "var(--blanco)", marginTop: 4 }}>{editingId ? "Ajusta la sesión y guarda los cambios" : "Programa la próxima sesión con calma"}</strong></span>
+          <span style={collapseControl}>{showClassForm ? "−" : "+"}</span>
+        </button>
         {editingId && <button onClick={reset} style={quietButton}>Cancelar edición</button>}
       </div>
-      <form onSubmit={save} style={{ padding: 24, display: "grid", gap: 20 }}>
+      {showClassForm && <form onSubmit={save} style={{ padding: 24, display: "grid", gap: 20 }}>
         <div style={{ position: "relative" }}>
           <label style={labelStyle}>LECCIÓN A LA QUE PERTENECE</label>
           <button type="button" onClick={() => setOpenPicker((value) => !value)} style={{ ...fieldButton, justifyContent: "space-between" }}>
@@ -115,7 +120,7 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
         <div><label style={labelStyle}>ESTADO</label><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{(Object.keys(statusCopy) as LiveClass["estado"][]).map((status) => <button type="button" key={status} onClick={() => setDraft((current) => ({ ...current, estado: status }))} style={{ ...statusButton, color: draft.estado === status ? "#171717" : statusCopy[status].color, borderColor: draft.estado === status ? statusCopy[status].color : "var(--borde)", background: draft.estado === status ? statusCopy[status].color : "transparent" }}>{statusCopy[status].label}</button>)}</div></div>
         {notice && <p role="status" style={{ color: notice.includes("actualizada") || notice.includes("programada") ? "#65df9b" : "#e77b72", fontSize: 13, fontWeight: 700 }}>{notice}</p>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, borderTop: "1px solid var(--borde)", paddingTop: 18 }}><button type="submit" disabled={saving} style={{ ...primaryButton, opacity: saving ? .6 : 1 }}>{saving ? "Guardando…" : editingId ? "Guardar cambios" : "Programar clase"}</button></div>
-      </form>
+      </form>}
     </section>
 
     <section style={{ padding: 0 }}>
@@ -151,3 +156,5 @@ const primaryButton: React.CSSProperties = { border: "1px solid var(--oro)", bor
 const quietButton: React.CSSProperties = { border: "1px solid var(--borde)", borderRadius: 6, background: "transparent", color: "var(--texto-suave)", padding: "8px 10px", font: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" };
 const openClassButton: React.CSSProperties = { border: "1px solid var(--oro)", borderRadius: 6, background: "#3d3420", color: "var(--oro-claro)", padding: "8px 10px", font: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
 const statusButton: React.CSSProperties = { border: "1px solid", borderRadius: 999, background: "transparent", padding: "7px 11px", font: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
+const collapseHeading: React.CSSProperties = { width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, padding: 0, background: "transparent", border: 0, textAlign: "left", font: "inherit", cursor: "pointer" };
+const collapseControl: React.CSSProperties = { width: 32, height: 32, display: "grid", placeItems: "center", border: "1px solid rgba(201,168,76,.48)", borderRadius: 7, color: "var(--oro)", fontSize: 22, lineHeight: 1, flex: "0 0 auto" };

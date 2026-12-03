@@ -37,6 +37,8 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [created, setCreated] = useState<(OpenRoom & { password: string }) | null>(null);
+  const [open, setOpen] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const createRoom = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -75,15 +77,26 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
     setRooms((current) => current.map((item) => item.id === room.id ? { ...item, estado: result.data!.estado, updated_at: new Date().toISOString() } : item));
   };
 
+  const deleteHistoryRoom = async (room: OpenRoom) => {
+    if (!window.confirm(`¿Eliminar “${room.titulo}” del histórico? Esta acción no se puede deshacer.`)) return;
+    setDeletingId(room.id);
+    const response = await fetch(`/api/admin/salas/${room.id}`, { method: "DELETE" });
+    const result = await response.json() as { error?: string };
+    setDeletingId(null);
+    if (!response.ok) { setNotice(result.error || "No se ha podido eliminar la sala."); return; }
+    setRooms((current) => current.filter((item) => item.id !== room.id));
+    setNotice("Sala eliminada del histórico.");
+  };
+
   const activeRooms = rooms.filter((room) => room.estado === "abierta" || room.estado === "programada");
   const historicRooms = rooms.filter((room) => room.estado === "finalizada" || room.estado === "cancelada");
   return <section style={section}>
-    <div style={sectionHeading}>
-      <div><p style={eyebrow}>Videollamada sin cuenta</p><h3 style={heading}>Sala por enlace</h3><p style={subheading}>Para un directo abierto o una llamada rápida. Creas el pase, compartes enlace y contraseña, y entran sin registrarse.</p></div>
-      <div style={courtPass}><span style={{ color: "#e1bd52" }}>●</span> PASE DE SALA</div>
-    </div>
+    <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} style={collapseHeader}>
+      <span style={{ textAlign: "left" }}><span style={eyebrow}>Videollamada sin cuenta</span><span style={heading}>Sala por enlace</span><span style={subheading}>Para un directo abierto o una llamada rápida. Creas el pase, compartes enlace y contraseña, y entran sin registrarse.</span></span>
+      <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={courtPass}><span style={{ color: "#e1bd52" }}>●</span> PASE DE SALA</span><span style={collapseControl}>{open ? "−" : "+"}</span></span>
+    </button>
 
-    <div style={layout}>
+    {open && <><div style={layout}>
       <form onSubmit={createRoom} style={form}>
         <div style={{ display: "flex", gap: 8, padding: 5, background: "#101114", border: "1px solid #303239", borderRadius: 9, width: "fit-content" }}>
           {(["abierta", "programada"] as RoomMode[]).map((mode) => <button key={mode} type="button" onClick={() => setDraft((current) => ({ ...current, tipo: mode }))} style={{ ...modeButton, background: draft.tipo === mode ? "#d5b254" : "transparent", color: draft.tipo === mode ? "#171717" : "#a7a39b" }}>{mode === "abierta" ? "Abrir ahora" : "Programar"}</button>)}
@@ -111,8 +124,8 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
     </div>
     <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", marginTop: 26, paddingTop: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 11 }}><div><p style={eyebrow}>Histórico</p><p style={{ marginTop: 3, color: "#8a8f9a", fontSize: 13 }}>Actas de salas cerradas: quedan guardadas para que sepas qué ocurrió y cuándo.</p></div><span style={{ color: "#8a8f9a", fontSize: 12 }}>{historicRooms.length} archivadas</span></div>
-      {historicRooms.length === 0 ? <p style={{ color: "#8a8f9a", fontSize: 14 }}>Todavía no has cerrado ninguna sala.</p> : <div style={{ display: "grid", gap: 8 }}>{historicRooms.map((room) => <HistoryRow key={room.id} room={room} />)}</div>}
-    </div>
+      {historicRooms.length === 0 ? <p style={{ color: "#8a8f9a", fontSize: 14 }}>Todavía no has cerrado ninguna sala.</p> : <div style={{ display: "grid", gap: 8 }}>{historicRooms.map((room) => <HistoryRow key={room.id} room={room} onDelete={deleteHistoryRoom} deleting={deletingId === room.id} />)}</div>}
+    </div></>}
   </section>;
 }
 
@@ -135,17 +148,18 @@ function RoomRow({ room, onCopy, onClose }: { room: OpenRoom; onCopy: (text: str
   return <article style={roomRow}><div style={marker}>{scheduled ? "◷" : "↗"}</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#fff" }}>{room.titulo}</strong><span style={{ color: scheduled ? "#e1bd52" : "#65df9b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>{scheduled ? "● PROGRAMADA" : "● ABIERTA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>{dateLabel(room.fecha_inicio)}{room.duracion_minutos ? ` · ${room.duracion_minutos} min` : ""}</p></div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}><button onClick={() => void onCopy(link, "Enlace copiado.")} style={quietButton}>Copiar enlace</button><a href={`/sala-anfitrion/${room.id}`} style={{ ...quietButton, textDecoration: "none", color: "#e1bd52", borderColor: "rgba(213,178,84,.48)" }}>Anfitrión</a><button onClick={() => onClose(room)} style={{ ...quietButton, color: "#df8a82" }}>Cerrar</button></div></article>;
 }
 
-function HistoryRow({ room }: { room: OpenRoom }) {
+function HistoryRow({ room, onDelete, deleting }: { room: OpenRoom; onDelete: (room: OpenRoom) => void; deleting: boolean }) {
   const cancelled = room.estado === "cancelada";
-  return <article style={{ ...roomRow, opacity: .72 }}><div style={{ ...marker, background: "#282828", color: "#a7a39b" }}>✓</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#e8e8e8" }}>{room.titulo}</strong><span style={{ color: cancelled ? "#df8a82" : "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>● {cancelled ? "CANCELADA" : "FINALIZADA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>Cerrada {dateLabel(room.updated_at)}{room.duracion_minutos ? ` · Duración prevista: ${room.duracion_minutos} min` : " · Sala por enlace"}</p></div><span style={{ color: "#777c85", fontSize: 12, fontWeight: 700 }}>ACTA</span></article>;
+  return <article style={{ ...roomRow, opacity: .72 }}><div style={{ ...marker, background: "#282828", color: "#a7a39b" }}>✓</div><div style={{ minWidth: 0 }}><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><strong style={{ color: "#e8e8e8" }}>{room.titulo}</strong><span style={{ color: cancelled ? "#df8a82" : "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: .8 }}>● {cancelled ? "CANCELADA" : "FINALIZADA"}</span></div><p style={{ marginTop: 2, color: "#8a8f9a", fontSize: 12 }}>Cerrada {dateLabel(room.updated_at)}{room.duracion_minutos ? ` · Duración prevista: ${room.duracion_minutos} min` : " · Sala por enlace"}</p></div><div style={{ display: "flex", alignItems: "center", gap: 9 }}><span style={{ color: "#777c85", fontSize: 12, fontWeight: 700 }}>ACTA</span><button type="button" onClick={() => onDelete(room)} disabled={deleting} style={{ ...quietButton, color: "#df8a82", opacity: deleting ? .65 : 1 }}>{deleting ? "Eliminando…" : "Eliminar"}</button></div></article>;
 }
 
 const section: React.CSSProperties = { marginBottom: 38, padding: 24, background: "#16191f", border: "1px solid rgba(201,168,76,.35)", borderRadius: 12 };
-const sectionHeading: React.CSSProperties = { display: "flex", justifyContent: "space-between", gap: 24, alignItems: "start", marginBottom: 23 };
+const collapseHeader: React.CSSProperties = { width: "100%", display: "flex", justifyContent: "space-between", gap: 24, alignItems: "center", margin: "-2px 0 23px", padding: 0, background: "transparent", border: 0, color: "inherit", font: "inherit", cursor: "pointer" };
 const eyebrow: React.CSSProperties = { margin: 0, color: "#c9a84c", fontSize: 11, fontWeight: 800, letterSpacing: 1.25, textTransform: "uppercase" };
-const heading: React.CSSProperties = { color: "#fff", fontSize: 25, letterSpacing: "-.02em", lineHeight: 1.1, margin: "4px 0 6px" };
-const subheading: React.CSSProperties = { color: "#8a8f9a", maxWidth: 630, fontSize: 14, lineHeight: 1.55 };
+const heading: React.CSSProperties = { display: "block", color: "#fff", fontSize: 25, letterSpacing: "-.02em", lineHeight: 1.1, margin: "4px 0 6px" };
+const subheading: React.CSSProperties = { display: "block", color: "#8a8f9a", maxWidth: 630, fontSize: 14, lineHeight: 1.55 };
 const courtPass: React.CSSProperties = { whiteSpace: "nowrap", border: "1px solid rgba(213,178,84,.35)", borderRadius: 99, padding: "7px 10px", color: "#d5b254", fontSize: 10, letterSpacing: 1, fontWeight: 800 };
+const collapseControl: React.CSSProperties = { width: 32, height: 32, display: "grid", placeItems: "center", border: "1px solid rgba(213,178,84,.45)", borderRadius: 7, color: "#e1bd52", fontSize: 22, lineHeight: 1 };
 const layout: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1.28fr) minmax(250px, .72fr)", gap: 22, alignItems: "start" };
 const form: React.CSSProperties = { display: "grid", gap: 19, padding: 20, background: "#1b1d23", border: "1px solid rgba(255,255,255,.08)", borderRadius: 10 };
 const modeButton: React.CSSProperties = { padding: "8px 11px", border: 0, borderRadius: 6, font: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
