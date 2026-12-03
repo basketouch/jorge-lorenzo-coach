@@ -9,9 +9,11 @@ export function buscarEntidad(slug: unknown): Entidad | undefined {
 // ofrecérselo a una entidad real. Stripe admite hasta 1.200 caracteres en este mensaje.
 export function avisoEntidad(entidad: Entidad): string {
   const nombre = entidad.nombreCorto ?? entidad.nombre;
+  // Artículo según el tipo: «la» para federaciones y asociaciones, «el» para clubes.
+  const articulo = /club|equipo/i.test(entidad.tipo ?? "") ? "el" : "la";
   return (
-    `Compras con las condiciones de ${nombre}. Si ${nombre} lo solicita, le facilitaremos información sobre tu ` +
-    `actividad en el curso (lecciones vistas, tiempo de visionado y fechas) para su control de formación. ` +
-    `No se comparten tus datos de pago.`
+    `Compras con las condiciones especiales de ${articulo} ${nombre}. Si ${articulo} ${nombre} lo solicita para el ` +
+    `seguimiento de la formación de sus miembros, podrá recibir un resumen de tu avance en el curso (lecciones vistas ` +
+    `y horas de visionado). Tus datos de pago no se comparten con nadie.`
   );
 }
