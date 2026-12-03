@@ -20,16 +20,20 @@ export async function POST(request: NextRequest) {
   const admin = await adminForRequest();
   if (!admin) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   try {
-    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null };
+    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; precio_cents?: number | null; stripe_price_id?: string | null };
     const titulo = body.titulo?.trim() || "";
     const duracion = Number(body.duracion_minutos);
     const descanso = Number(body.descanso_minutos ?? 15);
     const acceso = body.acceso === "alumnos" ? "alumnos" : "publico";
     const cursoId = body.curso_id ? Number(body.curso_id) : null;
+    const priceCents = body.precio_cents ? Number(body.precio_cents) : null;
+    const stripePriceId = body.stripe_price_id?.trim() || null;
     if (titulo.length < 3 || titulo.length > 120) throw new Error("El servicio necesita un nombre de entre 3 y 120 caracteres.");
     if (!Number.isInteger(duracion) || duracion < 15 || duracion > 240) throw new Error("La duración debe estar entre 15 y 240 minutos.");
     if (!Number.isInteger(descanso) || descanso < 0 || descanso > 120) throw new Error("El descanso debe estar entre 0 y 120 minutos.");
     if (acceso === "alumnos" && !cursoId) throw new Error("Elige el curso cuyos alumnos podrán reservar.");
+    if ((priceCents && !stripePriceId) || (!priceCents && stripePriceId)) throw new Error("Para cobrar, indica el precio y el Price ID de Stripe.");
+    if (priceCents && (!Number.isInteger(priceCents) || priceCents < 50)) throw new Error("El precio debe ser de al menos 0,50 €.");
     const base = slugify(titulo) || "mentoria";
     const { data: existing } = await admin.from("mentoria_servicios").select("slug").ilike("slug", `${base}%`);
     const existingSlugs = new Set((existing ?? []).map((item) => item.slug));
@@ -38,7 +42,7 @@ export async function POST(request: NextRequest) {
     while (existingSlugs.has(slug)) { slug = `${base}-${sequence}`; sequence += 1; }
     const { data, error } = await admin.from("mentoria_servicios").insert({
       slug, titulo, descripcion: body.descripcion?.trim() || null, duracion_minutos: duracion,
-      descanso_minutos: descanso, acceso, curso_id: cursoId, activo: true,
+      descanso_minutos: descanso, acceso, curso_id: cursoId, precio_cents: priceCents, stripe_price_id: stripePriceId, activo: true,
     }).select().single();
     if (error) throw error;
     return NextResponse.json({ data }, { status: 201 });
