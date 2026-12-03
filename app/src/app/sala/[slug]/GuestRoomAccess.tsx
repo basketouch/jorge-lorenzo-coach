@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 
 type Room = {
   slug: string;
@@ -21,7 +22,9 @@ function scheduleLabel(room: Room) {
 
 export default function GuestRoomAccess({ room }: { room: Room }) {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const closed = room.estado === "finalizada" || room.estado === "cancelada";
@@ -35,7 +38,7 @@ export default function GuestRoomAccess({ room }: { room: Room }) {
       const response = await fetch(`/api/salas/${room.slug}/access`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre: name, password }),
+        body: JSON.stringify({ nombre: name, email, password, consentimiento: marketingConsent }),
       });
       const result = await response.json() as { error?: string; redirect?: string };
       if (!response.ok || !result.redirect) throw new Error(result.error || "No se ha podido abrir la sala.");
@@ -61,9 +64,11 @@ export default function GuestRoomAccess({ room }: { room: Room }) {
         </div>
 
         {closed ? <div style={closedBox}>Esta sala ya no admite más entradas.</div> : <form onSubmit={enter} style={form}>
-          <p style={formIntro}>No necesitas una cuenta. Escribe cómo quieres aparecer y la contraseña que te ha enviado Jorge.</p>
+          <p style={formIntro}>El acceso es gratuito y no necesitas una cuenta. Déjanos tu email, el nombre con el que quieres aparecer y la contraseña que te ha enviado Jorge.</p>
           <label style={label}>TU NOMBRE<input required minLength={2} maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Cómo te llamas" autoComplete="name" style={input} /></label>
+          <label style={label}>TU EMAIL<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="tu@email.com" autoComplete="email" style={input} /></label>
           <label style={label}>CONTRASEÑA DE LA SALA<input required minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Contraseña" type="password" autoComplete="current-password" style={input} /></label>
+          <label style={consentLabel}><input type="checkbox" checked={marketingConsent} onChange={(event) => setMarketingConsent(event.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} /><span>{MARKETING_CONSENT_TEXT}</span></label>
           {error && <p role="alert" style={errorStyle}>{error}</p>}
           <button type="submit" disabled={loading} style={{ ...enterButton, opacity: loading ? .7 : 1 }}>{loading ? "Abriendo sala…" : "Entrar a la sala"}</button>
         </form>}
@@ -93,5 +98,6 @@ const label: React.CSSProperties = { display: "grid", gap: 7, color: "#a7a39b", 
 const input: React.CSSProperties = { border: "1px solid #414039", borderRadius: 7, background: "#0f1011", color: "#fff", padding: "13px 14px", font: "inherit", fontSize: 15, outline: "none" };
 const enterButton: React.CSSProperties = { marginTop: 4, border: "1px solid #e1bd52", borderRadius: 7, background: "#d5b254", color: "#171717", padding: "14px 18px", font: "inherit", fontSize: 14, fontWeight: 800, cursor: "pointer" };
 const errorStyle: React.CSSProperties = { margin: 0, color: "#e8877d", fontSize: 13, fontWeight: 700 };
+const consentLabel: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", color: "#a7a39b", fontSize: 12, lineHeight: 1.5, cursor: "pointer" };
 const closedBox: React.CSSProperties = { marginTop: 30, padding: "16px", border: "1px solid rgba(223,138,130,.42)", borderRadius: 8, color: "#e8a19b", background: "rgba(159,55,50,.1)", fontWeight: 700, fontSize: 14 };
 const footer: React.CSSProperties = { textAlign: "center", margin: "34px 0 0", color: "#77736d", fontSize: 12 };

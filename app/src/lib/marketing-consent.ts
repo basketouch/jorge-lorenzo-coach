@@ -6,11 +6,12 @@ export const MARKETING_CONSENT_VERSION = "jlc-marketing-web-v1";
 export const MARKETING_CONSENT_TEXT =
   "Quiero recibir novedades de Jorge Lorenzo por email. Puedo darme de baja cuando quiera.";
 
-export type OrigenCaptacion = "registro" | "leccion" | "espera";
+export type OrigenCaptacion = "registro" | "leccion" | "espera" | "sala";
 
 /** Origen guardado en el Hub, para saber de qué formulario viene cada contacto. */
 export const ORIGEN_HUB: Record<OrigenCaptacion, string> = {
   registro: "jorgelorenzo.coach/registro",
   leccion: "jorgelorenzo.coach/leccion-prueba",
   espera: "jorgelorenzo.coach/lista-espera",
+  sala: "jorgelorenzo.coach/sala-enlace",
 };
