@@ -24,6 +24,7 @@ export type LeccionTemario = {
   video_id: string | null;
   moduloTitulo: string;
   moduloOrden: number;
+  moduloId: number;
 };
 
 export type FilaInforme = {
@@ -141,6 +142,7 @@ type CursoConTemario = {
   slug: string;
   titulo: string;
   modulos: {
+    id: number;
     titulo: string;
     orden: number;
     lecciones_curso: { id: number; titulo: string; orden: number; duracion: string | null; video_id: string | null }[];
@@ -153,14 +155,14 @@ export type InformeCurso = { cursoId: number; slug: string; titulo: string; fila
 export async function cargarTemario(admin: SupabaseClient): Promise<{ cursos: { id: number; slug: string; titulo: string; lecciones: LeccionTemario[] }[]; error: string | null }> {
   const { data, error } = await admin
     .from("cursos")
-    .select("id, slug, titulo, modulos(titulo, orden, lecciones_curso(id, titulo, orden, duracion, video_id))")
+    .select("id, slug, titulo, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, duracion, video_id))")
     .order("id");
   const cursos = ((data ?? []) as unknown as CursoConTemario[]).map((c) => ({
     id: c.id,
     slug: c.slug,
     titulo: c.titulo,
     lecciones: (c.modulos ?? []).flatMap((m) =>
-      (m.lecciones_curso ?? []).map((l) => ({ ...l, moduloTitulo: m.titulo, moduloOrden: m.orden }))
+      (m.lecciones_curso ?? []).map((l) => ({ ...l, moduloTitulo: m.titulo, moduloOrden: m.orden, moduloId: m.id }))
     ),
   }));
   return { cursos, error: error?.message ?? null };
@@ -168,15 +170,21 @@ export async function cargarTemario(admin: SupabaseClient): Promise<{ cursos: { 
 
 /** Informe de un alumno. Si la migración de visionado no está aplicada, devuelve `error` y cursos vacíos. */
 export async function cargarInformeAlumno(admin: SupabaseClient, userId: string): Promise<{ cursos: InformeCurso[]; error: string | null }> {
-  const [temario, { data: progreso, error }] = await Promise.all([
+  const [temario, { data: progreso, error }, { data: compras }, { data: accesosModulo }] = await Promise.all([
     cargarTemario(admin),
     admin.from("progreso").select(COLUMNAS_PROGRESO).eq("user_id", userId),
+    admin.from("compras").select("curso_id").eq("user_id", userId),
+    admin.from("accesos_modulo").select("modulo_id").eq("user_id", userId),
   ]);
   if (error) return { cursos: [], error: error.message };
   const rows = (progreso ?? []) as ProgresoVisionado[];
+  // Solo lo que el alumno tiene contratado: cursos comprados completos y, si no, los módulos con acceso individual.
+  const cursosComprados = new Set((compras ?? []).map((c) => c.curso_id));
+  const modulosConAcceso = new Set((accesosModulo ?? []).map((a) => a.modulo_id));
   const cursos = temario.cursos
     .map((c) => {
-      const filas = construirFilas(c.lecciones, rows);
+      const lecciones = cursosComprados.has(c.id) ? c.lecciones : c.lecciones.filter((l) => modulosConAcceso.has(l.moduloId));
+      const filas = construirFilas(lecciones, rows);
       return { cursoId: c.id, slug: c.slug, titulo: c.titulo, filas, totales: totalesInforme(filas) };
     })
     .filter((c) => c.filas.length > 0);

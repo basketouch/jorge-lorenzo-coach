@@ -28,7 +28,7 @@ export default function InformeVisionado({ userId, cursos, error }: { userId: st
           No se ha podido cargar el registro ({error}). ¿Está aplicada la migración <code>supabase_registro_visionado.sql</code>?
         </p>
       ) : cursos.length === 0 ? (
-        <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>No hay cursos con vídeo.</p>
+        <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>Este alumno no tiene acceso a ningún curso o módulo con vídeo.</p>
       ) : cursos.map((c) => {
         const t = c.totales;
         const resumen = [
