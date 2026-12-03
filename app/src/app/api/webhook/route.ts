@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
+import { sendMentoringConfirmation, sendMentoringInternalNotice } from "@/lib/mentoria-email";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
       .update({ estado: "confirmada", pago_expira_en: null, updated_at: new Date().toISOString() })
       .eq("id", metadata.mentoria_reserva_id)
       .eq("estado", "pendiente_pago")
-      .select("email, nombre")
+      .select("id, servicio_id, email, nombre, fecha_inicio, fecha_fin")
       .maybeSingle();
     if (error) return NextResponse.json({ error: "No se ha podido confirmar la mentoría." }, { status: 500 });
     if (booking) {
@@ -73,6 +74,15 @@ export async function POST(req: NextRequest) {
         currency: session.currency,
         attribution: metadata,
       }).catch((hubError) => console.error("Error registrando mentoría en el Hub", hubError));
+      const { data: service } = await supabase.from("mentoria_servicios").select("titulo").eq("id", booking.servicio_id).maybeSingle();
+      if (service) {
+        const reservation = { ...booking, serviceTitle: service.titulo };
+        await sendMentoringConfirmation(reservation)
+          .then(() => supabase.from("mentoria_reservas").update({ confirmacion_enviada_at: new Date().toISOString() }).eq("id", booking.id))
+          .catch((emailError) => console.error("mentoria: no se ha podido enviar la confirmación", emailError));
+        await sendMentoringInternalNotice(reservation, "confirmed")
+          .catch((emailError) => console.error("mentoria: no se ha podido enviar el aviso interno", emailError));
+      }
     }
     return NextResponse.json({ ok: true });
   }

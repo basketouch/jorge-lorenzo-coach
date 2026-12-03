@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/bdl-trial-check",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/mentoria-recordatorios",
+      "schedule": "0 * * * *"
     }
   ]
 }

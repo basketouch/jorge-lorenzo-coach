@@ -1,6 +1,7 @@
 import { calculateMentoringSlots } from "@/lib/mentoria-slots";
 import { MentoringService } from "@/lib/mentoria";
 import { MARKETING_CONSENT_VERSION, ORIGEN_HUB } from "@/lib/marketing-consent";
+import { sendMentoringConfirmation, sendMentoringInternalNotice } from "@/lib/mentoria-email";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
 import { createHash } from "crypto";
@@ -59,12 +60,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { data: booking, error: insertError } = await admin.from("mentoria_reservas").insert({
       servicio_id: service.id, usuario_id: user?.id ?? null, nombre, email, fecha_inicio: selected.start, fecha_fin: selected.end,
       mensaje: body.mensaje?.trim().slice(0, 1_000) || null,
-    }).select("id, fecha_inicio, fecha_fin").single();
+    }).select("id, nombre, email, fecha_inicio, fecha_fin").single();
     if (insertError) {
       if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 });
       throw insertError;
     }
     void reportMentoringLead({ bookingId: booking.id, service, email, nombre, startsAt: booking.fecha_inicio, consent: body.consentimiento === true });
+    const emailReservation = { ...booking, serviceTitle: service.titulo };
+    void sendMentoringConfirmation(emailReservation)
+      .then(() => admin.from("mentoria_reservas").update({ confirmacion_enviada_at: new Date().toISOString() }).eq("id", booking.id))
+      .catch((emailError) => console.error("mentoria: no se ha podido enviar la confirmación", emailError));
+    void sendMentoringInternalNotice(emailReservation, "confirmed")
+      .catch((emailError) => console.error("mentoria: no se ha podido enviar el aviso interno", emailError));
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (cause) {
     return NextResponse.json({ error: cause instanceof Error ? cause.message : "No se ha podido confirmar la reserva." }, { status: 400 });
