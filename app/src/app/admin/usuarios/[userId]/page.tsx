@@ -135,40 +135,68 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
                 <AccesoToggle userId={userId} cursoId={curso.id} cursoSlug={curso.slug} tieneAcceso={tieneAcceso} />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-                <div>
-                  <p style={{ fontSize: 11, color: "var(--texto-suave)", fontWeight: 600, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                    Historial de compras
-                  </p>
+              <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginBottom: 20 }}>
+                {[
+                  { k: "Estado", v: tieneAcceso ? "Acceso al curso completo" : "Sin acceso al curso" },
+                  { k: "Compras", v: String(comprasCurso.length) },
+                  { k: "Última compra", v: formatFecha(comprasCurso[0]?.created_at) },
+                ].map((d) => (
+                  <div key={d.k} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: "10px 16px", minWidth: 150 }}>
+                    <p style={{ fontSize: 11, color: "var(--texto-suave)", marginBottom: 4 }}>{d.k}</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: tieneAcceso && d.k === "Estado" ? "#4a9" : "var(--texto)" }}>{d.v}</p>
+                  </div>
+                ))}
+              </div>
+
+              <details style={{ border: "1px solid var(--borde)", borderRadius: 8, marginBottom: 8 }}>
+                <summary style={{ cursor: "pointer", padding: "12px 14px", fontSize: 13, fontWeight: 600 }}>
+                  Historial de compras
+                  <span style={{ fontWeight: 400, color: "var(--texto-suave)", fontSize: 12, marginLeft: 8 }}>({comprasCurso.length})</span>
+                </summary>
+                <div style={{ padding: "0 14px 8px" }}>
                   {comprasCurso.length > 0 ? comprasCurso.map((c) => (
-                    <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--borde)" }}>
-                      <p style={{ fontSize: 12, color: "var(--texto-suave)" }}>
-                        {c.stripe_session_id?.startsWith("admin-") ? "Acceso manual" : `Orden: ${c.stripe_session_id}`}
+                    <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 0", borderTop: "1px solid var(--borde)" }}>
+                      <p
+                        title={c.stripe_session_id ?? undefined}
+                        style={{ fontSize: 12, color: "var(--texto-suave)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
+                      >
+                        {c.stripe_session_id?.startsWith("admin-") ? "Acceso manual" : `Orden ${(c.stripe_session_id ?? "—").slice(0, 18)}…`}
                       </p>
-                      <span style={{ fontSize: 12, color: "var(--texto-suave)" }}>{formatFecha(c.created_at)}</span>
+                      <span style={{ fontSize: 12, color: "var(--texto-suave)", flexShrink: 0 }}>{formatFecha(c.created_at)}</span>
                     </div>
                   )) : (
-                    <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>Sin compras.</p>
+                    <p style={{ fontSize: 13, color: "var(--texto-suave)", padding: "8px 0" }}>Sin compras.</p>
                   )}
                 </div>
+              </details>
 
-                <div>
-                  <p style={{ fontSize: 11, color: "var(--texto-suave)", fontWeight: 600, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                    Acceso por módulo
-                  </p>
+              <details style={{ border: "1px solid var(--borde)", borderRadius: 8 }}>
+                <summary style={{ cursor: "pointer", padding: "12px 14px", fontSize: 13, fontWeight: 600 }}>
+                  Acceso por módulo
+                  <span style={{ fontWeight: 400, color: "var(--texto-suave)", fontSize: 12, marginLeft: 8 }}>
+                    {tieneAcceso
+                      ? "incluidos en el curso completo"
+                      : `${modulosCurso.filter((m) => accesoModuloIds.has(m.id)).length} de ${modulosCurso.length} con acceso`}
+                  </span>
+                </summary>
+                <div style={{ padding: "0 14px 8px" }}>
                   {modulosCurso.length > 0 ? modulosCurso.map((m) => (
-                    <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--borde)" }}>
+                    <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 0", borderTop: "1px solid var(--borde)" }}>
                       <span style={{ fontSize: 12, color: "var(--texto-suave)" }}>
                         <span style={{ color: "var(--oro)", fontWeight: 700, marginRight: 6 }}>{String(m.orden).padStart(2, "0")}.</span>
                         {m.titulo}
                       </span>
-                      <AccesoModuloToggle userId={userId} moduloId={m.id} tieneAcceso={accesoModuloIds.has(m.id)} />
+                      {tieneAcceso ? (
+                        <span style={{ fontSize: 11, color: "#4a9", flexShrink: 0 }}>✓ Incluido</span>
+                      ) : (
+                        <AccesoModuloToggle userId={userId} moduloId={m.id} tieneAcceso={accesoModuloIds.has(m.id)} />
+                      )}
                     </div>
                   )) : (
-                    <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>Sin módulos.</p>
+                    <p style={{ fontSize: 13, color: "var(--texto-suave)", padding: "8px 0" }}>Sin módulos.</p>
                   )}
                 </div>
-              </div>
+              </details>
             </div>
           );
         })}
