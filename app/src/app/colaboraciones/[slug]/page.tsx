@@ -19,6 +19,14 @@ const exampleVideos = [
 ];
 
 type Capitulo = { n: number; titulo: string; meta: string };
+// Mismo palmarés que la página de Black Friday.
+const palmares = [
+  { icon: "🥇", title: "Campeón del Mundo", sub: "Beijing 2019" },
+  { icon: "🥇", title: "Campeón de Europa", sub: "Berlín 2022" },
+  { icon: "🏀", title: "JJOO 2021 · 2024", sub: "Tokyo · París" },
+  { icon: "🏀", title: "Mundial 2023 · Eurobasket 2025", sub: "Jakarta · Chipre" },
+];
+
 const capitulos = temario as Capitulo[];
 const totalVideos = (temario as { videos: unknown[] }[]).reduce((a, c) => a + c.videos.length, 0);
 
@@ -136,6 +144,22 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
           <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 14 }}>
             <Link href={`/cursos/${CURSO}/temario`} style={{ color: "#d8b33f" }}>Ver el temario detallado →</Link>
           </p>
+        </div>
+      </section>
+
+      <section className={styles.bio}>
+        <div className={styles.bioPhoto}>
+          <Image src="/fotos/Con Scariolo.png" alt="Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022" fill sizes="(max-width: 760px) 100vw, 420px" style={{ objectFit: "cover", objectPosition: "50% 35%" }} />
+          <span>Con Sergio Scariolo · Eurobasket 2022</span>
+        </div>
+        <div className={styles.bioCopy}>
+          <p className={styles.sectionLabel}>EL ENTRENADOR DETRÁS DEL LABORATORIO</p>
+          <h2>Hola, soy Jorge Lorenzo.</h2>
+          <p>Empecé a entrenar con 16 años. Nunca lo dejé. En 2025 cerré una etapa de casi una década como asistente de la Selección Española: dos Mundiales, dos Juegos Olímpicos, dos Eurobasket.</p>
+          <p>El Laboratorio recoge lo que compartí con entrenadores la temporada pasada, para que lo apliques en tu pista. Con esta colaboración, los miembros de {corto} lo tienen en condiciones especiales.</p>
+          <div className={styles.palmares}>
+            {palmares.map((item) => <div key={item.title}><span aria-hidden="true">{item.icon}</span><p><strong>{item.title}</strong><br />{item.sub}</p></div>)}
+          </div>
         </div>
       </section>
 
