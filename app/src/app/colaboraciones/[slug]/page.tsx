@@ -164,14 +164,14 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       </section>
 
       <section className={styles.proof}>
-        <p className={styles.sectionLabel}>{(entidad.tipo ?? "ENTIDAD").toUpperCase()} COLABORADORA</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 48, flexWrap: "wrap" }}>
+        <p className={styles.sectionLabel} style={{ textAlign: "center" }}>{(entidad.tipo ?? "ENTIDAD").toUpperCase()} COLABORADORA</p>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 32, textAlign: "center" }}>
           {entidad.logo && (
             <span style={entidad.logoSinFondo ? { display: "inline-flex" } : { background: "#fff", borderRadius: 12, padding: "14px 22px", display: "inline-flex" }}>
               <Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={320} height={214} style={{ height: 140, width: "auto", maxWidth: "100%", objectFit: "contain" }} />
             </span>
           )}
-          <div style={{ flex: "1 1 320px" }}>
+          <div style={{ maxWidth: 640 }}>
             <h2 style={{ fontSize: "clamp(32px, 4vw, 52px)" }}>Una colaboración<br />con {corto}.</h2>
             <p style={{ margin: "18px 0 0", color: "#aaa69d", fontSize: 17, lineHeight: 1.5 }}>
               {entidad.dato ?? entidad.descripcion ?? `${entidad.nombre} ofrece esta formación a sus miembros en condiciones especiales.`}
