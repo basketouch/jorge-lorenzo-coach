@@ -12,10 +12,12 @@ type ChatMessage = { id: string; author: string; text: string };
  */
 export default function DailyClassroomLive({
   meetingEndpoint,
+  closeEndpoint,
   backHref = "/",
   roomLabel = "Aula virtual",
 }: {
   meetingEndpoint: string;
+  closeEndpoint?: string;
   backHref?: string;
   roomLabel?: string;
 }) {
@@ -30,6 +32,8 @@ export default function DailyClassroomLive({
   const [recording, setRecording] = useState(false);
   const [recordingPending, setRecordingPending] = useState(false);
   const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [closingRoom, setClosingRoom] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const syncParticipants = useCallback(() => setParticipants(call.current?.participants() || {}), []);
 
   useEffect(() => {
@@ -132,6 +136,26 @@ export default function DailyClassroomLive({
     setChatText("");
   };
   const leaveClassroom = () => { void call.current?.leave(); };
+  const closeRoom = async () => {
+    if (!closeEndpoint || closingRoom) return;
+    if (!window.confirm("¿Finalizar esta sala? Se cerrará el acceso con este enlace y quedará guardada en el histórico.")) return;
+    setClosingRoom(true);
+    setCloseError(null);
+    try {
+      const response = await fetch(closeEndpoint, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estado: "finalizada" }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "No se ha podido finalizar la sala.");
+      if (call.current) void call.current.leave();
+      else window.location.assign(backHref);
+    } catch (cause) {
+      setCloseError(cause instanceof Error ? cause.message : "No se ha podido finalizar la sala.");
+      setClosingRoom(false);
+    }
+  };
   const toggleRecording = () => {
     if (!call.current || recordingPending) return;
     setRecordingError(null);
@@ -151,6 +175,9 @@ export default function DailyClassroomLive({
           <span style={{ color: "#69df9a", fontSize: 13, fontWeight: 700, letterSpacing: 1.2 }}>● EN DIRECTO</span>
           {isOwner && <button onClick={toggleRecording} disabled={recordingPending} title={recordingError || undefined} style={{ border: "1px solid #d5b254", borderRadius: 7, padding: "8px 12px", background: recording ? "#d5b254" : "#3d3420", color: recording ? "#171717" : "#fff", fontWeight: 800, cursor: recordingPending ? "wait" : "pointer", opacity: recordingPending ? 0.7 : 1 }}>
             {recordingPending ? "Preparando…" : recording ? "● Grabando" : "Grabar clase"}
+          </button>}
+          {isOwner && closeEndpoint && <button onClick={() => void closeRoom()} disabled={closingRoom} title={closeError || undefined} style={{ border: "1px solid rgba(213,178,84,.72)", borderRadius: 7, padding: "8px 12px", background: "transparent", color: "#e1bd52", fontWeight: 800, cursor: closingRoom ? "wait" : "pointer", opacity: closingRoom ? 0.7 : 1 }}>
+            {closingRoom ? "Finalizando…" : "Finalizar sala"}
           </button>}
           <button onClick={leaveClassroom} style={{ border: "1px solid #d5b254", borderRadius: 7, padding: "8px 12px", background: "#3d3420", color: "#fff", fontWeight: 800, cursor: "pointer" }}>Salir</button>
         </div>

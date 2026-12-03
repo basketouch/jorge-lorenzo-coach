@@ -31,6 +31,23 @@ function dateLabel(iso: string | null) {
   return new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
+function invitationSchedule(room: OpenRoom) {
+  const openedAt = room.fecha_inicio || room.created_at;
+  const date = new Date(openedAt);
+  const day = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  const time = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(date);
+
+  if (!room.fecha_inicio) return [`Acceso: disponible ahora`, `Abierta desde: ${day}, ${time}`];
+
+  const details = [`Fecha: ${day}`, `Hora: ${time}`];
+  if (room.duracion_minutos) {
+    const endsAt = new Date(date.getTime() + room.duracion_minutos * 60_000);
+    const endTime = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(endsAt);
+    details.push(`Duración: ${room.duracion_minutos} min`, `Finaliza aprox.: ${endTime}`);
+  }
+  return details;
+}
+
 export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenRoom[] }) {
   const [rooms, setRooms] = useState(initialRooms);
   const [draft, setDraft] = useState<Draft>(newDraft);
@@ -131,10 +148,12 @@ export default function OpenRoomsManager({ initialRooms }: { initialRooms: OpenR
 
 function CourtPass({ room, onCopy }: { room: OpenRoom & { password: string }; onCopy: (text: string, message: string) => void }) {
   const link = typeof window === "undefined" ? `/sala/${room.slug}` : `${window.location.origin}/sala/${room.slug}`;
-  const invitation = `Sala: ${room.titulo}\nEnlace: ${link}\nContraseña: ${room.password}`;
+  const schedule = invitationSchedule(room);
+  const invitation = [`Sala: ${room.titulo}`, ...schedule, `Enlace: ${link}`, `Contraseña: ${room.password}`].join("\n");
   return <aside style={pass}>
     <p style={eyebrow}>Pase de sala listo</p>
     <h4 style={{ margin: "7px 0 19px", color: "#fff", fontSize: 22, lineHeight: 1.1 }}>{room.titulo}</h4>
+    <p style={{ margin: "-6px 0 17px", color: "#c8c2b7", fontSize: 13, lineHeight: 1.55 }}>{schedule.map((detail) => <span key={detail} style={{ display: "block" }}>{detail}</span>)}</p>
     <div style={passLine}><span>ENLACE DE ACCESO</span><strong style={{ color: "#f7f3ea", fontSize: 14 }}>Listo para compartir</strong><div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}><button type="button" onClick={() => void onCopy(invitation, "Invitación completa copiada.")} style={copyButton}>Copiar invitación</button><button type="button" onClick={() => void onCopy(link, "Enlace copiado.")} style={{ ...copyButton, color: "#b9b4aa", borderColor: "rgba(255,255,255,.2)" }}>Solo enlace</button></div></div>
     <div style={passLine}><span>CONTRASEÑA</span><code>{room.password}</code><button type="button" onClick={() => void onCopy(room.password, "Contraseña copiada.")} style={copyButton}>Copiar contraseña</button></div>
     <p style={{ color: "#b9b4aa", fontSize: 12, lineHeight: 1.5, margin: "17px 0 0" }}>La contraseña solo se muestra ahora. Guárdala antes de salir de esta pantalla.</p>

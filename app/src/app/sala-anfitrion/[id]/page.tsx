@@ -10,5 +10,5 @@ export default async function OpenRoomHostPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const { data: room } = await admin.from("directos_abiertos").select("titulo").eq("id", id).maybeSingle();
   if (!room) notFound();
-  return <DailyClassroom meetingEndpoint={`/api/admin/salas/${id}`} backHref="/admin/directos" roomLabel={room.titulo} />;
+  return <DailyClassroom meetingEndpoint={`/api/admin/salas/${id}`} closeEndpoint={`/api/admin/salas/${id}`} backHref="/admin/directos" roomLabel={room.titulo} />;
 }
