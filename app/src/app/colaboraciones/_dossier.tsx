@@ -57,8 +57,8 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
   const col = federacion
     ? { el: "la federación", El: "La federación", del: "de la federación", al: "a la federación" }
     : { el: "el colaborador", El: "El colaborador", del: "del colaborador", al: "al colaborador" };
-  const cabeceraCapitulos = ["N.º", "Capítulo", "Vídeos y duración", "Charla"];
-  const filasCapitulos = capitulos.map((c) => [String(c.n), c.titulo, c.meta, c.videos.filter((v) => v.charla).map((v) => `🎓 ${v.titulo}`).join(" · ")]);
+  const cabeceraCapitulos = ["N.º", "Capítulo", "Charla", "Vídeos y duración"];
+  const filasCapitulos = capitulos.map((c) => [String(c.n), c.titulo, c.videos.filter((v) => v.charla).map((v) => `🎓 ${v.titulo}`).join(" · "), c.meta]);
 
   const datosCurso = [
     ["Autor", "Jorge Lorenzo"],
@@ -95,7 +95,7 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
           <Lista
             items={[
               <><B>Un ingreso por cada venta:</B> 25 € por cada miembro que compre con su código, sin inversión ni coste. Si prefiere no cobrarlo, lo comunica y los miembros mantienen igualmente su precio.</>,
-              <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 23 h 24 min de vídeo de un entrenador que ha sido asistente de la Selección Española.</>,
+              <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 23 h 24 min de vídeo de Jorge Lorenzo, entrenador asistente de la Selección Española de 2017 a 2025.</>,
               ...(federacion
                 ? [<><B>Formación complementaria para sus entrenadores:</B> la federación puede valorar si reconoce las horas del curso. La decisión es siempre suya.</>]
                 : []),
@@ -182,7 +182,7 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
                   "La federación comunica la propuesta a sus miembros.",
                 ]
               : [
-                  `El colaborador escribe a ${EMAIL} indicando su nombre y a quién representa.`,
+                  "Una conversación con Jorge Lorenzo para ver el curso y resolver las dudas.",
                   "Se acuerdan las condiciones de la colaboración y se firma el acuerdo.",
                   "Se crean el código y la página propios del colaborador.",
                   "El colaborador comunica la propuesta a sus miembros.",
