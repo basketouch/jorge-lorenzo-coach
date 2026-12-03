@@ -179,13 +179,13 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
                   "Una reunión con la persona responsable de formación de la federación, para ver el catálogo y el reconocimiento de horas.",
                   "Se acuerdan las condiciones y se firma el acuerdo.",
                   "Se crean el código y la página propios de la federación.",
-                  "La federación comunica la propuesta a sus miembros.",
+                  "La federación comunica la propuesta a sus miembros en tres envíos a lo largo de la temporada (10 de febrero, 17 de marzo y 2 de junio de 2027). Jorge Lorenzo prepara los textos.",
                 ]
               : [
                   "Una conversación con Jorge Lorenzo para ver el curso y resolver las dudas.",
                   "Se acuerdan las condiciones de la colaboración y se firma el acuerdo.",
                   "Se crean el código y la página propios del colaborador.",
-                  "El colaborador comunica la propuesta a sus miembros.",
+                  "El colaborador comunica la propuesta a sus miembros en tres envíos a lo largo de la temporada (10 de febrero, 17 de marzo y 2 de junio de 2027). Jorge Lorenzo prepara los textos.",
                 ]
             ).map((paso) => <li key={paso}>{paso}</li>)}
           </ol>
