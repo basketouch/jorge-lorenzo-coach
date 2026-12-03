@@ -22,6 +22,10 @@ export type Entidad = {
   fotosExtra?: { src: string; alt: string; pie: string; pos?: string }[];
   // Una línea sobre la entidad para el bloque de colaboración. Sin ella se usa la descripción.
   dato?: string;
+  // Nombre propio sin artículo («de Basket De Elite», no «de la Basket De Elite»). Para creadores y canales.
+  sinArticulo?: boolean;
+  // Sin nota de horas complementarias ni asterisco: para colaboraciones sin reconocimiento de formación (no son federaciones).
+  sinNotaHoras?: boolean;
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
   // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
@@ -95,6 +99,20 @@ export const entidades: Entidad[] = [
     dato: "La federación que representa al baloncesto en La Rioja.",
     descripcion: "La FRB es la federación que representa al baloncesto en La Rioja. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://frbaloncesto.com/",
+  },
+  {
+    slug: "basketdeelite",
+    nombre: "Basket De Elite",
+    logo: "/colaboraciones/basketdeelite.png",
+    logoSinFondo: true,
+    codigo: "BASKETDEELITE",
+    tipo: "Comunidad",
+    sinArticulo: true,
+    sinNotaHoras: true,
+    titular: "para la comunidad de Basket De Elite.",
+    dato: "El canal de baloncesto de Iñigo Santamaría, analizado desde el punto de vista de un entrenador.",
+    descripcion: "Basket De Elite es el canal de Iñigo Santamaría: Euroliga, NBA, ACB y selección española analizados desde el punto de vista de un entrenador. Con esta colaboración, su comunidad accede al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://www.youtube.com/@BasketDeElite",
   },
   {
     slug: "ejemplo",

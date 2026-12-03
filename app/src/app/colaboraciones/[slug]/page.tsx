@@ -107,7 +107,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
                 <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
                   Quiero el Laboratorio completo →
                 </StripeCheckoutButton>
-                <p className={styles.checkoutNote} style={{ marginTop: 12 }}>{avisoCorto(entidad)}<a href="#nota-horas" style={{ color: "#d8b33f", textDecoration: "none" }}>*</a></p>
+                <p className={styles.checkoutNote} style={{ marginTop: 12 }}>{avisoCorto(entidad)}{!entidad.sinNotaHoras && <a href="#nota-horas" style={{ color: "#d8b33f", textDecoration: "none" }}>*</a>}</p>
               </>
             ) : (
               <>
@@ -223,7 +223,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
               Quiero el Laboratorio completo →
             </StripeCheckoutButton>
-            <p id="nota-horas" className={styles.checkoutNote} style={{ marginTop: 12 }}>* {notaHoras(entidad)}</p>
+            {!entidad.sinNotaHoras && <p id="nota-horas" className={styles.checkoutNote} style={{ marginTop: 12 }}>* {notaHoras(entidad)}</p>}
           </div>
         )}
         <p className={styles.checkoutNote}>

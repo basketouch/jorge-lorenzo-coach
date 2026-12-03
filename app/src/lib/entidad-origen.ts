@@ -10,6 +10,7 @@ export function buscarEntidad(slug: unknown): Entidad | undefined {
 
 function nombreConArticulo(entidad: Entidad) {
   const nombre = entidad.nombreCorto ?? entidad.nombre;
+  if (entidad.sinArticulo) return { el: nombre, de: `de ${nombre}`, a: `a ${nombre}` };
   const masculino = /club|equipo/i.test(entidad.tipo ?? "");
   return {
     el: (masculino ? "el " : "la ") + nombre,
@@ -35,5 +36,6 @@ export function notaHoras(entidad: Entidad): string {
 
 // Mensaje de la pantalla de pago de Stripe (texto plano, sin asterisco; admite hasta 1.200 caracteres).
 export function avisoEntidad(entidad: Entidad): string {
+  if (entidad.sinNotaHoras) return `${avisoCorto(entidad)}.`;
   return `${avisoCorto(entidad)}. ${notaHoras(entidad)}`;
 }
