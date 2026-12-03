@@ -22,7 +22,6 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     { data: modulos },
     { data: compras },
     { data: accesoModulos },
-    { data: progreso },
     { data: accesos },
     informe,
   ] = await Promise.all([
@@ -31,16 +30,27 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     admin.from("modulos").select("id, titulo, orden, curso_id").order("orden"),
     admin.from("compras").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     admin.from("accesos_modulo").select("modulo_id").eq("user_id", userId),
-    admin.from("progreso").select("leccion_id, completada").eq("user_id", userId),
     admin.from("accesos").select("created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(1),
     cargarInformeAlumno(admin, userId),
   ]);
 
   if (!usuario) notFound();
 
-  const completadas = progreso?.filter((p) => p.completada).length ?? 0;
-  const total = progreso?.length ?? 0;
   const accesoModuloIds = new Set(accesoModulos?.map((a) => a.modulo_id) ?? []);
+  // Cursos que el alumno tiene: comprados, o con algún módulo suelto.
+  const tieneCurso = (cursoId: number) =>
+    !!compras?.some((c) => c.curso_id === cursoId) ||
+    !!modulos?.some((m) => m.curso_id === cursoId && accesoModuloIds.has(m.id));
+  const cursosConAcceso = cursos?.filter((c) => tieneCurso(c.id)) ?? [];
+  const cursosSinAcceso = cursos?.filter((c) => !tieneCurso(c.id)) ?? [];
+
+  // Progreso sobre las lecciones con vídeo a las que tiene acceso (mismo criterio que el informe).
+  const leccionesTotal = informe.cursos.reduce((a, c) => a + c.totales.leccionesTotal, 0);
+  const completadas = informe.cursos.reduce((a, c) => a + c.totales.leccionesCompletadas, 0);
+  const pctCompletado = leccionesTotal > 0 ? Math.round((completadas / leccionesTotal) * 100) : 0;
+
+  const comprasVisibles = compras?.filter((c) => cursos?.some((cur) => cur.id === c.curso_id)) ?? [];
+  const etiquetaCard = { fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 16 } as const;
 
   return (
     <>
@@ -76,41 +86,57 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
 
-        {/* Info */}
+        {/* Información */}
         <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: 24 }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 16 }}>
-            Información
-          </p>
+          <p style={etiquetaCard}>Información</p>
           {[
             { label: "Email", valor: usuario.email ?? "—" },
             { label: "Último acceso", valor: formatFecha(accesos?.[0]?.created_at) },
-            { label: "Progreso", valor: `${completadas} / ${total} lecciones completadas` },
+            { label: "Cursos", valor: cursosConAcceso.length > 0 ? String(cursosConAcceso.length) : "Ninguno" },
           ].map(({ label, valor }) => (
-            <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--borde)" }}>
+            <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--borde)" }}>
               <span style={{ fontSize: 13, color: "var(--texto-suave)" }}>{label}</span>
-              <span style={{ fontSize: 13, color: "var(--texto)", fontWeight: 600 }}>{valor}</span>
+              <span style={{ fontSize: 13, color: "var(--texto)", fontWeight: 600, textAlign: "right", wordBreak: "break-all" }}>{valor}</span>
             </div>
           ))}
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+              <span style={{ fontSize: 13, color: "var(--texto-suave)" }}>Lecciones marcadas como completadas</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{completadas} / {leccionesTotal}</span>
+            </div>
+            <div style={{ height: 6, borderRadius: 3, background: "var(--borde)", overflow: "hidden" }}>
+              <div style={{ width: `${pctCompletado}%`, height: "100%", background: "var(--oro)" }} />
+            </div>
+          </div>
         </div>
 
         {/* Pagos */}
         <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: 24 }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 16 }}>
-            Pagos
-          </p>
-          {compras && compras.length > 0 ? compras.filter((c) => cursos?.some((cur) => cur.id === c.curso_id)).map((c) => (
-            <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--borde)" }}>
-              <div>
-                <p style={{ fontSize: 13, color: "var(--texto)", fontWeight: 600 }}>
-                  {cursos?.find((cur) => cur.id === c.curso_id)?.titulo ?? "—"}
-                </p>
-                <p style={{ fontSize: 11, color: "var(--texto-suave)", marginTop: 2 }}>
-                  {c.stripe_session_id?.startsWith("admin-") ? "Acceso manual" : `Orden: ${c.stripe_session_id}`}
-                </p>
+          <p style={etiquetaCard}>Pagos</p>
+          {comprasVisibles.length > 0 ? comprasVisibles.map((c) => {
+            const manual = c.stripe_session_id?.startsWith("admin-");
+            return (
+              <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--borde)" }}>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 13, color: "var(--texto)", fontWeight: 600 }}>
+                    {cursos?.find((cur) => cur.id === c.curso_id)?.titulo ?? "—"}
+                  </p>
+                  <p title={c.stripe_session_id ?? undefined} style={{ fontSize: 11, color: "var(--texto-suave)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {manual ? "Acceso manual" : `Orden ${(c.stripe_session_id ?? "—").slice(0, 18)}…`}
+                  </p>
+                </div>
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <span style={{
+                    fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 4, letterSpacing: "0.06em", textTransform: "uppercase",
+                    border: `1px solid ${manual ? "var(--borde)" : "#4a9"}`, color: manual ? "var(--texto-suave)" : "#4a9",
+                  }}>
+                    {manual ? "Manual" : "Pagado"}
+                  </span>
+                  <p style={{ fontSize: 12, color: "var(--texto-suave)", marginTop: 6 }}>{formatFecha(c.created_at)}</p>
+                </div>
               </div>
-              <span style={{ fontSize: 12, color: "var(--texto-suave)", flexShrink: 0 }}>{formatFecha(c.created_at)}</span>
-            </div>
-          )) : (
+            );
+          }) : (
             <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>Sin pagos registrados.</p>
           )}
         </div>
@@ -118,7 +144,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
         <InformeVisionado userId={userId} cursos={informe.cursos} error={informe.error} />
 
         {/* Acceso a cursos + historial */}
-        {cursos?.map((curso) => {
+        {cursosConAcceso.map((curso) => {
           const comprasCurso = compras?.filter((c) => c.curso_id === curso.id) ?? [];
           const tieneAcceso = comprasCurso.length > 0;
           const modulosCurso = modulos?.filter((m) => m.curso_id === curso.id) ?? [];
@@ -137,7 +163,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
 
               <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginBottom: 20 }}>
                 {[
-                  { k: "Estado", v: tieneAcceso ? "Acceso al curso completo" : "Sin acceso al curso" },
+                  { k: "Estado", v: tieneAcceso ? "Curso completo" : "Módulos sueltos" },
                   { k: "Compras", v: String(comprasCurso.length) },
                   { k: "Última compra", v: formatFecha(comprasCurso[0]?.created_at) },
                 ].map((d) => (
@@ -147,28 +173,6 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
                   </div>
                 ))}
               </div>
-
-              <details style={{ border: "1px solid var(--borde)", borderRadius: 8, marginBottom: 8 }}>
-                <summary style={{ cursor: "pointer", padding: "12px 14px", fontSize: 13, fontWeight: 600 }}>
-                  Historial de compras
-                  <span style={{ fontWeight: 400, color: "var(--texto-suave)", fontSize: 12, marginLeft: 8 }}>({comprasCurso.length})</span>
-                </summary>
-                <div style={{ padding: "0 14px 8px" }}>
-                  {comprasCurso.length > 0 ? comprasCurso.map((c) => (
-                    <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 0", borderTop: "1px solid var(--borde)" }}>
-                      <p
-                        title={c.stripe_session_id ?? undefined}
-                        style={{ fontSize: 12, color: "var(--texto-suave)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
-                      >
-                        {c.stripe_session_id?.startsWith("admin-") ? "Acceso manual" : `Orden ${(c.stripe_session_id ?? "—").slice(0, 18)}…`}
-                      </p>
-                      <span style={{ fontSize: 12, color: "var(--texto-suave)", flexShrink: 0 }}>{formatFecha(c.created_at)}</span>
-                    </div>
-                  )) : (
-                    <p style={{ fontSize: 13, color: "var(--texto-suave)", padding: "8px 0" }}>Sin compras.</p>
-                  )}
-                </div>
-              </details>
 
               <details style={{ border: "1px solid var(--borde)", borderRadius: 8 }}>
                 <summary style={{ cursor: "pointer", padding: "12px 14px", fontSize: 13, fontWeight: 600 }}>
@@ -200,6 +204,18 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
             </div>
           );
         })}
+
+        {cursosSinAcceso.length > 0 && (
+          <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: 24, gridColumn: "1 / -1" }}>
+            <p style={etiquetaCard}>Otros cursos sin acceso</p>
+            {cursosSinAcceso.map((curso) => (
+              <div key={curso.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderTop: "1px solid var(--borde)" }}>
+                <span style={{ fontSize: 13, color: "var(--texto-suave)" }}>{curso.titulo}</span>
+                <AccesoToggle userId={userId} cursoId={curso.id} cursoSlug={curso.slug} tieneAcceso={false} />
+              </div>
+            ))}
+          </div>
+        )}
 
       </div>
     </>
