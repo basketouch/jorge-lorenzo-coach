@@ -82,6 +82,26 @@ const ctaStyle = { width: "100%", padding: "19px", fontSize: 17, fontWeight: 900
 export default async function BlackFridayLaboratorio({ searchParams }: { searchParams: Promise<{ fase?: string }> }) {
   const { fase } = await searchParams;
   const phase = resolvePhase(fase);
+
+  // Terminada la oferta, la página no enseña contenido: solo un aviso de cierre.
+  if ((phase as BlackFridayPhase) === "cerrada") {
+    return (
+      <main className={styles.page}>
+        <div className={styles.topbar}>
+          <span>JORGE <strong>LORENZO</strong></span>
+          <span>BLACK FRIDAY · FINALIZADO</span>
+        </div>
+        <section style={{ maxWidth: 640, margin: "0 auto", padding: "120px 28px", textAlign: "center" }}>
+          <p className={styles.sectionLabel}>BLACK FRIDAY</p>
+          <h1 style={{ fontSize: "clamp(30px, 5vw, 48px)", letterSpacing: "-0.04em", lineHeight: 1.05, margin: "0 0 18px" }}>La oferta de Black Friday ha finalizado.</h1>
+          <p style={{ color: "#bcb8af", fontSize: 16, lineHeight: 1.6, margin: "0 0 28px" }}>Gracias a todos los que participasteis. Esta página ya no está disponible.</p>
+          <Link href="/cursos/laboratorio-2526" style={{ color: "#d8b33f" }}>Ver el Laboratorio del Entrenador →</Link>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
+
   const { data: course } = await createAdminClient()
     .from("cursos")
     .select("titulo, portada_url, stripe_price_id, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, es_preview, video_id))")
