@@ -12,6 +12,8 @@ export type Entidad = {
   tipo?: string;
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
+  // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
+  codigo?: string;
   // Web oficial de la entidad.
   web?: string;
   // Mensaje de la entidad a sus miembros (opcional).
@@ -24,6 +26,7 @@ export const entidades: Entidad[] = [
     nombre: "Asociación Aragonesa de Entrenadoras y Entrenadores de Baloncesto",
     nombreCorto: "AAEEB",
     logo: "/entidades/aaeeb.webp",
+    codigo: "AAEEB",
     tipo: "Asociación",
     descripcion: "La AAEEB reúne a las entrenadoras y entrenadores de baloncesto de Aragón. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://aaeeb.es/",

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
+import StripeCheckoutButton from "@/components/StripeCheckoutButton";
+import { createAdminClient } from "@/lib/supabase-admin";
 import temario from "@/data/temario-laboratorio-2526.json";
 import { COLABORACION_HASTA, PRECIO_ENTIDAD, PRECIO_PUBLICO, entidades } from "@/data/entidades";
 import styles from "../../black-friday-laboratorio/page.module.css";
@@ -19,6 +21,8 @@ type Capitulo = { n: number; titulo: string; meta: string };
 const capitulos = temario as Capitulo[];
 const totalVideos = (temario as { videos: unknown[] }[]).reduce((a, c) => a + c.videos.length, 0);
 
+const ctaStyle = { width: "100%", padding: "19px", fontSize: 17, fontWeight: 900, border: 0, borderRadius: 8, background: "#d8b33f", color: "#0a0a0a" } as const;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const entidad = entidades.find((e) => e.slug === slug);
@@ -33,6 +37,15 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
   const entidad = entidades.find((e) => e.slug === slug);
   if (!entidad) notFound();
   const corto = entidad.nombreCorto ?? entidad.nombre;
+
+  // El pago solo se activa si la entidad tiene su código de Stripe y el curso tiene precio.
+  const { data: course } = await createAdminClient()
+    .from("cursos")
+    .select("stripe_price_id")
+    .eq("slug", CURSO)
+    .single();
+  const pagoActivo = Boolean(entidad.codigo && course?.stripe_price_id);
+  const checkoutMetadata = { slug: CURSO, growth_project: "jorge_lorenzo_coach", entidad: entidad.slug };
 
   return (
     <main className={styles.page}>
@@ -77,14 +90,22 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
           </div>
 
           <div className={styles.cta}>
-            <button
-              type="button"
-              disabled
-              style={{ width: "100%", padding: "19px", fontSize: 17, fontWeight: 900, border: 0, borderRadius: 8, background: "#d8b33f", color: "#0a0a0a", opacity: 0.55, cursor: "not-allowed" }}
-            >
-              Quiero el Laboratorio completo →
-            </button>
-            <p className={styles.checkoutNote}>Maqueta: el pago con el código de la entidad se activará más adelante.</p>
+            {pagoActivo ? (
+              <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
+                Quiero el Laboratorio completo →
+              </StripeCheckoutButton>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled
+                  style={{ ...ctaStyle, opacity: 0.55, cursor: "not-allowed" }}
+                >
+                  Quiero el Laboratorio completo →
+                </button>
+                <p className={styles.checkoutNote}>Maqueta: el pago con el código de la entidad se activará más adelante.</p>
+              </>
+            )}
           </div>
         </div>
 
@@ -158,6 +179,13 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       <section className={styles.finalCta}>
         <p className={styles.sectionLabel}>CONDICIÓN PARA MIEMBROS DE {corto.toUpperCase()} · HASTA EL {COLABORACION_HASTA.toUpperCase()}</p>
         <h2>El Laboratorio completo.<br /><em>{PRECIO_ENTIDAD}.</em></h2>
+        {pagoActivo && (
+          <div style={{ width: "min(100%, 460px)", marginBottom: 20 }}>
+            <StripeCheckoutButton priceId={course!.stripe_price_id} promotionCode={entidad.codigo} metadata={checkoutMetadata} style={ctaStyle}>
+              Quiero el Laboratorio completo →
+            </StripeCheckoutButton>
+          </div>
+        )}
         <p className={styles.checkoutNote}>
           ¿Dudas? Escribe a <a href="mailto:info@jorgelorenzo.coach" style={{ color: "#d8b33f" }}>info@jorgelorenzo.coach</a>
         </p>
