@@ -149,7 +149,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
 
       <section className={styles.bio}>
         <div className={styles.bioPhoto}>
-          <Image src="/fotos/Con Scariolo.png" alt="Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022" fill sizes="(max-width: 760px) 100vw, 420px" style={{ objectFit: "cover", objectPosition: "50% 35%" }} />
+          <Image src="/fotos/jorge-scariolo-eurobasket-2022.webp" alt="Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022" fill sizes="(max-width: 760px) 100vw, 420px" style={{ objectFit: "cover", objectPosition: "50% 30%" }} />
           <span>Con Sergio Scariolo · Eurobasket 2022</span>
         </div>
         <div className={styles.bioCopy}>
