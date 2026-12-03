@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import temario from "@/data/temario-laboratorio-2526.json";
 import { PRECIO_ENTIDAD, PRECIO_PUBLICO } from "@/data/entidades";
 
-type Capitulo = { n: number; titulo: string; meta: string; videos: unknown[] };
+type Capitulo = { n: number; titulo: string; meta: string; videos: { titulo: string; charla: boolean }[] };
 const capitulos = temario as Capitulo[];
 const totalVideos = capitulos.reduce((a, c) => a + c.videos.length, 0);
 
@@ -53,9 +53,12 @@ const Lista = ({ items }: { items: React.ReactNode[] }) => (
 const B = ({ children }: { children: React.ReactNode }) => <strong style={{ color: "var(--texto)" }}>{children}</strong>;
 
 export default function Dossier({ federacion }: { federacion: boolean }) {
-  const entidad = federacion ? "federación" : "entidad";
-  const cabeceraCapitulos = ["N.º", "Capítulo", "Vídeos y duración"];
-  const filasCapitulos = capitulos.map((c) => [String(c.n), c.titulo, c.meta]);
+  // Quien colabora: «la federación» o «el colaborador» (asociaciones, clubes y otras entidades).
+  const col = federacion
+    ? { el: "la federación", El: "La federación", del: "de la federación", al: "a la federación" }
+    : { el: "el colaborador", El: "El colaborador", del: "del colaborador", al: "al colaborador" };
+  const cabeceraCapitulos = ["N.º", "Capítulo", "Vídeos y duración", "Charla"];
+  const filasCapitulos = capitulos.map((c) => [String(c.n), c.titulo, c.meta, c.videos.filter((v) => v.charla).map((v) => `🎓 ${v.titulo}`).join(" · ")]);
 
   const datosCurso = [
     ["Autor", "Jorge Lorenzo"],
@@ -67,8 +70,8 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
 
   const condiciones = [
     ["Precio público del curso", PRECIO_PUBLICO, "—"],
-    [`Precio para los miembros de la ${entidad}`, PRECIO_ENTIDAD, "—"],
-    ["Comisión por cada venta", "25 €", `La ${entidad}`],
+    [`Precio para los miembros ${col.del}`, PRECIO_ENTIDAD, "—"],
+    ["Comisión por cada venta", "25 €", col.El],
   ];
 
   let n = 0;
@@ -77,7 +80,7 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
       <SiteNav />
       <div style={{ paddingTop: 64, background: "var(--oscuro)", borderBottom: "1px solid var(--borde)" }}>
         <div className="container" style={{ maxWidth: 860, paddingTop: 60, paddingBottom: 48 }}>
-          <p className="section-label">{federacion ? "Dossier para federaciones" : "Dossier para entidades"}</p>
+          <p className="section-label">{federacion ? "Dossier para federaciones" : "Dossier para colaboradores"}</p>
           <h1 style={{ fontSize: "clamp(30px, 5vw, 46px)", marginBottom: 14 }}>El Laboratorio del Entrenador · Temporada 25/26</h1>
           <p style={{ fontSize: 18, color: "var(--texto-suave)", lineHeight: 1.6 }}>
             {federacion
@@ -88,24 +91,18 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
       </div>
 
       <div className="container" style={{ maxWidth: 860, paddingBottom: 100 }}>
-        <Seccion n={++n} titulo={`Qué se lleva la ${entidad}`}>
+        <Seccion n={++n} titulo={`Qué se lleva ${col.el}`}>
           <Lista
             items={[
               <><B>Un ingreso por cada venta:</B> 25 € por cada miembro que compre con su código, sin inversión ni coste. Si prefiere no cobrarlo, lo comunica y los miembros mantienen igualmente su precio.</>,
               <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 23 h 24 min de vídeo de un entrenador que ha sido asistente de la Selección Española.</>,
-              federacion
-                ? <><B>Formación complementaria para sus entrenadores:</B> la federación puede valorar si reconoce las horas del curso. La decisión es siempre suya.</>
-                : <><B>Un servicio más para sus socios:</B> una formación de referencia que la {entidad} puede ofrecer sin organizar nada.</>,
-              <><B>Sin trabajo para la {entidad}:</B> Jorge Lorenzo prepara su página con su logo, su código y su enlace, y se ocupa de las compras, los accesos y el soporte. A la {entidad} solo le queda comunicar la propuesta a sus miembros.</>,
+              ...(federacion
+                ? [<><B>Formación complementaria para sus entrenadores:</B> la federación puede valorar si reconoce las horas del curso. La decisión es siempre suya.</>]
+                : []),
+              <><B>Sin trabajo para {col.el}:</B> Jorge Lorenzo se ocupa de las compras, los accesos y el soporte. Solo queda comunicar la propuesta a los miembros.</>,
               <><B>Sin riesgo:</B> la colaboración no es exclusiva y llega hasta el 31 de agosto de 2027.</>,
             ]}
           />
-          <p style={{ margin: "22px 0 0", color: "var(--texto)", fontWeight: 700 }}>Ejemplo de lo que supone la comisión</p>
-          <Tabla
-            cabecera={["Miembros que compran", "Comisión para la entidad"]}
-            filas={[["20", "500 €"], ["50", "1.250 €"], ["100", "2.500 €"]]}
-          />
-          <p style={{ fontSize: 14 }}>Ejemplo orientativo, no una previsión de ventas. La comisión es de 25 € por venta, más IVA si procede.</p>
         </Seccion>
 
         <Seccion n={++n} titulo="El curso">
@@ -113,7 +110,7 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
           <Tabla cabecera={["Dato", "Valor"]} filas={datosCurso} />
           {!federacion && (
             <P>
-              El <a href={TEMARIO} style={{ color: "var(--oro)" }}>temario detallado</a>, público en la web, ofrece el resumen y los objetivos de aprendizaje de cada vídeo. El catálogo académico completo, con la estructura de cada vídeo, se entrega a las entidades que lo solicitan.
+              El <a href={TEMARIO} style={{ color: "var(--oro)" }}>temario detallado</a>, público en la web, ofrece el resumen y los objetivos de aprendizaje de cada vídeo. El catálogo académico completo, con la estructura de cada vídeo, se entrega a los colaboradores que lo solicitan.
             </P>
           )}
         </Seccion>
@@ -147,29 +144,28 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
 
         <Seccion n={++n} titulo="Cómo funciona la colaboración">
           <P>
-            La {entidad} ofrece el curso a sus miembros con un código y un enlace propios. Los miembros acceden a un precio reducido y la {entidad} recibe una comisión por cada venta realizada a través de su código o enlace.
+            {col.El} ofrece el curso a sus miembros con un código y un enlace propios. Los miembros acceden a un precio reducido y {col.el} recibe una comisión por cada venta realizada a través de su código o enlace.
           </P>
           <Tabla cabecera={["Concepto", "Importe", "Quién lo recibe"]} filas={condiciones} />
           <P>
-            El precio para los miembros es de {PRECIO_ENTIDAD}, es decir, 50 € menos que el precio público. La {entidad} puede destinar la comisión a sus propios fines o renunciar a ella; en ambos casos el precio para sus miembros no cambia.
-            {federacion ? " La comisión se liquida trimestralmente. Las condiciones concretas se acuerdan con cada federación y se recogen en un acuerdo escrito." : " Las condiciones concretas de cada colaboración se acuerdan con cada entidad."}
+            {federacion ? "La comisión se liquida trimestralmente. Las condiciones concretas se acuerdan con cada federación y se recogen en un acuerdo escrito." : "Las condiciones concretas de cada colaboración se acuerdan con cada colaborador y se recogen en un acuerdo escrito."}
           </P>
         </Seccion>
 
-        <Seccion n={++n} titulo={`Qué recibe la ${entidad}`}>
+        <Seccion n={++n} titulo={`Qué recibe ${col.el}`}>
           <Lista
             items={
               federacion
                 ? [
-                    <><B>Código propio:</B> identifica las compras de sus miembros y aplica el precio de {PRECIO_ENTIDAD}.</>,
+                    <><B>Código propio:</B> identifica las compras de sus miembros.</>,
                     <><B>Página propia:</B> con su logo, su presentación, las condiciones y dos lecciones completas de muestra.</>,
                     <><B>Catálogo académico completo:</B> para la valoración del curso.</>,
                     <><B>Contacto directo:</B> con Jorge Lorenzo, para resolver dudas y acordar las condiciones.</>,
                   ]
                 : [
-                    <><B>Código propio:</B> identifica las compras de sus miembros y permite aplicarles el precio de {PRECIO_ENTIDAD}.</>,
+                    <><B>Código propio:</B> identifica las compras de sus miembros.</>,
                     <><B>Página propia:</B> con su logo, su presentación, las condiciones y dos lecciones completas de muestra.</>,
-                    <><B>Catálogo académico:</B> contenidos, horas de vídeo y objetivos de aprendizaje de cada vídeo, para que la entidad conozca el curso en detalle.</>,
+                    <><B>Catálogo académico:</B> contenidos, horas de vídeo y objetivos de aprendizaje de cada vídeo, para que {col.el} conozca el curso en detalle.</>,
                     <><B>Contacto directo:</B> con Jorge Lorenzo, para resolver dudas y acordar las condiciones.</>,
                   ]
             }
@@ -186,10 +182,10 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
                   "La federación comunica la propuesta a sus miembros.",
                 ]
               : [
-                  `La entidad escribe a ${EMAIL} indicando su nombre y a quién representa.`,
+                  `El colaborador escribe a ${EMAIL} indicando su nombre y a quién representa.`,
                   "Se acuerdan las condiciones de la colaboración y se firma el acuerdo.",
-                  "Se crean el código y la página propios de la entidad.",
-                  "La entidad comunica la propuesta a sus miembros.",
+                  "Se crean el código y la página propios del colaborador.",
+                  "El colaborador comunica la propuesta a sus miembros.",
                 ]
             ).map((paso) => <li key={paso}>{paso}</li>)}
           </ol>
