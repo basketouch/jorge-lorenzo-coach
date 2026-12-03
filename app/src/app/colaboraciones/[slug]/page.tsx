@@ -19,7 +19,7 @@ const exampleVideos = [
   { id: "d6446f73-61b6-4524-9464-e93f5187b13e", title: "Sistemas para tiradores · Sistemas de ataque" },
 ];
 
-type Capitulo = { n: number; titulo: string; meta: string };
+type Capitulo = { n: number; titulo: string; meta: string; videos: { titulo: string; charla: boolean }[] };
 const fotoScariolo = { src: "/fotos/jorge-scariolo-eurobasket-2022.webp", alt: "Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022", pie: "Con Sergio Scariolo · Eurobasket 2022 🥇" };
 
 // Mismo palmarés que la página de Black Friday.
@@ -201,6 +201,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
               <div>
                 <strong>{c.titulo}</strong>
                 <p>{c.meta}</p>
+                {c.videos.filter((v) => v.charla).map((v) => <p className={styles.moduleTalk} key={v.titulo}>🎓 {v.titulo}</p>)}
               </div>
             </div>
           ))}
