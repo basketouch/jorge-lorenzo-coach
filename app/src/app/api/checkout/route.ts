@@ -43,6 +43,10 @@ export async function POST(req: NextRequest) {
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
+    // Factura de Stripe en cada compra (con dirección y NIF opcional) en lugar de solo recibo.
+    billing_address_collection: "required",
+    customer_creation: "always",
+    invoice_creation: { enabled: true },
     success_url: `${origin}/gracias?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/cursos`,
   });
