@@ -4,6 +4,8 @@ import AccesoToggle from "../AccesoToggle";
 import AccesoModuloToggle from "./AccesoModuloToggle";
 import EliminarUsuario from "./EliminarUsuario";
 import EnviarEmailUsuario from "./EnviarEmailUsuario";
+import InformeVisionado from "./InformeVisionado";
+import { cargarInformeAlumno } from "@/lib/informe-visionado";
 
 function formatFecha(iso?: string) {
   if (!iso) return "—";
@@ -22,6 +24,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     { data: accesoModulos },
     { data: progreso },
     { data: accesos },
+    informe,
   ] = await Promise.all([
     admin.from("usuarios").select("*").eq("id", userId).single(),
     admin.from("cursos").select("id, slug, titulo, activo").order("id"),
@@ -30,6 +33,7 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
     admin.from("accesos_modulo").select("modulo_id").eq("user_id", userId),
     admin.from("progreso").select("leccion_id, completada").eq("user_id", userId),
     admin.from("accesos").select("created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(1),
+    cargarInformeAlumno(admin, userId),
   ]);
 
   if (!usuario) notFound();
@@ -110,6 +114,8 @@ export default async function UsuarioPerfil({ params }: { params: Promise<{ user
             <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>Sin pagos registrados.</p>
           )}
         </div>
+
+        <InformeVisionado userId={userId} cursos={informe.cursos} error={informe.error} />
 
         {/* Acceso a cursos + historial */}
         {cursos?.map((curso) => {
