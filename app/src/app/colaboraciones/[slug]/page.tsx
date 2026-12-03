@@ -41,7 +41,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = entidad
     ? `El Laboratorio del Entrenador · Condiciones para ${entidad.nombre}`
     : "El Laboratorio del Entrenador";
-  return { title, robots: { index: false, follow: false } };
+  // Texto de la tarjeta al compartir el enlace (WhatsApp, redes): nombra a la entidad colaboradora.
+  const corto = entidad ? (entidad.nombreCorto ?? entidad.nombre) : "";
+  const tarjeta = entidad ? `Condiciones especiales ${entidad.titular ?? `para los miembros de ${corto}.`}` : title;
+  const descripcion = entidad
+    ? `El Laboratorio del Entrenador, de Jorge Lorenzo, en colaboración con ${entidad.nombre}: ${PRECIO_ENTIDAD} en lugar de ${PRECIO_PUBLICO}.`
+    : undefined;
+  return {
+    title,
+    robots: { index: false, follow: false },
+    openGraph: { type: "website", siteName: "Jorge Lorenzo Coach", locale: "es_ES", title: tarjeta, description: descripcion },
+    twitter: { card: "summary_large_image", title: tarjeta, description: descripcion },
+  };
 }
 
 export default async function EntidadLanding({ params }: { params: Promise<{ slug: string }> }) {
