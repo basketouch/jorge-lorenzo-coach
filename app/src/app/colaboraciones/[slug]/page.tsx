@@ -20,12 +20,7 @@ const exampleVideos = [
 ];
 
 type Capitulo = { n: number; titulo: string; meta: string };
-const fotosBio = [
-  { src: "/fotos/jorge-scariolo-eurobasket-2022.webp", alt: "Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022", pie: "Con Sergio Scariolo · Eurobasket 2022 🥇" },
-  { src: "/fotos/jorge-pau-gasol.webp", alt: "Jorge Lorenzo con Pau Gasol", pie: "Con Pau Gasol" },
-  { src: "/fotos/jorge-ricky-rubio.webp", alt: "Jorge Lorenzo con Ricky Rubio", pie: "Con Ricky Rubio" },
-  { src: "/fotos/jorge-santi-aldama.webp", alt: "Jorge Lorenzo con Santi Aldama", pie: "Con Santi Aldama" },
-];
+const fotoScariolo = { src: "/fotos/jorge-scariolo-eurobasket-2022.webp", alt: "Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022", pie: "Con Sergio Scariolo · Eurobasket 2022 🥇" };
 
 // Mismo palmarés que la página de Black Friday.
 const palmares = [
@@ -156,7 +151,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       </section>
 
       <section className={styles.bio}>
-        <FotosCarrusel nombre="Jorge Lorenzo" fotos={fotosBio} />
+        <FotosCarrusel nombre="Jorge Lorenzo" fotos={[...(entidad.fotosExtra ?? []), fotoScariolo]} />
         <div className={styles.bioCopy}>
           <p className={styles.sectionLabel}>EL ENTRENADOR DETRÁS DEL LABORATORIO</p>
           <h2>Hola, soy Jorge Lorenzo.</h2>

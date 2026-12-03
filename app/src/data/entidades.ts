@@ -16,6 +16,8 @@ export type Entidad = {
   titularAsterisco?: boolean;
   // Reconocimientos propios de esta colaboración, que se suman al palmarés de la sección «Hola, soy Jorge Lorenzo».
   palmaresExtra?: { icon: string; title: string; sub: string }[];
+  // Fotos propias de esta colaboración, que van antes de la foto con Scariolo en el carrusel de «Hola, soy Jorge Lorenzo».
+  fotosExtra?: { src: string; alt: string; pie: string; pos?: string }[];
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
   // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
@@ -46,6 +48,7 @@ export const entidades: Entidad[] = [
     tipo: "Federación",
     titular: "para los Entrenadores Asturianos.",
     palmaresExtra: [{ icon: "🏆", title: "Entrenador del Año FBPA", sub: "2017" }],
+    fotosExtra: [{ src: "/fotos/jorge-premio-fbpa-2017.webp", alt: "Jorge Lorenzo recibiendo el premio de Entrenador del Año de la FBPA en 2017", pie: "Premio Entrenador del Año · FBPA 2017 🏆", pos: "45% 50%" }],
     descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbpa.es/",
   },

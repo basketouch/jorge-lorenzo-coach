@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 
-type Foto = { src: string; alt: string; pie: string };
+type Foto = { src: string; alt: string; pie: string; pos?: string };
 
 // Carrusel de fotos con deslizamiento táctil (scroll-snap) y puntos para cambiar de foto.
 export default function FotosCarrusel({ fotos, nombre }: { fotos: Foto[]; nombre: string }) {
@@ -38,7 +38,7 @@ export default function FotosCarrusel({ fotos, nombre }: { fotos: Foto[]; nombre
                 fill
                 sizes="(max-width: 760px) 100vw, 420px"
                 priority={i === 0}
-                style={{ objectFit: "cover", objectPosition: "50% 30%" }}
+                style={{ objectFit: "cover", objectPosition: foto.pos ?? "50% 30%" }}
               />
             </div>
           ))}
@@ -46,6 +46,7 @@ export default function FotosCarrusel({ fotos, nombre }: { fotos: Foto[]; nombre
       </div>
       <p style={{ margin: "18px 0 4px", textAlign: "center", fontWeight: 800, color: "#f7f4ec" }}>{nombre}</p>
       <p aria-live="polite" style={{ margin: 0, textAlign: "center", fontSize: 14, color: "#bcb8af" }}>{fotos[actual]?.pie}</p>
+      {fotos.length > 1 && (
       <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
         {fotos.map((foto, i) => (
           <button
@@ -67,6 +68,7 @@ export default function FotosCarrusel({ fotos, nombre }: { fotos: Foto[]; nombre
           />
         ))}
       </div>
+      )}
     </div>
   );
 }
