@@ -22,6 +22,8 @@ export type Entidad = {
   fotosExtra?: { src: string; alt: string; pie: string; pos?: string }[];
   // Una línea sobre la entidad para el bloque de colaboración. Sin ella se usa la descripción.
   dato?: string;
+  // Muestra el nombre de la entidad junto al logo en la cabecera (para logos que son una foto y no dicen quién es).
+  nombreJuntoAlLogo?: boolean;
   // Nombre propio sin artículo («de Basket De Elite», no «de la Basket De Elite»). Para creadores y canales.
   sinArticulo?: boolean;
   // Sin nota de horas complementarias ni asterisco: para colaboraciones sin reconocimiento de formación (no son federaciones).
@@ -105,6 +107,7 @@ export const entidades: Entidad[] = [
     nombre: "Basket De Elite",
     logo: "/colaboraciones/basketdeelite.png",
     logoSinFondo: true,
+    nombreJuntoAlLogo: true,
     codigo: "BASKETDEELITE",
     tipo: "Comunidad",
     sinArticulo: true,
