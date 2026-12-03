@@ -20,6 +20,8 @@ export type Entidad = {
   palmaresExtra?: { icon: string; title: string; sub: string }[];
   // Fotos propias de esta colaboración, que van antes de la foto con Scariolo en el carrusel de «Hola, soy Jorge Lorenzo».
   fotosExtra?: { src: string; alt: string; pie: string; pos?: string }[];
+  // Una línea sobre la entidad para el bloque de colaboración. Sin ella se usa la descripción.
+  dato?: string;
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
   descripcion?: string;
   // Código promocional de Stripe de la entidad (50 € de descuento). Sin código, el botón de pago queda desactivado.
@@ -38,6 +40,7 @@ export const entidades: Entidad[] = [
     logo: "/colaboraciones/aaeeb.webp",
     codigo: "AAEEB",
     tipo: "Asociación",
+    dato: "Reúne a las entrenadoras y entrenadores de baloncesto de Aragón.",
     descripcion: "La AAEEB reúne a las entrenadoras y entrenadores de baloncesto de Aragón. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://aaeeb.es/",
   },
@@ -51,6 +54,7 @@ export const entidades: Entidad[] = [
     titular: "para los Entrenadores Asturianos.",
     palmaresExtra: [{ icon: "🏆", title: "Entrenador del Año FBPA", sub: "2017" }],
     fotosExtra: [{ src: "/fotos/jorge-premio-fbpa-2017.webp", alt: "Jorge Lorenzo recibiendo el premio de Entrenador del Año de la FBPA en 2017", pie: "Premio Entrenador del Año · FBPA 2017 🏆", pos: "45% 50%" }],
+    dato: "La federación que representa al baloncesto en Asturias.",
     descripcion: "La FBPA es la federación que representa al baloncesto en el Principado de Asturias. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbpa.es/",
   },
@@ -62,6 +66,7 @@ export const entidades: Entidad[] = [
     codigo: "FCBALONCESTO",
     tipo: "Federación",
     titular: "para los Entrenadores Canarios.",
+    dato: "La federación canaria, con su propio Club del Entrenador.",
     descripcion: "La Federación Canaria de Baloncesto representa al baloncesto en Canarias y cuenta con un Club del Entrenador para sus técnicos. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://fcbaloncesto.es/",
   },
@@ -69,11 +74,12 @@ export const entidades: Entidad[] = [
     slug: "fbmadrid",
     nombre: "Federación de Baloncesto de Madrid",
     nombreCorto: "FBM",
-    logo: "/colaboraciones/fbmadrid.png",
+    logo: "/colaboraciones/fbm.png",
     logoSinFondo: true,
     codigo: "FBMADRID",
     tipo: "Federación",
     titular: "para los Entrenadores Madrileños.",
+    dato: "La federación madrileña, con su propia Escuela de Entrenadores.",
     descripcion: "La FBM es la federación que representa al baloncesto en la Comunidad de Madrid y cuenta con su propia Escuela de Entrenadores. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://www.fbm.es/",
   },

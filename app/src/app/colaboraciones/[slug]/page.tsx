@@ -165,17 +165,24 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
 
       <section className={styles.proof}>
         <p className={styles.sectionLabel}>{(entidad.tipo ?? "ENTIDAD").toUpperCase()} COLABORADORA</p>
-        <div className={styles.proofHeading}>
-          <h2>{corto}<br />y el Laboratorio.</h2>
-          <p>
-            {entidad.descripcion ?? `${entidad.nombre} ofrece esta formación a sus miembros en condiciones especiales.`}
-            {entidad.web && (
-              <>
-                {" "}
-                <a href={entidad.web} target="_blank" rel="noopener noreferrer" style={{ color: "#d8b33f" }}>Web de la entidad →</a>
-              </>
-            )}
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: 48, flexWrap: "wrap" }}>
+          {entidad.logo && (
+            <span style={entidad.logoSinFondo ? { display: "inline-flex" } : { background: "#fff", borderRadius: 12, padding: "14px 22px", display: "inline-flex" }}>
+              <Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={320} height={214} style={{ height: 140, width: "auto", maxWidth: "100%", objectFit: "contain" }} />
+            </span>
+          )}
+          <div style={{ flex: "1 1 320px" }}>
+            <h2 style={{ fontSize: "clamp(32px, 4vw, 52px)" }}>Una colaboración<br />con {corto}.</h2>
+            <p style={{ margin: "18px 0 0", color: "#aaa69d", fontSize: 17, lineHeight: 1.5 }}>
+              {entidad.dato ?? entidad.descripcion ?? `${entidad.nombre} ofrece esta formación a sus miembros en condiciones especiales.`}
+              {entidad.web && (
+                <>
+                  {" "}
+                  <a href={entidad.web} target="_blank" rel="noopener noreferrer" style={{ color: "#d8b33f", fontSize: 14, whiteSpace: "nowrap" }}>Web →</a>
+                </>
+              )}
+            </p>
+          </div>
         </div>
         {entidad.mensaje && (
           <blockquote style={{ margin: "36px 0 0", padding: "24px 28px", borderLeft: "3px solid #d8b33f", background: "rgba(216,179,63,0.06)", borderRadius: 8 }}>
