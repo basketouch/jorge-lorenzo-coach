@@ -10,7 +10,6 @@ const navLinks = [
   { href: "/admin/cursos", label: "Contenido", icon: "📚" },
   { href: "/admin/directos", label: "Directos", icon: "◉" },
   { href: "/admin/ventas", label: "Ventas", icon: "💳" },
-  { href: "/admin/marketing", label: "Marketing", icon: "📧" },
   { href: "/admin/newsletter", label: "Audiencia", icon: "◎" },
 ];
 

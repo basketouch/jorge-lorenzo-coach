@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 
 const DOMINIOS_DESECHABLES = new Set([
   "mailinator.com","guerrillamail.com","guerrillamail.net","guerrillamail.org",
@@ -51,6 +52,7 @@ export default function PreviewGate({
   const [unlocked, setUnlocked] = useState(false);
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
+  const [aceptaMarketing, setAceptaMarketing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -73,7 +75,7 @@ export default function PreviewGate({
       await fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim() }),
+        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), origen: "leccion", consentimiento: aceptaMarketing }),
       });
     } finally {
       localStorage.setItem(`preview_${leccion.id}`, "1");
@@ -239,6 +241,10 @@ export default function PreviewGate({
                 <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} placeholder="Tu email" required style={{ ...inputStyle, borderColor: error ? "#e06" : undefined }} />
                 {error && <p style={{ fontSize: 12, color: "#e06", marginTop: 6, paddingLeft: 4 }}>{error}</p>}
               </div>
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12, lineHeight: 1.5, color: "var(--texto-suave)", cursor: "pointer", textAlign: "left" }}>
+                <input type="checkbox" checked={aceptaMarketing} onChange={(e) => setAceptaMarketing(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
+                <span>{MARKETING_CONSENT_TEXT}</span>
+              </label>
               <button type="submit" disabled={loading} className="btn-primary"
                 style={{ padding: "13px", fontSize: 15, fontWeight: 600, border: "none", cursor: "pointer", marginTop: 4, borderRadius: 8 }}>
                 {loading ? "..." : "Ver lección gratis →"}

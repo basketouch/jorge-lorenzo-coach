@@ -1,9 +1,8 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { correoCoach, parrafo, boton, textoABloques, esc } from "@/lib/email-shell";
 import { NextResponse } from "next/server";
+import { sendEmail } from "@/lib/send-email";
 
-const BREVO_API_KEY = process.env.BREVO_API_KEY!;
-const SENDER = { name: "Jorge Lorenzo Coach", email: "info@jorgelorenzo.coach" };
 const JORGE_EMAIL = process.env.JORGE_EMAIL ?? "info@jorgelorenzo.coach";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://jorgelorenzo.coach";
 
@@ -36,6 +35,7 @@ export async function GET(req: Request) {
 
     const html = correoCoach({
       title: "Trial Drill Lab — 7 días",
+      motivo: "Aviso interno de la web de Jorge Lorenzo Coach.",
       bodyHtml:
         parrafo(`El usuario <strong>${esc(nombre)}</strong> (${esc(u.email)}) lleva <strong>7 días</strong> de prueba en el Drill Lab.`) +
         parrafo(`Inicio del trial: ${inicio}`) +
@@ -43,16 +43,14 @@ export async function GET(req: Request) {
         boton(adminUrl, "Ver usuario en Admin"),
     });
 
-    await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sender: SENDER,
-        to: [{ email: JORGE_EMAIL, name: "Jorge Lorenzo" }],
-        subject: `Drill Lab — ${nombre} lleva 7 días de prueba`,
-        htmlContent: html,
-      }),
-    });
+    // Un fallo con un usuario no debe impedir el aviso de los demás; queda anotado en email_envios.
+    await sendEmail({
+      to: JORGE_EMAIL,
+      toName: "Jorge Lorenzo",
+      subject: `Drill Lab — ${nombre} lleva 7 días de prueba`,
+      html,
+      tipo: "aviso_interno",
+    }).catch((error) => console.error("[bdl-trial-check] no se pudo enviar el aviso", error));
   }
 
   return NextResponse.json({ ok: true, revisados: usuarios.length });

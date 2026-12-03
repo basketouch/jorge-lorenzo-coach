@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 
@@ -13,6 +14,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
+  const [aceptaMarketing, setAceptaMarketing] = useState(false);
   const [modo, setModo] = useState<"login" | "registro" | "recovery">(esDesdeSkool ? "registro" : "login");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -97,11 +99,11 @@ export default function LoginForm() {
         return;
       }
 
-      // Enviar a Brevo
+      // Alta en el Hub solo si marcó la casilla de consentimiento de marketing
       fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), apellido: apellido.trim() }),
+        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), apellido: apellido.trim(), origen: "registro", consentimiento: aceptaMarketing }),
       }).catch(() => {});
 
       setEnviado(true);
@@ -217,6 +219,13 @@ export default function LoginForm() {
           {verPassword ? "🙈" : "👁️"}
         </button>
       </div>
+
+      {modo === "registro" && (
+      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12, lineHeight: 1.5, color: "var(--texto-suave)", cursor: "pointer", textAlign: "left" }}>
+        <input type="checkbox" checked={aceptaMarketing} onChange={(e) => setAceptaMarketing(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
+        <span>{MARKETING_CONSENT_TEXT}</span>
+      </label>
+      )}
 
       {/* Olvidé mi contraseña — solo en modo login */}
       {modo === "login" && (
