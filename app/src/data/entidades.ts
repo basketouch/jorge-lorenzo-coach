@@ -89,7 +89,7 @@ export const entidades: Entidad[] = [
     nombreCorto: "FRB",
     logo: "/colaboraciones/frb.png",
     logoSinFondo: true,
-    codigo: "FRB",
+    codigo: "FRIOJAB",
     tipo: "Federación",
     titular: "para los Entrenadores Riojanos.",
     dato: "La federación que representa al baloncesto en La Rioja.",
