@@ -25,7 +25,7 @@ export default function EntidadUsuario({ userId, vinculos, opciones }: { userId:
 
   return (
     <div style={{ paddingTop: 14 }}>
-      <p style={{ fontSize: 13, color: "var(--texto-suave)", marginBottom: 8 }}>Entidad de origen</p>
+      <p style={{ fontSize: 13, color: "var(--texto-suave)", marginBottom: 8 }}>Colaboración de origen</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {vinculos.length === 0 && <span style={{ fontSize: 13, color: "var(--texto-suave)" }}>Ninguna</span>}
         {vinculos.map((v) => (
@@ -47,7 +47,7 @@ export default function EntidadUsuario({ userId, vinculos, opciones }: { userId:
             onChange={(e) => e.target.value && enviar(e.target.value, "grant")}
             style={{ fontSize: 12, background: "transparent", color: "var(--texto-suave)", border: "1px solid var(--borde)", borderRadius: 6, padding: "4px 8px" }}
           >
-            <option value="">+ Añadir entidad</option>
+            <option value="">+ Añadir colaboración</option>
             {disponibles.map((o) => <option key={o.slug} value={o.slug}>{o.nombre}</option>)}
           </select>
         )}

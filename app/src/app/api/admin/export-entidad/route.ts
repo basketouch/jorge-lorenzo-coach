@@ -10,7 +10,7 @@ import { cargarInformeAlumno, formatFechaHora, type TotalesInforme } from "@/lib
 export async function GET(req: NextRequest) {
   const { admin } = await requireAdmin();
   const entidad = buscarEntidad(req.nextUrl.searchParams.get("entidad"));
-  if (!entidad) return NextResponse.json({ error: "Entidad no encontrada" }, { status: 404 });
+  if (!entidad) return NextResponse.json({ error: "Colaboración no encontrada" }, { status: 404 });
   const todos = req.nextUrl.searchParams.get("todos") === "1";
 
   const { data: vinculos, error } = await admin
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   const horas = (s: number) => (s / 3600).toFixed(1).replace(".", ",");
 
   const cabecera = [
-    "Nombre", "Apellidos", "Email", "Origen", "Informado al comprar", "Fecha de alta en la entidad",
+    "Nombre", "Apellidos", "Email", "Origen", "Informado al comprar", "Fecha de alta en la colaboración",
     "Lecciones vistas", "Lecciones con ≥90 %", "Lecciones completadas", "Lecciones totales (con acceso)",
     "Horas reproducidas", "Horas de vídeo (con acceso)",
   ];
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     );
     return [
       u?.nombre ?? "", u?.apellido ?? "", u?.email ?? "",
-      v.origen === "compra" ? "Compra desde la página de la entidad" : "Asignado manualmente",
+      v.origen === "compra" ? "Compra desde la página de la colaboración" : "Asignado manualmente",
       v.aviso_pago_en ? "Sí" : "No", formatFechaHora(v.created_at),
       t.leccionesVistas, t.leccionesAl90, t.leccionesCompletadas, t.leccionesTotal,
       horas(t.segundosComputables), horas(t.duracionTotalS),
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="entidad_' + entidad.slug + "_" + new Date().toISOString().slice(0, 10) + '.csv"',
+      "Content-Disposition": 'attachment; filename="colaboracion_' + entidad.slug + "_" + new Date().toISOString().slice(0, 10) + '.csv"',
     },
   });
 }
