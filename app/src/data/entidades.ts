@@ -64,6 +64,17 @@ export const entidades: Entidad[] = [
     web: "https://fcbaloncesto.es/",
   },
   {
+    slug: "fbmadrid",
+    nombre: "Federación de Baloncesto de Madrid",
+    nombreCorto: "FBM",
+    logo: "/colaboraciones/fbmadrid.png",
+    codigo: "FBMADRID",
+    tipo: "Federación",
+    titular: "para los Entrenadores Madrileños.",
+    descripcion: "La FBM es la federación que representa al baloncesto en la Comunidad de Madrid y cuenta con su propia Escuela de Entrenadores. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://www.fbm.es/",
+  },
+  {
     slug: "ejemplo",
     nombre: "Federación de Ejemplo",
     tipo: "Federación",
