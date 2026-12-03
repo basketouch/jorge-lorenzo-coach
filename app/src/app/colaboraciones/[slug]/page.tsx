@@ -133,6 +133,9 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <div><strong>{totalVideos}</strong><span>vídeos</span></div>
             <div><strong>23 h 24</strong><span>de vídeo</span></div>
           </div>
+          <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 14 }}>
+            <Link href={`/cursos/${CURSO}/temario`} style={{ color: "#d8b33f" }}>Ver el temario detallado →</Link>
+          </p>
         </div>
       </section>
 
