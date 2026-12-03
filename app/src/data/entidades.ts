@@ -53,6 +53,17 @@ export const entidades: Entidad[] = [
     web: "https://www.fbpa.es/",
   },
   {
+    slug: "fcbaloncesto",
+    nombre: "Federación Canaria de Baloncesto",
+    nombreCorto: "Federación Canaria",
+    logo: "/colaboraciones/fcbaloncesto.png",
+    codigo: "FCBALONCESTO",
+    tipo: "Federación",
+    titular: "para los Entrenadores Canarios.",
+    descripcion: "La Federación Canaria de Baloncesto representa al baloncesto en Canarias y cuenta con un Club del Entrenador para sus técnicos. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://fcbaloncesto.es/",
+  },
+  {
     slug: "ejemplo",
     nombre: "Federación de Ejemplo",
     tipo: "Federación",
