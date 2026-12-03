@@ -4,16 +4,36 @@ export function buscarEntidad(slug: unknown): Entidad | undefined {
   return typeof slug === "string" ? entidades.find((e) => e.slug === slug) : undefined;
 }
 
-// Aviso que se muestra a quien compra con las condiciones de una entidad, en la página de la entidad y en la
-// pantalla de pago de Stripe. Borrador: conviene que lo revise quien lleve la protección de datos antes de
-// ofrecérselo a una entidad real. Stripe admite hasta 1.200 caracteres en este mensaje.
-export function avisoEntidad(entidad: Entidad): string {
+// Textos que ve quien compra con las condiciones de una colaboración. Borrador: conviene que lo revise quien lleve
+// la protección de datos antes de ofrecerlo a una colaboración real. No promete reconocimiento de horas: lo decide
+// siempre cada entidad.
+
+function nombreConArticulo(entidad: Entidad) {
   const nombre = entidad.nombreCorto ?? entidad.nombre;
-  // Artículo según el tipo: «la» para federaciones y asociaciones, «el» para clubes.
-  const articulo = /club|equipo/i.test(entidad.tipo ?? "") ? "el" : "la";
+  const masculino = /club|equipo/i.test(entidad.tipo ?? "");
+  return {
+    el: (masculino ? "el " : "la ") + nombre,
+    de: (masculino ? "del " : "de la ") + nombre,
+    a: (masculino ? "al " : "a la ") + nombre,
+  };
+}
+
+// Frase corta de la página, que lleva un asterisco hacia la nota.
+export function avisoCorto(entidad: Entidad): string {
+  return `Compras con las condiciones especiales ${nombreConArticulo(entidad).de}`;
+}
+
+// Nota a pie de la página (a la que lleva el asterisco).
+export function notaHoras(entidad: Entidad): string {
+  const n = nombreConArticulo(entidad);
   return (
-    `Compras con las condiciones especiales de ${articulo} ${nombre}. Si ${articulo} ${nombre} lo solicita para el ` +
-    `seguimiento de la formación de sus miembros, podrá recibir un resumen de tu avance en el curso (lecciones vistas ` +
-    `y horas de visionado). Tus datos de pago no se comparten con nadie.`
+    `Puedes solicitar ${n.a} que tenga en cuenta las horas del curso como formación complementaria; su ` +
+    `reconocimiento depende siempre ${n.de}. Para ello, ${n.el} podrá recibir un resumen de tu avance en el curso ` +
+    `(lecciones vistas y horas de visionado). Tus datos de pago no se comparten.`
   );
+}
+
+// Mensaje de la pantalla de pago de Stripe (texto plano, sin asterisco; admite hasta 1.200 caracteres).
+export function avisoEntidad(entidad: Entidad): string {
+  return `${avisoCorto(entidad)}. ${notaHoras(entidad)}`;
 }
