@@ -10,17 +10,48 @@
 .rail {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 34px;
+  gap: 25px;
+  padding: 0 0 27px;
   background: linear-gradient(160deg, #1d1b17 0%, #16171d 72%);
   border-right: 1px solid rgba(255,255,255,.09);
 }
 
+.photo {
+  position: relative;
+  min-height: 172px;
+  background:
+    linear-gradient(180deg, rgba(12,13,15,.05) 20%, rgba(22,23,29,.96) 100%),
+    url("/fotos/Mundial%20Oro%2019.jpg") center 42% / cover;
+  overflow: hidden;
+}
+
+.photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(213,178,84,.18), transparent 42%);
+  mix-blend-mode: screen;
+}
+
+.photo span {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  z-index: 1;
+  color: #f4efe5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.railIntro { padding: 0 28px; }
+
 .selection {
   display: grid;
   gap: 7px;
-  padding: 17px;
+  margin: auto 28px 0;
+  padding: 15px 16px;
   background: rgba(213,178,84,.07);
   border: 1px solid rgba(213,178,84,.34);
   border-radius: 8px;
@@ -31,6 +62,8 @@
 .selection p:last-child { margin: 0; color: #aaa69e; font-size: 13px; line-height: 1.45; }
 
 .booking { display: grid; gap: 26px; padding: 34px; }
+.booking section { padding: 0; border: 0; }
+.booking section + section { border: 0; }
 .sectionTop { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
 .stepTitle { margin: 5px 0 0; color: #f4efe5; font-size: 23px; letter-spacing: -.035em; }
 .timezone { flex: 0 0 auto; color: #9b978e; font-size: 11px; font-weight: 700; padding: 7px 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 99px; }
@@ -48,9 +81,11 @@
 
 @media (max-width: 760px) {
   .card { grid-template-columns: 1fr; }
-  .rail { gap: 22px; padding: 25px 22px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.09); }
+  .rail { gap: 22px; padding-bottom: 22px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.09); }
+  .photo { min-height: 145px; }
+  .railIntro { padding: 0 22px; }
   .booking { padding: 26px 22px; }
-  .selection { padding: 13px; }
+  .selection { margin: 0 22px; padding: 13px; }
   .formGrid { grid-template-columns: 1fr; }
   .noteLabel { grid-column: auto; }
   .timezone { display: none; }
