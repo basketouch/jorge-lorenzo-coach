@@ -69,7 +69,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
       <section style={{ maxWidth: 1240, margin: "0 auto", padding: "8px 28px 0" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 36, flexWrap: "wrap", padding: "32px 28px", border: "1px solid #8a7a3a", borderRadius: 14, background: "rgba(216,179,63,0.06)" }}>
           {entidad.logo ? (
-            <span style={{ background: "#fff", borderRadius: 12, padding: "10px 18px", display: "inline-flex" }}><Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={320} height={214} style={{ height: 120, width: "auto", maxWidth: "100%", objectFit: "contain" }} /></span>
+            <span style={entidad.logoSinFondo ? { display: "inline-flex" } : { background: "#fff", borderRadius: 12, padding: "10px 18px", display: "inline-flex" }}><Image src={entidad.logo} alt={`Logo de ${entidad.nombre}`} width={320} height={214} style={{ height: 120, width: "auto", maxWidth: "100%", objectFit: "contain" }} /></span>
           ) : (
             <span style={{ border: "2px dashed #8a7a3a", borderRadius: 10, padding: "34px 44px", fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", color: "#d8b33f" }}>LOGO DE LA ENTIDAD</span>
           )}

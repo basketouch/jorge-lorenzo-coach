@@ -8,6 +8,8 @@ export type Entidad = {
   nombreCorto?: string;
   // Ruta pública del logo (por ejemplo /colaboraciones/mi-federacion.png). Sin logo, la página muestra un hueco.
   logo?: string;
+  // Logo en blanco o transparente: se muestra sobre el fondo oscuro de la página, sin la caja blanca.
+  logoSinFondo?: boolean;
   // Tipo de entidad: "Federación", "Asociación de entrenadores", "Club"...
   tipo?: string;
   // Segunda línea del titular de la página (tras «Condiciones especiales»). Sin ella: «para los miembros de <nombre corto>.»
@@ -68,6 +70,7 @@ export const entidades: Entidad[] = [
     nombre: "Federación de Baloncesto de Madrid",
     nombreCorto: "FBM",
     logo: "/colaboraciones/fbmadrid.png",
+    logoSinFondo: true,
     codigo: "FBMADRID",
     tipo: "Federación",
     titular: "para los Entrenadores Madrileños.",
