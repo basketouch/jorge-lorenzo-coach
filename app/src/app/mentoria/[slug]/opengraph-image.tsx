@@ -1,0 +1,56 @@
+import { ImageResponse } from "next/og";
+
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+const siteUrl = "https://www.jorgelorenzo.coach";
+
+const cards = {
+  "mentoria-entrenadores": {
+    eyebrow: "Para entrenadores · sesión online",
+    title: "Decisiones claras para tu equipo.",
+    detail: "Estrategia, scouting y diseño de entrenamiento.",
+    image: `${siteUrl}/fotos/jorge-formacion-fiba.jpeg`,
+  },
+  "mentoria-jugadores": {
+    eyebrow: "Para jugadores · sesión de vídeo",
+    title: "Analiza tu vídeo. Decide mejor.",
+    detail: "Una conversación útil para entender tu juego y avanzar en pista.",
+    image: `${siteUrl}/fotos/mentoria-jugadores-social.png`,
+  },
+} as const;
+
+export default async function OpenGraphImage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const card = cards[slug as keyof typeof cards] ?? cards["mentoria-entrenadores"];
+
+  return new ImageResponse(
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        position: "relative",
+        overflow: "hidden",
+        background: "#111218",
+        color: "#f4efe5",
+        fontFamily: "Arial, sans-serif",
+      }}
+    >
+      <img src={card.image} alt="" style={{ position: "absolute", right: 0, width: "54%", height: "100%", objectFit: "cover" }} />
+      <div style={{ position: "absolute", inset: 0, display: "flex", background: "linear-gradient(90deg, #121319 0%, #121319 42%, rgba(18,19,25,.86) 57%, rgba(18,19,25,.08) 100%)" }} />
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", padding: "54px 64px" }}>
+        <div style={{ display: "flex", fontSize: 24, fontWeight: 800, letterSpacing: 2, textTransform: "uppercase" }}>
+          Jorge <span style={{ color: "#d5b254", marginLeft: 10 }}>Lorenzo</span>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", maxWidth: 690 }}>
+          <div style={{ display: "flex", color: "#d5b254", fontSize: 18, fontWeight: 800, letterSpacing: 2.5, textTransform: "uppercase" }}>{card.eyebrow}</div>
+          <div style={{ display: "flex", marginTop: 22, fontSize: 66, fontWeight: 700, letterSpacing: -3.5, lineHeight: 1.03 }}>{card.title}</div>
+          <div style={{ display: "flex", marginTop: 22, color: "#d8d3c8", fontSize: 25, lineHeight: 1.32 }}>{card.detail}</div>
+        </div>
+        <div style={{ display: "flex", color: "#f4efe5", fontSize: 19, fontWeight: 700 }}>jorgelorenzo.coach</div>
+      </div>
+    </div>,
+    size,
+  );
+}

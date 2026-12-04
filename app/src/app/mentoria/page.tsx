@@ -9,6 +9,16 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Mentorías | Jorge Lorenzo",
   description: "Reserva una mentoría individual con Jorge Lorenzo y encuentra el formato que mejor encaja contigo.",
+  openGraph: {
+    title: "Mentorías online | Jorge Lorenzo",
+    description: "Una sesión individual para entrenadores y jugadores que quieren dar el siguiente paso en pista.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mentorías online | Jorge Lorenzo",
+    description: "Una sesión individual para entrenadores y jugadores que quieren dar el siguiente paso en pista.",
+  },
 };
 
 type MentoringService = {
