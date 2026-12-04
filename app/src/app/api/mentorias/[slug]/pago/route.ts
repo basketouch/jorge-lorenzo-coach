@@ -1,4 +1,4 @@
-import { calculateMentoringSlots } from "@/lib/mentoria-slots";
+import { calculateMentoringSlots, MENTORING_BOOKING_HORIZON_DAYS } from "@/lib/mentoria-slots";
 import { MentoringService } from "@/lib/mentoria";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     // Libera de forma automática los pagos abandonados hace más de media hora.
     await admin.from("mentoria_reservas").update({ estado: "cancelada", updated_at: new Date().toISOString() }).eq("estado", "pendiente_pago").lt("pago_expira_en", new Date().toISOString());
-    const now = new Date(); const horizon = new Date(now.getTime() + 25 * 24 * 60 * 60_000);
+    const now = new Date(); const horizon = new Date(now.getTime() + (MENTORING_BOOKING_HORIZON_DAYS + 5) * 24 * 60 * 60_000);
     const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
       admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
       admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin").eq("servicio_id", service.id).in("estado", ["pendiente_pago", "confirmada", "realizada"]).lt("fecha_inicio", horizon.toISOString()).gt("fecha_fin", now.toISOString()),

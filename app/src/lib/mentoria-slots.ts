@@ -13,6 +13,8 @@ export type MentoringSlot = { start: string; end: string; date: string };
 
 type Period = { inicio: string; fin: string };
 
+export const MENTORING_BOOKING_HORIZON_DAYS = 90;
+
 const overlaps = (start: Date, end: Date, period: Period) => start < new Date(period.fin) && end > new Date(period.inicio);
 
 /** Huecos en incrementos de 15 min. Solo se generan en el servidor para evitar reservas manipuladas. */
@@ -28,7 +30,7 @@ export function calculateMentoringSlots(input: {
   const slots: MentoringSlot[] = [];
   const periods = [...input.reserved, ...input.blocked];
 
-  for (let offset = 0; offset < (input.days ?? 21); offset += 1) {
+  for (let offset = 0; offset < (input.days ?? MENTORING_BOOKING_HORIZON_DAYS); offset += 1) {
     const date = addDays(from, offset);
     const windows = input.availability.filter((window) => window.activo && window.dia_semana === madridWeekday(date));
     for (const window of windows) {
