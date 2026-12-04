@@ -51,6 +51,17 @@ export const entidades: Entidad[] = [
     web: "https://aaeeb.es/",
   },
   {
+    slug: "aceeb",
+    nombre: "Associació Catalana d'Entrenadors i Entrenadores de Basquetbol",
+    nombreCorto: "ACEEB",
+    logo: "/colaboraciones/aceeb.png",
+    tipo: "Asociación",
+    titular: "para los Entrenadores Catalanes.",
+    dato: "Reúne a las entrenadoras y entrenadores de baloncesto de Cataluña.",
+    descripcion: "La ACEEB reúne a las entrenadoras y entrenadores de baloncesto de Cataluña. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://aceeb.cat/",
+  },
+  {
     slug: "fbpa",
     nombre: "Federación de Baloncesto del Principado de Asturias",
     nombreCorto: "FBPA",
