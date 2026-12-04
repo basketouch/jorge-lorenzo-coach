@@ -75,7 +75,7 @@ export default async function MentoringIndexPage() {
 
         {services.length ? (
           <div className={styles.cards}>
-            {services.map((service, index) => {
+            {services.slice(0, 2).map((service, index) => {
               const topics = Array.isArray(service.temas) ? service.temas.filter((topic) => typeof topic === "string") : [];
 
               return (
@@ -127,6 +127,35 @@ export default async function MentoringIndexPage() {
             <h2>Estamos preparando las próximas sesiones.</h2>
             <p>Vuelve pronto para consultar disponibilidad o escríbenos a <a href="mailto:info@jorgelorenzo.coach">info@jorgelorenzo.coach</a>.</p>
           </div>
+        )}
+
+        {services.length > 0 && (
+          <details className={styles.packs}>
+            <summary>
+              <div>
+                <p className={styles.packsEyebrow}>Para dar continuidad</p>
+                <h3>Packs</h3>
+                <p>Un proceso con varias sesiones para avanzar con más foco y seguimiento.</p>
+              </div>
+              <span className={styles.packsToggle}>Ver packs <span>+</span></span>
+            </summary>
+            <div className={styles.packGrid}>
+              <article className={styles.pack}>
+                <p className={styles.packLabel}>4 sesiones</p>
+                <h4>Pack de continuidad</h4>
+                <p>Cuatro sesiones online para trabajar un objetivo con tiempo entre cada encuentro. Aterrizamos el foco, revisamos avances y ajustamos el plan.</p>
+                <span>4 sesiones de 60 min · seguimiento entre sesiones</span>
+                <a href="mailto:info@jorgelorenzo.coach?subject=Información%20sobre%20el%20pack%20de%20continuidad">Solicitar información <b>→</b></a>
+              </article>
+              <article className={styles.pack}>
+                <p className={styles.packLabel}>A medida</p>
+                <h4>Acompañamiento de temporada</h4>
+                <p>Para profundizar en los objetivos de un equipo o de un jugador durante varios meses, con una frecuencia adaptada a cada momento.</p>
+                <span>Propuesta y ritmo de trabajo personalizados</span>
+                <a href="mailto:info@jorgelorenzo.coach?subject=Información%20sobre%20el%20acompañamiento%20de%20temporada">Solicitar información <b>→</b></a>
+              </article>
+            </div>
+          </details>
         )}
       </section>
 
