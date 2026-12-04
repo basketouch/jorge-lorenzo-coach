@@ -5,7 +5,7 @@ import { formatMadrid } from "@/lib/mentoria";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./MentoringBooking.module.css";
 
-type Service = { slug: string; titulo: string; descripcion: string | null; duracion_minutos: number; acceso: "publico" | "alumnos"; precio_cents: number | null; stripe_price_id: string | null };
+type Service = { slug: string; titulo: string; descripcion: string | null; duracion_minutos: number; acceso: "publico" | "alumnos"; precio_cents: number | null; stripe_price_id: string | null; imagen_url: string | null; imagen_alt: string | null };
 type Slot = { start: string; end: string; date: string };
 
 export default function MentoringBooking({ service }: { service: Service }) {
@@ -18,6 +18,14 @@ export default function MentoringBooking({ service }: { service: Service }) {
   const [consent, setConsent] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    const photo = document.querySelector<HTMLElement>(`.${styles.photo}`);
+    if (!photo) return;
+    if (!service.imagen_url) { photo.style.display = "none"; return; }
+    photo.style.backgroundImage = `linear-gradient(180deg, rgba(12,13,15,.05) 20%, rgba(22,23,29,.96) 100%), url("${service.imagen_url}")`;
+    photo.setAttribute("aria-label", service.imagen_alt || service.titulo);
+    return () => { photo.style.backgroundImage = ""; photo.style.display = ""; };
+  }, [service.imagen_alt, service.imagen_url, service.titulo]);
   useEffect(() => { void fetch(`/api/mentorias/${service.slug}/slots`, { cache: "no-store" }).then(async (response) => { const result = await response.json() as { data?: { slots: Slot[] }; error?: string }; if (!response.ok) throw new Error(result.error); setSlots(result.data?.slots ?? []); }).catch((error: Error) => setNotice(error.message || "No se han podido cargar los horarios.")).finally(() => setLoading(false)); }, [service.slug]);
   const dates = useMemo(() => [...new Set(slots.map((slot) => slot.date))], [slots]);
   const [date, setDate] = useState<string | null>(null);

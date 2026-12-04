@@ -63,7 +63,7 @@
 .topicBlock li { position: relative; padding-left: 15px; color: #ddd7cc; font-size: 15px; line-height: 1.4; }
 .topicBlock li::before { content: "•"; position: absolute; left: 0; color: var(--gold); }
 .card .topicClose { margin-top: 14px; color: #aaa69e; font-size: 14px; line-height: 1.45; }
-.cardVisual { position: absolute; top: 50%; right: 26px; width: min(32%, 390px); aspect-ratio: 1086 / 724; overflow: hidden; border-radius: 7px; transform: translateY(-50%); background: linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("/fotos/jorge-formacion-fiba.jpeg") 76% center / cover; }
+.cardVisual { position: absolute; top: 50%; right: 26px; width: min(32%, 390px); aspect-ratio: 1086 / 724; overflow: hidden; border-radius: 7px; transform: translateY(-50%); background-position: 76% center; background-size: cover; }
 .cardFooter { align-items: end; padding-top: 18px; border-top: 1px solid var(--line); }
 .meta { align-items: flex-start; flex-direction: column; gap: 1px; color: #d9d2c6; }
 .metaLabel { color: #a7a398; font-size: 10px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; }

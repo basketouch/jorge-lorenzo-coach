@@ -11,6 +11,11 @@ export type MentoringService = {
   curso_id: number | null;
   precio_cents: number | null;
   stripe_price_id: string | null;
+  imagen_url: string | null;
+  imagen_alt: string | null;
+  temas_titulo: string | null;
+  temas: string[];
+  temas_cierre: string | null;
   activo: boolean;
 };
 

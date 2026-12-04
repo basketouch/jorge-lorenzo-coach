@@ -35,6 +35,7 @@
 }
 
 .photo span {
+  display: none;
   position: absolute;
   left: 20px;
   bottom: 14px;

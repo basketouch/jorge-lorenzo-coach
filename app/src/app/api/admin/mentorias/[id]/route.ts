@@ -16,8 +16,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!admin) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   try {
     const { id } = await params;
-    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; activo?: boolean; precio_cents?: number | null; stripe_price_id?: string | null };
-    const patch: Record<string, string | number | boolean | null> = { updated_at: new Date().toISOString() };
+    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; activo?: boolean; precio_cents?: number | null; stripe_price_id?: string | null; temas_titulo?: string; temas?: string[]; temas_cierre?: string };
+    const patch: Record<string, string | string[] | number | boolean | null> = { updated_at: new Date().toISOString() };
     if (typeof body.titulo === "string") {
       const title = body.titulo.trim();
       if (title.length < 3 || title.length > 120) throw new Error("El servicio necesita un nombre de entre 3 y 120 caracteres.");
@@ -30,6 +30,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.curso_id !== undefined) patch.curso_id = body.curso_id ? Number(body.curso_id) : null;
     if (body.precio_cents !== undefined) patch.precio_cents = body.precio_cents ? Number(body.precio_cents) : null;
     if (body.stripe_price_id !== undefined) patch.stripe_price_id = body.stripe_price_id?.trim() || null;
+    if (body.temas_titulo !== undefined) patch.temas_titulo = body.temas_titulo.trim().slice(0, 80) || null;
+    if (body.temas_cierre !== undefined) patch.temas_cierre = body.temas_cierre.trim().slice(0, 280) || null;
+    if (body.temas !== undefined) {
+      if (!Array.isArray(body.temas)) throw new Error("Los temas deben ser una lista.");
+      const topics = body.temas.map((topic) => String(topic).trim()).filter(Boolean).slice(0, 8);
+      if (topics.some((topic) => topic.length > 140)) throw new Error("Cada tema puede tener hasta 140 caracteres.");
+      patch.temas = topics;
+    }
     if (typeof body.activo === "boolean") patch.activo = body.activo;
     const { data: previous, error: previousError } = await admin.from("mentoria_servicios").select("precio_cents, stripe_price_id").eq("id", id).single();
     if (previousError || !previous) throw new Error("No se ha encontrado el servicio.");

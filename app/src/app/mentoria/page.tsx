@@ -20,16 +20,11 @@ type MentoringService = {
   acceso: "publico" | "alumnos";
   precio_cents: number | null;
   stripe_price_id: string | null;
-};
-
-const SERVICE_TOPICS: Record<string, string[]> = {
-  "mentoria-entrenadores": [
-    "Ajustes y dudas en defensa",
-    "Cómo generar ventajas en ataque",
-    "Scouting y preparación de partidos",
-    "Diseño de entrenamientos y tareas",
-    "Gestión de equipo, roles y comunicación",
-  ],
+  imagen_url: string | null;
+  imagen_alt: string | null;
+  temas_titulo: string | null;
+  temas: string[] | null;
+  temas_cierre: string | null;
 };
 
 function priceLabel(service: MentoringService) {
@@ -41,7 +36,7 @@ export default async function MentoringIndexPage() {
   const admin = createAdminClient();
   const { data } = await admin
     .from("mentoria_servicios")
-    .select("id, slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id")
+    .select("id, slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt, temas_titulo, temas, temas_cierre")
     .eq("activo", true)
     .order("created_at", { ascending: false });
   const services = (data ?? []) as MentoringService[];
@@ -79,7 +74,7 @@ export default async function MentoringIndexPage() {
         {services.length ? (
           <div className={styles.cards}>
             {services.map((service, index) => {
-              const topics = SERVICE_TOPICS[service.slug] ?? [];
+              const topics = Array.isArray(service.temas) ? service.temas.filter((topic) => typeof topic === "string") : [];
 
               return (
                 <article key={service.id} className={styles.card}>
@@ -89,19 +84,19 @@ export default async function MentoringIndexPage() {
                   </div>
                   <div>
                     <h3>{service.titulo}</h3>
-                    <p>{topics.length ? "Una sesión para bajar a tierra un reto real de tu equipo." : service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
+                    <p>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
                     {topics.length > 0 && (
                       <div className={styles.topicBlock}>
-                        <p className={styles.topicLabel}>¿Qué podemos trabajar?</p>
+                        <p className={styles.topicLabel}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
                         <ul>
                           {topics.map((topic) => <li key={topic}>{topic}</li>)}
                         </ul>
-                        <p className={styles.topicClose}>Trae una situación real de tu equipo y la trabajamos juntos.</p>
+                        {service.temas_cierre && <p className={styles.topicClose}>{service.temas_cierre}</p>}
                       </div>
                     )}
                   </div>
-                  {service.slug === "mentoria-entrenadores" && (
-                    <div className={styles.cardVisual} role="img" aria-label="Jorge Lorenzo impartiendo una formación de baloncesto" />
+                  {service.imagen_url && (
+                    <div className={styles.cardVisual} role="img" aria-label={service.imagen_alt || service.titulo} style={{ backgroundImage: `linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("${service.imagen_url}")` }} />
                   )}
                   <div className={styles.cardFooter}>
                     <div className={styles.meta}>

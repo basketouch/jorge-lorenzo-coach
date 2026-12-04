@@ -76,7 +76,20 @@ export default function MentoriasManager({ services: initialServices, availabili
 }
 
 function ServiceOverview({ service, windows, reservations, onEdit, onToggle, onDelete }: { service: MentoringService; windows: Availability[]; reservations: Reservation[]; onEdit: () => void; onToggle: () => void; onDelete: () => void }) {
-  return <div style={{ display: "grid", gap: 22 }}><div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "flex-start" }}><div><p style={eyebrow}>{service.activo ? "Disponible para reservar" : "Pausado"}</p><h2 style={sectionTitle}>{service.titulo}</h2><p style={muted}>{service.descripcion || "Sin descripción todavía."}</p></div><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><a href={`/mentoria/${service.slug}`} target="_blank" rel="noreferrer" style={{ ...quiet, textDecoration: "none" }}>Abrir enlace</a><button onClick={onToggle} style={quiet}>{service.activo ? "Pausar" : "Activar"}</button><button onClick={onEdit} style={primary}>Editar agenda</button><button onClick={onDelete} style={{ ...quiet, color: "#ef9188" }}>Eliminar</button></div></div><div style={facts}><div><small style={eyebrow}>Duración</small><strong>{service.duracion_minutos} min</strong></div><div><small style={eyebrow}>Acceso</small><strong>{service.acceso === "alumnos" ? "Solo alumnos" : "Abierto"}</strong></div><div><small style={eyebrow}>Franjas activas</small><strong>{windows.length} días</strong></div></div><div><p style={eyebrow}>Próximas reservas</p>{reservations.length === 0 ? <p style={{ ...muted, marginTop: 9 }}>Aún no hay reservas para este servicio.</p> : <div style={{ display: "grid", gap: 8, marginTop: 11 }}>{reservations.slice(0, 8).map((reservation) => <div key={reservation.id} style={bookingRow}><div><strong style={{ color: "#fff" }}>{reservation.nombre}</strong><span style={muted}>{reservation.email}</span></div><strong style={{ color: "#e1bd52", fontSize: 13 }}>{formatMadrid(reservation.fecha_inicio, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong></div>)}</div>}</div></div>;
+  return <div style={{ display: "grid", gap: 22 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "flex-start" }}>
+      <div><p style={eyebrow}>{service.activo ? "Disponible para reservar" : "Pausado"}</p><h2 style={sectionTitle}>{service.titulo}</h2><p style={muted}>{service.descripcion || "Sin descripción todavía."}</p></div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <a href={`/mentoria/${service.slug}`} target="_blank" rel="noreferrer" style={{ ...quiet, textDecoration: "none" }}>Abrir enlace</a>
+        <a href={`/admin/mentorias/${service.id}/presentacion`} style={{ ...quiet, textDecoration: "none", color: "#e1bd52" }}>Editar tarjeta</a>
+        <button onClick={onToggle} style={quiet}>{service.activo ? "Pausar" : "Activar"}</button>
+        <button onClick={onEdit} style={primary}>Editar agenda</button>
+        <button onClick={onDelete} style={{ ...quiet, color: "#ef9188" }}>Eliminar</button>
+      </div>
+    </div>
+    <div style={facts}><div><small style={eyebrow}>Duración</small><strong>{service.duracion_minutos} min</strong></div><div><small style={eyebrow}>Acceso</small><strong>{service.acceso === "alumnos" ? "Solo alumnos" : "Abierto"}</strong></div><div><small style={eyebrow}>Franjas activas</small><strong>{windows.length} días</strong></div></div>
+    <div><p style={eyebrow}>Próximas reservas</p>{reservations.length === 0 ? <p style={{ ...muted, marginTop: 9 }}>Aún no hay reservas para este servicio.</p> : <div style={{ display: "grid", gap: 8, marginTop: 11 }}>{reservations.slice(0, 8).map((reservation) => <div key={reservation.id} style={bookingRow}><div><strong style={{ color: "#fff" }}>{reservation.nombre}</strong><span style={muted}>{reservation.email}</span></div><strong style={{ color: "#e1bd52", fontSize: 13 }}>{formatMadrid(reservation.fecha_inicio, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong></div>)}</div>}</div>
+  </div>;
 }
 
 const page: React.CSSProperties = { maxWidth: 1180, margin: "0 auto", padding: "44px 30px 80px" };
