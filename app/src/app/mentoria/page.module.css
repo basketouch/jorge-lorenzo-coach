@@ -7,6 +7,7 @@
   --gold: #d5b254;
   --line: rgba(244, 239, 229, .13);
   min-height: 100vh;
+  padding-top: 76px;
   overflow: hidden;
   background: radial-gradient(circle at 92% 7%, rgba(213, 178, 84, .15), transparent 26%), var(--arena);
   color: var(--chalk);
@@ -22,7 +23,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(360px, .86fr);
   gap: 0;
   min-height: 450px;
-  margin-top: 36px;
+  margin-top: 0;
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
