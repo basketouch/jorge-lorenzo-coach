@@ -36,6 +36,5 @@ export function notaHoras(entidad: Entidad): string {
 
 // Mensaje de la pantalla de pago de Stripe (texto plano, sin asterisco; admite hasta 1.200 caracteres).
 export function avisoEntidad(entidad: Entidad): string {
-  if (entidad.sinNotaHoras) return `${avisoCorto(entidad)}.`;
   return `${avisoCorto(entidad)}. ${notaHoras(entidad)}`;
 }
