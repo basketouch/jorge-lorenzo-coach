@@ -100,6 +100,9 @@ export default async function MentoringIndexPage() {
                       </div>
                     )}
                   </div>
+                  {service.slug === "mentoria-entrenadores" && (
+                    <div className={styles.cardVisual} role="img" aria-label="Jorge Lorenzo impartiendo una formación de baloncesto" />
+                  )}
                   <div className={styles.cardFooter}>
                     <div className={styles.meta}>
                       <span className={styles.metaLabel}>Sesión individual</span>
