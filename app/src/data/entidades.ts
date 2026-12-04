@@ -55,6 +55,7 @@ export const entidades: Entidad[] = [
     nombre: "Associació Catalana d'Entrenadors i Entrenadores de Basquetbol",
     nombreCorto: "ACEEB",
     logo: "/colaboraciones/aceeb.png",
+    codigo: "ACEEB",
     tipo: "Asociación",
     titular: "para los Entrenadores Catalanes.",
     dato: "Reúne a las entrenadoras y entrenadores de baloncesto de Cataluña.",
