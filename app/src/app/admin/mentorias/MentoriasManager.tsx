@@ -9,12 +9,13 @@ type Reservation = { id: string; servicio_id: string; nombre: string; email: str
 type Draft = {
   titulo: string; descripcion: string; duracion_minutos: number; descanso_minutos: number;
   acceso: "publico" | "alumnos"; curso_id: string; precio_euros: string; stripe_price_id: string; orden: number;
+  imagen_url: string | null; temas_titulo: string; temas: string; temas_cierre: string;
 };
 type WindowDraft = { active: boolean; start: string; end: string };
 
 const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const sorted = (items: MentoringService[]) => [...items].sort((a, b) => a.orden - b.orden || a.titulo.localeCompare(b.titulo));
-const emptyDraft = (orden: number): Draft => ({ titulo: "", descripcion: "", duracion_minutos: 60, descanso_minutos: 15, acceso: "publico", curso_id: "", precio_euros: "", stripe_price_id: "", orden });
+const emptyDraft = (orden: number): Draft => ({ titulo: "", descripcion: "", duracion_minutos: 60, descanso_minutos: 15, acceso: "publico", curso_id: "", precio_euros: "", stripe_price_id: "", orden, imagen_url: null, temas_titulo: "¿Qué podemos trabajar?", temas: "", temas_cierre: "" });
 const defaultWindows = (): WindowDraft[] => days.map((_, index) => ({ active: index < 5, start: "09:00", end: "14:00" }));
 
 export default function MentoriasManager({ services: initialServices, availability, courses, reservations }: { services: MentoringService[]; availability: Availability[]; courses: Course[]; reservations: Reservation[] }) {
@@ -30,7 +31,7 @@ export default function MentoriasManager({ services: initialServices, availabili
 
   const editService = (service: MentoringService) => {
     setSelectedId(service.id); setEditing(true); setNotice(null);
-    setDraft({ titulo: service.titulo, descripcion: service.descripcion || "", duracion_minutos: service.duracion_minutos, descanso_minutos: service.descanso_minutos, acceso: service.acceso, curso_id: service.curso_id ? String(service.curso_id) : "", precio_euros: service.precio_cents ? (service.precio_cents / 100).toFixed(2) : "", stripe_price_id: service.stripe_price_id || "", orden: service.orden });
+    setDraft({ titulo: service.titulo, descripcion: service.descripcion || "", duracion_minutos: service.duracion_minutos, descanso_minutos: service.descanso_minutos, acceso: service.acceso, curso_id: service.curso_id ? String(service.curso_id) : "", precio_euros: service.precio_cents ? (service.precio_cents / 100).toFixed(2) : "", stripe_price_id: service.stripe_price_id || "", orden: service.orden, imagen_url: service.imagen_url, temas_titulo: service.temas_titulo || "¿Qué podemos trabajar?", temas: (service.temas || []).join("\n"), temas_cierre: service.temas_cierre || "" });
     const current = availability.filter((item) => item.servicio_id === service.id);
     setWindows(days.map((_, index) => {
       const item = current.find((window) => window.dia_semana === index + 1);
@@ -47,7 +48,7 @@ export default function MentoriasManager({ services: initialServices, availabili
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); setSaving(true); setNotice(null);
     const rawPrice = draft.precio_euros.trim() ? Number(draft.precio_euros.replace(",", ".")) : null;
-    const payload = { ...draft, curso_id: draft.curso_id ? Number(draft.curso_id) : null, precio_cents: rawPrice ? Math.round(rawPrice * 100) : null };
+    const payload = { ...draft, curso_id: draft.curso_id ? Number(draft.curso_id) : null, precio_cents: rawPrice ? Math.round(rawPrice * 100) : null, temas: draft.temas.split("\n").map((topic) => topic.trim()).filter(Boolean) };
     const response = await fetch(selectedId ? `/api/admin/mentorias/${selectedId}` : "/api/admin/mentorias", { method: selectedId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const result = await response.json() as { data?: MentoringService; error?: string };
     if (!response.ok || !result.data) { setSaving(false); setNotice(result.error || "No se ha podido guardar el servicio."); return; }
@@ -65,6 +66,24 @@ export default function MentoriasManager({ services: initialServices, availabili
     const result = await response.json() as { data?: MentoringService; error?: string };
     if (!response.ok || !result.data) throw new Error(result.error || "No se ha podido actualizar el servicio.");
     return result.data;
+  };
+
+  const uploadImage = async (file: File | null) => {
+    if (!file || !selectedId) return;
+    setSaving(true);
+    setNotice(null);
+    const form = new FormData();
+    form.set("imagen", file);
+    const response = await fetch(`/api/admin/mentorias/${selectedId}/imagen`, { method: "POST", body: form });
+    const result = await response.json() as { data?: MentoringService; error?: string };
+    setSaving(false);
+    if (!response.ok || !result.data) {
+      setNotice(result.error || "No se ha podido subir la imagen.");
+      return;
+    }
+    setDraft((current) => ({ ...current, imagen_url: result.data!.imagen_url }));
+    setServices((current) => current.map((item) => item.id === result.data!.id ? result.data! : item));
+    setNotice("Imagen actualizada.");
   };
 
   const moveService = async (service: MentoringService, direction: -1 | 1) => {
@@ -118,16 +137,16 @@ export default function MentoriasManager({ services: initialServices, availabili
           <div style={orderActions}><button type="button" onClick={() => void moveService(service, -1)} disabled={saving || index === 0} style={iconButton} title="Subir en el orden público" aria-label={`Subir ${service.titulo}`}>↑</button><button type="button" onClick={() => void moveService(service, 1)} disabled={saving || index === services.length - 1} style={iconButton} title="Bajar en el orden público" aria-label={`Bajar ${service.titulo}`}>↓</button></div>
         </div>)}
       </aside>
-      <section style={mainPanel}>{editing ? <ServiceForm selectedId={selectedId} draft={draft} windows={windows} courses={courses} saving={saving} setDraft={setDraft} setWindows={setWindows} onCancel={() => setEditing(false)} onSubmit={save} /> : selected ? <ServiceOverview service={selected} windows={availability.filter((window) => window.servicio_id === selected.id)} reservations={selectedReservations} onEdit={() => editService(selected)} onToggle={() => void toggleService(selected)} onDelete={() => void deleteService(selected)} /> : <div style={empty}><p style={eyebrow}>Tu agenda</p><h2 style={sectionTitle}>Crea un servicio para empezar</h2><p style={muted}>Por ejemplo: mentoría individual, revisión de partido o sesión de seguimiento para alumnos.</p><button onClick={newService} style={primary}>Crear servicio</button></div>}</section>
+      <section style={mainPanel}>{editing ? <ServiceForm selectedId={selectedId} draft={draft} windows={windows} courses={courses} saving={saving} setDraft={setDraft} setWindows={setWindows} onUpload={uploadImage} onCancel={() => setEditing(false)} onSubmit={save} /> : selected ? <ServiceOverview service={selected} windows={availability.filter((window) => window.servicio_id === selected.id)} reservations={selectedReservations} onEdit={() => editService(selected)} onToggle={() => void toggleService(selected)} onDelete={() => void deleteService(selected)} /> : <div style={empty}><p style={eyebrow}>Tu agenda</p><h2 style={sectionTitle}>Crea un servicio para empezar</h2><p style={muted}>Por ejemplo: mentoría individual, revisión de partido o sesión de seguimiento para alumnos.</p><button onClick={newService} style={primary}>Crear servicio</button></div>}</section>
     </div>
   </main>;
 }
 
-function ServiceForm({ selectedId, draft, windows, courses, saving, setDraft, setWindows, onCancel, onSubmit }: { selectedId: string | null; draft: Draft; windows: WindowDraft[]; courses: Course[]; saving: boolean; setDraft: React.Dispatch<React.SetStateAction<Draft>>; setWindows: React.Dispatch<React.SetStateAction<WindowDraft[]>>; onCancel: () => void; onSubmit: (event: React.FormEvent) => void }) {
+function ServiceForm({ selectedId, draft, windows, courses, saving, setDraft, setWindows, onUpload, onCancel, onSubmit }: { selectedId: string | null; draft: Draft; windows: WindowDraft[]; courses: Course[]; saving: boolean; setDraft: React.Dispatch<React.SetStateAction<Draft>>; setWindows: React.Dispatch<React.SetStateAction<WindowDraft[]>>; onUpload: (file: File | null) => void; onCancel: () => void; onSubmit: (event: React.FormEvent) => void }) {
   const paid = Boolean(draft.precio_euros || draft.stripe_price_id);
   return <form onSubmit={onSubmit} style={{ display: "grid", gap: 20 }}>
-    <div style={formHeader}><div><p style={eyebrow}>{selectedId ? "Editar servicio" : "Nuevo servicio"}</p><h2 style={sectionTitle}>{selectedId ? "Ajusta la sesión" : "Define la sesión"}</h2></div><div style={headerActions}>{selectedId && <a href={`/admin/mentorias/${selectedId}/presentacion`} style={{ ...quiet, color: "#e1bd52", textDecoration: "none" }}>Editar tarjeta pública</a>}<button type="button" onClick={onCancel} style={quiet}>Cancelar</button></div></div>
-    {selectedId && <div style={presentationHint}><strong>Presentación pública</strong><span>Imagen, título, lista de temas y texto final se editan desde “Editar tarjeta pública”.</span></div>}
+    <div style={formHeader}><div><p style={eyebrow}>{selectedId ? "Editar servicio" : "Nuevo servicio"}</p><h2 style={sectionTitle}>{selectedId ? "Ajusta la sesión" : "Define la sesión"}</h2></div><div style={headerActions}><button type="button" onClick={onCancel} style={quiet}>Cancelar</button></div></div>
+    {selectedId ? <div style={presentationBox}><div style={presentationHeader}><div><p style={eyebrow}>Presentación pública</p><p style={{ ...muted, marginTop: 5 }}>Imagen y contenido de la tarjeta que verá la persona antes de reservar.</p></div><label style={uploadLabel}>Subir imagen<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void onUpload(event.target.files?.[0] || null); event.currentTarget.value = ""; }} hidden /></label></div><div style={presentationGrid}><div>{draft.imagen_url ? <img src={draft.imagen_url} alt="Vista previa de la mentoría" style={presentationImage} /> : <div style={imageEmpty}>Todavía no hay imagen</div>}<p style={{ ...muted, marginTop: 7, fontSize: 11 }}>JPG, PNG o WEBP · máximo 5 MB</p></div><div style={{ display: "grid", gap: 12 }}><label style={label}>TÍTULO DE LOS TEMAS<input value={draft.temas_titulo} maxLength={80} onChange={(event) => setDraft({ ...draft, temas_titulo: event.target.value })} style={input} /></label><label style={label}>BULLETS · UNO POR LÍNEA<textarea value={draft.temas} maxLength={1120} onChange={(event) => setDraft({ ...draft, temas: event.target.value })} placeholder="Ej. Scouting y preparación de partidos" style={{ ...input, minHeight: 118, resize: "vertical" }} /></label><label style={label}>FRASE DE CIERRE<input value={draft.temas_cierre} maxLength={280} onChange={(event) => setDraft({ ...draft, temas_cierre: event.target.value })} style={input} /></label></div></div></div> : <div style={presentationHint}>Guarda el servicio primero. Después podrás añadir su imagen y los bullets desde este mismo formulario.</div>}
     <div style={formGrid}><label style={label}>NOMBRE DEL SERVICIO<input required minLength={3} maxLength={120} value={draft.titulo} onChange={(event) => setDraft({ ...draft, titulo: event.target.value })} placeholder="Ej. Mentoría individual" style={input} /></label><label style={label}>DURACIÓN (MIN)<input type="number" min="15" max="240" step="5" value={draft.duracion_minutos} onChange={(event) => setDraft({ ...draft, duracion_minutos: Number(event.target.value) })} style={input} /></label><label style={label}>DESCANSO ENTRE SESIONES (MIN)<input type="number" min="0" max="120" step="5" value={draft.descanso_minutos} onChange={(event) => setDraft({ ...draft, descanso_minutos: Number(event.target.value) })} style={input} /></label><label style={{ ...label, gridColumn: "1 / -1" }}>DESCRIPCIÓN PARA LA PERSONA QUE RESERVA<textarea maxLength={500} value={draft.descripcion} onChange={(event) => setDraft({ ...draft, descripcion: event.target.value })} placeholder="Qué se trabajará en esta sesión…" style={{ ...input, minHeight: 72, resize: "vertical" }} /></label></div>
     <div style={accessBox}><div><p style={eyebrow}>Acceso</p><p style={{ ...muted, marginTop: 5 }}>Puede reservar cualquier persona o solo quien haya comprado un curso.</p></div><div style={{ display: "grid", gap: 9 }}><label style={radio}><input type="radio" checked={draft.acceso === "publico"} onChange={() => setDraft({ ...draft, acceso: "publico", curso_id: "" })} /> Abierto para todos</label><label style={radio}><input type="radio" checked={draft.acceso === "alumnos"} onChange={() => setDraft({ ...draft, acceso: "alumnos" })} /> Solo alumnos</label>{draft.acceso === "alumnos" && <select required value={draft.curso_id} onChange={(event) => setDraft({ ...draft, curso_id: event.target.value })} style={input}><option value="">Elige el curso</option>{courses.map((course) => <option value={course.id} key={course.id}>{course.titulo}</option>)}</select>}</div></div>
     <div style={paymentBox}><div><p style={eyebrow}>Pago</p><p style={{ ...muted, marginTop: 5 }}>Déjalo vacío si es gratuita. Para cobrar, crea antes el precio en Stripe y pega su Price ID.</p></div><div style={{ display: "grid", gridTemplateColumns: "135px minmax(0, 1fr)", gap: 10 }}><label style={label}>PRECIO (€)<input type="number" min="0.5" step="0.01" value={draft.precio_euros} onChange={(event) => setDraft({ ...draft, precio_euros: event.target.value })} placeholder="Gratis" style={input} /></label><label style={label}>STRIPE PRICE ID<input value={draft.stripe_price_id} onChange={(event) => setDraft({ ...draft, stripe_price_id: event.target.value })} placeholder="price_…" style={input} /></label></div>{paid && <p style={{ ...muted, color: "#e1bd52" }}>La reserva se mantendrá 30 min mientras la persona completa el pago.</p>}</div>
@@ -138,7 +157,7 @@ function ServiceForm({ selectedId, draft, windows, courses, saving, setDraft, se
 
 function ServiceOverview({ service, windows, reservations, onEdit, onToggle, onDelete }: { service: MentoringService; windows: Availability[]; reservations: Reservation[]; onEdit: () => void; onToggle: () => void; onDelete: () => void }) {
   return <div style={{ display: "grid", gap: 22 }}>
-    <div style={overviewHeader}><div><p style={eyebrow}>{service.activo ? "Disponible para reservar" : "Pausado"}</p><h2 style={sectionTitle}>{service.titulo}</h2><p style={muted}>{service.descripcion || "Sin descripción todavía."}</p></div><div style={headerActions}><a href={`/mentoria/${service.slug}`} target="_blank" rel="noreferrer" style={{ ...quiet, textDecoration: "none" }}>Ver página pública</a><a href={`/admin/mentorias/${service.id}/presentacion`} style={{ ...quiet, color: "#e1bd52", textDecoration: "none" }}>Editar tarjeta pública</a><button onClick={onToggle} style={quiet}>{service.activo ? "Pausar" : "Activar"}</button><button onClick={onEdit} style={primary}>Editar servicio</button></div></div>
+    <div style={overviewHeader}><div><p style={eyebrow}>{service.activo ? "Disponible para reservar" : "Pausado"}</p><h2 style={sectionTitle}>{service.titulo}</h2><p style={muted}>{service.descripcion || "Sin descripción todavía."}</p></div><div style={headerActions}><a href={`/mentoria/${service.slug}`} target="_blank" rel="noreferrer" style={{ ...quiet, textDecoration: "none" }}>Ver página pública</a><button onClick={onToggle} style={quiet}>{service.activo ? "Pausar" : "Activar"}</button><button onClick={onEdit} style={primary}>Editar servicio</button></div></div>
     <div style={facts}><div><small style={eyebrow}>Duración</small><strong>{service.duracion_minutos} min</strong></div><div><small style={eyebrow}>Acceso</small><strong>{service.acceso === "alumnos" ? "Solo alumnos" : "Abierto"}</strong></div><div><small style={eyebrow}>Posición pública</small><strong>{service.orden}</strong></div></div>
     <div style={reservationsBox}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><p style={eyebrow}>Próximas reservas</p><button onClick={onDelete} style={{ ...quiet, color: "#ef9188" }}>Eliminar servicio</button></div>{reservations.length === 0 ? <p style={{ ...muted, marginTop: 9 }}>Aún no hay reservas para este servicio.</p> : <div style={{ display: "grid", gap: 8, marginTop: 11 }}>{reservations.slice(0, 8).map((reservation) => <div key={reservation.id} style={bookingRow}><div><strong style={{ color: "#fff" }}>{reservation.nombre}</strong><span style={muted}>{reservation.email}</span></div><strong style={{ color: "#e1bd52", fontSize: 13 }}>{formatMadrid(reservation.fecha_inicio, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong></div>)}</div>}</div>
   </div>;
@@ -149,17 +168,17 @@ const top: React.CSSProperties = { display: "flex", alignItems: "flex-end", just
 const eyebrow: React.CSSProperties = { margin: 0, color: "#d5b254", fontSize: 11, fontWeight: 800, letterSpacing: 1.15, textTransform: "uppercase" };
 const title: React.CSSProperties = { margin: "7px 0", color: "#fff", fontSize: "clamp(30px, 4vw, 48px)", letterSpacing: "-.04em" };
 const intro: React.CSSProperties = { margin: 0, color: "#9fa2aa", maxWidth: 720, lineHeight: 1.55 };
-const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "320px minmax(0, 1fr)", gap: 22, alignItems: "start" };
-const listPanel: React.CSSProperties = { position: "sticky", top: 24, padding: 14, background: "#16191f", border: "1px solid rgba(255,255,255,.1)", borderRadius: 11, display: "grid", gap: 9 };
+const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18, alignItems: "start" };
+const listPanel: React.CSSProperties = { padding: 12, background: "#16191f", border: "1px solid rgba(255,255,255,.1)", borderRadius: 11, display: "flex", alignItems: "stretch", flexWrap: "wrap", gap: 9 };
 const mainPanel: React.CSSProperties = { minHeight: 510, padding: 28, background: "#16191f", border: "1px solid rgba(213,178,84,.35)", borderRadius: 11 };
-const panelHeader: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 4px 10px" };
+const panelHeader: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, minWidth: 150, padding: "8px 9px" };
 const smallHelp: React.CSSProperties = { margin: "4px 0 0", color: "#85817a", fontSize: 11 };
 const count: React.CSSProperties = { color: "#d5b254", fontSize: 12, fontWeight: 800, border: "1px solid rgba(213,178,84,.4)", borderRadius: 99, padding: "5px 8px" };
-const serviceCard: React.CSSProperties = { borderWidth: 1, borderStyle: "solid", borderRadius: 9, overflow: "hidden" };
-const serviceSelect: React.CSSProperties = { width: "100%", cursor: "pointer", padding: "13px 13px 9px", textAlign: "left", display: "flex", alignItems: "flex-start", gap: 9, border: 0, background: "transparent", font: "inherit" };
+const serviceCard: React.CSSProperties = { flex: "1 1 310px", minWidth: 0, borderWidth: 1, borderStyle: "solid", borderRadius: 9, display: "flex", alignItems: "center", overflow: "hidden" };
+const serviceSelect: React.CSSProperties = { minWidth: 0, flex: 1, cursor: "pointer", padding: "11px 12px", textAlign: "left", display: "flex", alignItems: "flex-start", gap: 9, border: 0, background: "transparent", font: "inherit" };
 const serviceNumber: React.CSSProperties = { color: "#d5b254", fontSize: 11, fontWeight: 800, paddingTop: 2 };
 const serviceName: React.CSSProperties = { color: "#fff", display: "block", fontSize: 14, lineHeight: 1.3, marginBottom: 4 };
-const orderActions: React.CSSProperties = { display: "flex", justifyContent: "flex-end", gap: 5, padding: "0 12px 10px" };
+const orderActions: React.CSSProperties = { display: "flex", gap: 5, padding: "0 11px 0 0" };
 const iconButton: React.CSSProperties = { width: 30, height: 27, border: "1px solid #454039", borderRadius: 5, background: "transparent", color: "#e4c35f", fontSize: 16, fontWeight: 800, cursor: "pointer" };
 const status: React.CSSProperties = { width: 8, height: 8, marginTop: 5, borderRadius: "50%", display: "block", flexShrink: 0 };
 const primary: React.CSSProperties = { border: "1px solid #d5b254", borderRadius: 6, background: "#d5b254", color: "#171717", padding: "10px 14px", font: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer" };
@@ -170,6 +189,12 @@ const noticeStyle: React.CSSProperties = { margin: "-10px 0 16px", fontSize: 13,
 const formHeader: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 };
 const headerActions: React.CSSProperties = { display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, flexWrap: "wrap" };
 const presentationHint: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "11px 13px", border: "1px solid rgba(213,178,84,.28)", borderRadius: 8, color: "#c9c3b8", background: "rgba(213,178,84,.06)", fontSize: 12 };
+const presentationBox: React.CSSProperties = { display: "grid", gap: 14, padding: 17, border: "1px solid rgba(213,178,84,.28)", borderRadius: 9, background: "#1b1a16" };
+const presentationHeader: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 };
+const presentationGrid: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(200px, .55fr) minmax(0, 1fr)", gap: 16, alignItems: "start" };
+const presentationImage: React.CSSProperties = { width: "100%", aspectRatio: "3 / 2", objectFit: "cover", borderRadius: 7, display: "block", border: "1px solid rgba(255,255,255,.1)" };
+const imageEmpty: React.CSSProperties = { width: "100%", aspectRatio: "3 / 2", display: "grid", placeItems: "center", borderRadius: 7, background: "#101114", color: "#aaa69e", border: "1px solid rgba(255,255,255,.1)", fontSize: 12 };
+const uploadLabel: React.CSSProperties = { padding: "10px 13px", borderRadius: 6, background: "#d5b254", color: "#171717", fontSize: 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" };
 const formGrid: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 150px 185px", gap: 12 };
 const label: React.CSSProperties = { display: "grid", gap: 7, color: "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: 1.05 };
 const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", background: "#101114", border: "1px solid #383b40", borderRadius: 6, color: "#f4efe5", padding: "11px 12px", font: "inherit", fontSize: 14, outline: "none" };
