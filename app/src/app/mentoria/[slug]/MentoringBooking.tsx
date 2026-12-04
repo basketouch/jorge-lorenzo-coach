@@ -8,6 +8,21 @@ import styles from "./MentoringBooking.module.css";
 type Service = { slug: string; titulo: string; descripcion: string | null; duracion_minutos: number; acceso: "publico" | "alumnos"; precio_cents: number | null; stripe_price_id: string | null; imagen_url: string | null; imagen_alt: string | null };
 type Slot = { start: string; end: string; date: string };
 
+const weekdayLabels = ["L", "M", "X", "J", "V", "S", "D"];
+
+function daysForMonth(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1));
+  const leadingDays = (firstDay.getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+
+  return Array.from({ length: leadingDays + daysInMonth }, (_, index) => {
+    if (index < leadingDays) return null;
+    const day = index - leadingDays + 1;
+    return `${year}-${String(monthNumber).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  });
+}
+
 export default function MentoringBooking({ service }: { service: Service }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,11 +45,14 @@ export default function MentoringBooking({ service }: { service: Service }) {
   const dates = useMemo(() => [...new Set(slots.map((slot) => slot.date))], [slots]);
   const [chosenDate, setDate] = useState<string | null>(null);
   const date = chosenDate && dates.includes(chosenDate) ? chosenDate : dates[0] ?? null;
+  const months = useMemo(() => [...new Set(dates.map((day) => day.slice(0, 7)))], [dates]);
+  const [visibleMonth, setVisibleMonth] = useState<string | null>(null);
+  const month = visibleMonth && months.includes(visibleMonth) ? visibleMonth : date?.slice(0, 7) ?? months[0] ?? null;
+  const monthIndex = month ? months.indexOf(month) : -1;
+  const calendarDays = month ? daysForMonth(month) : [];
   const visibleSlots = slots.filter((slot) => slot.date === date);
   const slotStride = Math.max(1, Math.round(service.duracion_minutos / 30));
   const displayedSlots = visibleSlots.filter((_, index) => index % slotStride === 0);
-  const primaryDates = dates.slice(0, 5);
-  const laterDates = dates.slice(5);
   const selectedSlot = slots.find((slot) => slot.start === selected) ?? null;
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); if (!selected) { setNotice("Elige primero un horario."); return; }
@@ -74,12 +92,21 @@ export default function MentoringBooking({ service }: { service: Service }) {
                 <span className={styles.timezone}>Hora de Madrid</span>
               </div>
               {loading ? <p style={muted}>Cargando los próximos horarios…</p> : dates.length === 0 ? <p style={muted}>No hay huecos disponibles ahora mismo. Vuelve a comprobarlo más tarde.</p> : <>
-                <div className={styles.dateSelection}>
-                  <p>Próximas fechas disponibles</p>
-                  <div className={styles.dateList}>
-                    {primaryDates.map((day) => <button key={day} type="button" onClick={() => { setDate(day); setSelected(null); }} className={date === day ? styles.dateOptionActive : styles.dateOption}><span>{formatMadrid(`${day}T12:00:00Z`, { weekday: "short" })}</span><strong>{formatMadrid(`${day}T12:00:00Z`, { day: "numeric", month: "short" })}</strong></button>)}
+                <div className={styles.calendar} aria-label="Selecciona una fecha">
+                  <div className={styles.calendarNav}>
+                    <button type="button" aria-label="Mes anterior" disabled={monthIndex <= 0} onClick={() => { if (monthIndex > 0) { setVisibleMonth(months[monthIndex - 1]); setSelected(null); } }}>←</button>
+                    <strong>{month ? formatMadrid(`${month}-01T12:00:00Z`, { month: "long", year: "numeric" }) : ""}</strong>
+                    <button type="button" aria-label="Mes siguiente" disabled={monthIndex < 0 || monthIndex >= months.length - 1} onClick={() => { if (monthIndex >= 0 && monthIndex < months.length - 1) { setVisibleMonth(months[monthIndex + 1]); setSelected(null); } }}>→</button>
                   </div>
-                  {laterDates.length > 0 && <details className={styles.moreDates}><summary>Ver más fechas <span>+</span></summary><div className={styles.dateList}>{laterDates.map((day) => <button key={day} type="button" onClick={() => { setDate(day); setSelected(null); }} className={date === day ? styles.dateOptionActive : styles.dateOption}><span>{formatMadrid(`${day}T12:00:00Z`, { weekday: "short" })}</span><strong>{formatMadrid(`${day}T12:00:00Z`, { day: "numeric", month: "short" })}</strong></button>)}</div></details>}
+                  <div className={styles.calendarWeekdays}>{weekdayLabels.map((weekday) => <span key={weekday}>{weekday}</span>)}</div>
+                  <div className={styles.calendarGrid}>
+                    {calendarDays.map((day, index) => {
+                      if (!day) return <span className={styles.calendarBlank} key={`blank-${index}`} aria-hidden="true" />;
+                      const available = dates.includes(day);
+                      const active = date === day;
+                      return <button key={day} type="button" disabled={!available} aria-label={formatMadrid(`${day}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })} onClick={() => { setDate(day); setSelected(null); }} className={active ? styles.calendarDayActive : available ? styles.calendarDay : styles.calendarDayDisabled}>{Number(day.slice(-2))}</button>;
+                    })}
+                  </div>
                 </div>
                 <div className={styles.timeSlots}>
                   <p>Horarios disponibles {date ? `· ${formatMadrid(`${date}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })}` : ""}</p>
