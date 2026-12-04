@@ -7,7 +7,7 @@
   --gold: #d5b254;
   --line: rgba(244, 239, 229, .13);
   min-height: 100vh;
-  padding-top: 94px;
+  padding-top: 114px;
   overflow: hidden;
   background: radial-gradient(circle at 92% 7%, rgba(213, 178, 84, .15), transparent 26%), var(--arena);
   color: var(--chalk);
