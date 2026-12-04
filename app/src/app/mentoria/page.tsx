@@ -79,27 +79,29 @@ export default async function MentoringIndexPage() {
               const topics = Array.isArray(service.temas) ? service.temas.filter((topic) => typeof topic === "string") : [];
 
               return (
-                <article key={service.id} className={styles.card}>
+                <article key={service.id} className={`${styles.card} ${service.imagen_url ? styles.hasVisual : ""}`}>
                   <div className={styles.cardTop}>
                     <span className={styles.cardNumber}>0{index + 1}</span>
                     <span className={styles.access}>{service.acceso === "alumnos" ? "Para alumnos" : "Abierta"}</span>
                   </div>
-                  <div>
-                    <h3>{service.titulo}</h3>
-                    <p>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
-                    {topics.length > 0 && (
-                      <div className={styles.topicBlock}>
-                        <p className={styles.topicLabel}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
-                        <ul>
-                          {topics.map((topic) => <li key={topic}>{topic}</li>)}
-                        </ul>
-                        {service.temas_cierre && <p className={styles.topicClose}>{service.temas_cierre}</p>}
-                      </div>
+                  <div className={styles.cardBody}>
+                    <div className={styles.cardCopy}>
+                      <h3>{service.titulo}</h3>
+                      <p>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
+                      {topics.length > 0 && (
+                        <div className={styles.topicBlock}>
+                          <p className={styles.topicLabel}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
+                          <ul>
+                            {topics.map((topic) => <li key={topic}>{topic}</li>)}
+                          </ul>
+                          {service.temas_cierre && <p className={styles.topicClose}>{service.temas_cierre}</p>}
+                        </div>
+                      )}
+                    </div>
+                    {service.imagen_url && (
+                      <div className={styles.cardVisual} role="img" aria-label={service.imagen_alt || service.titulo} style={{ backgroundImage: `linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("${service.imagen_url}")` }} />
                     )}
                   </div>
-                  {service.imagen_url && (
-                    <div className={styles.cardVisual} role="img" aria-label={service.imagen_alt || service.titulo} style={{ backgroundImage: `linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("${service.imagen_url}")` }} />
-                  )}
                   <div className={styles.cardFooter}>
                     <div className={styles.meta}>
                       <span className={styles.metaLabel}>Sesión individual</span>
