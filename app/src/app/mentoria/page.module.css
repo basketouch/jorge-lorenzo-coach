@@ -17,22 +17,32 @@
 .process { max-width: 1180px; margin: 0 auto; }
 
 .hero {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, .86fr);
   gap: 0;
-  min-height: 510px;
+  min-height: 450px;
   margin-top: 36px;
-  border: 1px solid rgba(213, 178, 84, .42);
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
 }
 
-.heroCopy { display: flex; flex-direction: column; justify-content: center; padding: 66px 68px; }
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(213, 178, 84, .42);
+  border-radius: inherit;
+}
+
+.heroCopy { display: flex; flex-direction: column; justify-content: center; padding: 44px 68px; }
 .eyebrow { margin: 0; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.35px; text-transform: uppercase; }
 .hero h1 { max-width: 650px; margin: 16px 0 19px; font-size: clamp(42px, 5.1vw, 73px); letter-spacing: -.065em; line-height: .95; }
 .intro { max-width: 580px; margin: 0; color: var(--courtside); font-size: 17px; line-height: 1.6; }
-.assurance { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 35px; color: #d1cabd; font-size: 12px; font-weight: 700; }
+.assurance { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; color: #d1cabd; font-size: 12px; font-weight: 700; }
 .assurance span:nth-child(2) { color: var(--gold); }
 
 .heroImage {
