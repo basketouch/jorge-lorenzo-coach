@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     customer_email: customerEmail,
     metadata: { ...(metadata ?? {}), ...attribution },
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
-    ...(entidad ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
+    ...(entidad && !entidad.sinNotaHoras ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
     // Factura de Stripe en cada compra (con dirección y NIF opcional) en lugar de solo recibo.
