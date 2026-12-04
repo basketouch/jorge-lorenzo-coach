@@ -13,7 +13,7 @@ export type MentoringSlot = { start: string; end: string; date: string };
 
 type Period = { inicio: string; fin: string };
 
-export const MENTORING_BOOKING_HORIZON_DAYS = 90;
+export const MENTORING_BOOKING_HORIZON_DAYS = 366;
 
 const overlaps = (start: Date, end: Date, period: Period) => start < new Date(period.fin) && end > new Date(period.inicio);
 

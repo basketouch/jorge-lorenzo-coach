@@ -10,6 +10,19 @@ type Slot = { start: string; end: string; date: string };
 
 const weekdayLabels = ["L", "M", "X", "J", "V", "S", "D"];
 
+function monthKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit" }).formatToParts(date);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  return `${year}-${month}`;
+}
+
+function addMonths(month: string, amount: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 1 + amount, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 function daysForMonth(month: string) {
   const [year, monthNumber] = month.split("-").map(Number);
   const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1));
@@ -33,6 +46,9 @@ export default function MentoringBooking({ service }: { service: Service }) {
   const [consent, setConsent] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(monthKey);
+  const [chosenDate, setDate] = useState<string | null>(null);
+  const firstBookableMonth = useMemo(() => monthKey(), []);
   useEffect(() => {
     const photo = document.querySelector<HTMLElement>(`.${styles.photo}`);
     if (!photo) return;
@@ -41,15 +57,23 @@ export default function MentoringBooking({ service }: { service: Service }) {
     photo.setAttribute("aria-label", service.imagen_alt || service.titulo);
     return () => { photo.style.backgroundImage = ""; photo.style.display = ""; };
   }, [service.imagen_alt, service.imagen_url, service.titulo]);
-  useEffect(() => { void fetch(`/api/mentorias/${service.slug}/slots`, { cache: "no-store" }).then(async (response) => { const result = await response.json() as { data?: { slots: Slot[] }; error?: string }; if (!response.ok) throw new Error(result.error); setSlots(result.data?.slots ?? []); }).catch((error: Error) => setNotice(error.message || "No se han podido cargar los horarios.")).finally(() => setLoading(false)); }, [service.slug]);
+  useEffect(() => {
+    let active = true;
+    void fetch(`/api/mentorias/${service.slug}/slots?from=${visibleMonth}-01&days=31`, { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { data?: { slots: Slot[] }; error?: string };
+        if (!response.ok) throw new Error(result.error);
+        if (active) setSlots(result.data?.slots ?? []);
+      })
+      .catch((error: Error) => { if (active) setNotice(error.message || "No se han podido cargar los horarios."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [service.slug, visibleMonth]);
   const dates = useMemo(() => [...new Set(slots.map((slot) => slot.date))], [slots]);
-  const [chosenDate, setDate] = useState<string | null>(null);
   const date = chosenDate && dates.includes(chosenDate) ? chosenDate : dates[0] ?? null;
-  const months = useMemo(() => [...new Set(dates.map((day) => day.slice(0, 7)))], [dates]);
-  const [visibleMonth, setVisibleMonth] = useState<string | null>(null);
-  const month = visibleMonth && months.includes(visibleMonth) ? visibleMonth : date?.slice(0, 7) ?? months[0] ?? null;
-  const monthIndex = month ? months.indexOf(month) : -1;
-  const calendarDays = month ? daysForMonth(month) : [];
+  const calendarDays = daysForMonth(visibleMonth);
+  const canGoPreviousMonth = visibleMonth > firstBookableMonth;
+  const canGoNextMonth = visibleMonth < addMonths(firstBookableMonth, 11);
   const visibleSlots = slots.filter((slot) => slot.date === date);
   const slotStride = Math.max(1, Math.round(service.duracion_minutos / 30));
   const displayedSlots = visibleSlots.filter((_, index) => index % slotStride === 0);
@@ -94,9 +118,9 @@ export default function MentoringBooking({ service }: { service: Service }) {
               {loading ? <p style={muted}>Cargando los próximos horarios…</p> : dates.length === 0 ? <p style={muted}>No hay huecos disponibles ahora mismo. Vuelve a comprobarlo más tarde.</p> : <>
                 <div className={styles.calendar} aria-label="Selecciona una fecha">
                   <div className={styles.calendarNav}>
-                    <button type="button" aria-label="Mes anterior" disabled={monthIndex <= 0} onClick={() => { if (monthIndex > 0) { setVisibleMonth(months[monthIndex - 1]); setSelected(null); } }}>←</button>
-                    <strong>{month ? formatMadrid(`${month}-01T12:00:00Z`, { month: "long", year: "numeric" }) : ""}</strong>
-                    <button type="button" aria-label="Mes siguiente" disabled={monthIndex < 0 || monthIndex >= months.length - 1} onClick={() => { if (monthIndex >= 0 && monthIndex < months.length - 1) { setVisibleMonth(months[monthIndex + 1]); setSelected(null); } }}>→</button>
+                    <button type="button" aria-label="Mes anterior" disabled={!canGoPreviousMonth} onClick={() => { setLoading(true); setSlots([]); setDate(null); setSelected(null); setVisibleMonth((month) => addMonths(month, -1)); }}>←</button>
+                    <strong>{formatMadrid(`${visibleMonth}-01T12:00:00Z`, { month: "long", year: "numeric" })}</strong>
+                    <button type="button" aria-label="Mes siguiente" disabled={!canGoNextMonth} onClick={() => { setLoading(true); setSlots([]); setDate(null); setSelected(null); setVisibleMonth((month) => addMonths(month, 1)); }}>→</button>
                   </div>
                   <div className={styles.calendarWeekdays}>{weekdayLabels.map((weekday) => <span key={weekday}>{weekday}</span>)}</div>
                   <div className={styles.calendarGrid}>
