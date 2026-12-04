@@ -25,6 +25,7 @@ type MentoringService = {
   temas_titulo: string | null;
   temas: string[] | null;
   temas_cierre: string | null;
+  orden: number;
 };
 
 function priceLabel(service: MentoringService) {
@@ -36,9 +37,10 @@ export default async function MentoringIndexPage() {
   const admin = createAdminClient();
   const { data } = await admin
     .from("mentoria_servicios")
-    .select("id, slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt, temas_titulo, temas, temas_cierre")
+    .select("id, slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt, temas_titulo, temas, temas_cierre, orden")
     .eq("activo", true)
-    .order("created_at", { ascending: false });
+    .order("orden")
+    .order("created_at");
   const services = (data ?? []) as MentoringService[];
 
   return (

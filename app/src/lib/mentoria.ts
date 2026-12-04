@@ -16,6 +16,7 @@ export type MentoringService = {
   temas_titulo: string | null;
   temas: string[];
   temas_cierre: string | null;
+  orden: number;
   activo: boolean;
 };
 

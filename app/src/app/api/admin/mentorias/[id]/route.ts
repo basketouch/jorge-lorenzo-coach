@@ -16,7 +16,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!admin) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   try {
     const { id } = await params;
-    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; activo?: boolean; precio_cents?: number | null; stripe_price_id?: string | null; temas_titulo?: string; temas?: string[]; temas_cierre?: string };
+    const body = await request.json() as { titulo?: string; descripcion?: string; duracion_minutos?: number; descanso_minutos?: number; acceso?: string; curso_id?: number | null; activo?: boolean; precio_cents?: number | null; stripe_price_id?: string | null; temas_titulo?: string; temas?: string[]; temas_cierre?: string; orden?: number };
     const patch: Record<string, string | string[] | number | boolean | null> = { updated_at: new Date().toISOString() };
     if (typeof body.titulo === "string") {
       const title = body.titulo.trim();
@@ -37,6 +37,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const topics = body.temas.map((topic) => String(topic).trim()).filter(Boolean).slice(0, 8);
       if (topics.some((topic) => topic.length > 140)) throw new Error("Cada tema puede tener hasta 140 caracteres.");
       patch.temas = topics;
+    }
+    if (body.orden !== undefined) {
+      const order = Number(body.orden);
+      if (!Number.isInteger(order) || order < 1) throw new Error("El orden debe ser un número positivo.");
+      patch.orden = order;
     }
     if (typeof body.activo === "boolean") patch.activo = body.activo;
     const { data: previous, error: previousError } = await admin.from("mentoria_servicios").select("precio_cents, stripe_price_id").eq("id", id).single();
