@@ -22,7 +22,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, .86fr);
   gap: 0;
-  min-height: 450px;
+  min-height: 0;
   margin-top: 0;
   border-radius: 14px;
   overflow: hidden;
@@ -39,7 +39,7 @@
   border-radius: inherit;
 }
 
-.heroCopy { position: relative; z-index: 0; display: flex; flex-direction: column; justify-content: center; padding: 44px 68px; }
+.heroCopy { position: relative; z-index: 0; display: flex; flex-direction: column; justify-content: flex-start; padding: 40px 68px; }
 .eyebrow { margin: 0; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.35px; text-transform: uppercase; }
 .hero h1 { max-width: 650px; margin: 16px 0 19px; font-size: clamp(42px, 5.1vw, 73px); letter-spacing: -.065em; line-height: .95; }
 .intro { max-width: 580px; margin: 0; color: var(--courtside); font-size: 17px; line-height: 1.6; }
@@ -49,7 +49,7 @@
 .heroImage {
   position: relative;
   z-index: 0;
-  min-height: 430px;
+  min-height: 0;
   isolation: isolate;
   background: linear-gradient(180deg, transparent 24%, rgba(12, 13, 15, .91) 96%), url("/fotos/Mundial%20Oro%2019.jpg") center / cover;
 }
