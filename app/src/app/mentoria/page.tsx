@@ -89,18 +89,20 @@ export default async function MentoringIndexPage() {
                       <h3>{service.titulo}</h3>
                       <p>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
                       {topics.length > 0 && (
-                        <div className={styles.topicBlock}>
-                          <p className={styles.topicLabel}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
-                          <ul>
-                            {topics.map((topic) => <li key={topic}>{topic}</li>)}
-                          </ul>
-                          {service.temas_cierre && <p className={styles.topicClose}>{service.temas_cierre}</p>}
+                        <div className={styles.topicLayout}>
+                          <div className={styles.topicBlock}>
+                            <p className={styles.topicLabel}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
+                            <ul>
+                              {topics.map((topic) => <li key={topic}>{topic}</li>)}
+                            </ul>
+                            {service.temas_cierre && <p className={styles.topicClose}>{service.temas_cierre}</p>}
+                          </div>
+                          {service.imagen_url && (
+                            <div className={styles.cardVisual} role="img" aria-label={service.imagen_alt || service.titulo} style={{ backgroundImage: `linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("${service.imagen_url}")` }} />
+                          )}
                         </div>
                       )}
                     </div>
-                    {service.imagen_url && (
-                      <div className={styles.cardVisual} role="img" aria-label={service.imagen_alt || service.titulo} style={{ backgroundImage: `linear-gradient(180deg, transparent 40%, rgba(12, 13, 15, .28) 100%), url("${service.imagen_url}")` }} />
-                    )}
                   </div>
                   <div className={styles.cardFooter}>
                     <div className={styles.meta}>
