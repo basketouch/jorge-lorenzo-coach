@@ -59,9 +59,9 @@
 .card p { margin: 0; color: var(--courtside); font-size: 14px; line-height: 1.55; }
 .cardBody { min-width: 0; flex: 1; }
 .cardCopy { min-width: 0; }
-.topicLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.topicLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
 .hasVisual .topicLayout { grid-template-columns: minmax(0, 1fr) minmax(220px, 32%); align-items: center; }
-.topicBlock { box-sizing: border-box; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
+.topicBlock { box-sizing: border-box; }
 .card .topicLabel { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: 1.15px; line-height: 1.2; text-transform: uppercase; }
 .topicBlock ul { display: grid; gap: 8px; margin: 13px 0 0; padding: 0; list-style: none; }
 .topicBlock li { position: relative; padding-left: 15px; color: #ddd7cc; font-size: 15px; line-height: 1.4; }
