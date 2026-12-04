@@ -48,15 +48,15 @@ export default async function MentoringIndexPage() {
       <SiteNav />
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>Sesiones individuales · hora de Madrid</p>
-          <h1>Una conversación útil para tu próximo paso como entrenador.</h1>
+          <p className={styles.eyebrow}>Sesiones individuales · online</p>
+          <h1>Una sesión para dar el siguiente paso en pista.</h1>
           <p className={styles.intro}>
-            Elige el formato que necesitas, encuentra un hueco y reserva directamente. Recibirás la confirmación y el acceso a la sesión por email.
+            Elige la mentoría que encaja contigo, reserva tu horario y recibe por email todo lo necesario para prepararla con calma.
           </p>
           <div className={styles.assurance}>
-            <span>Campeón del Mundo · China 2019</span>
+            <span>Para entrenadores y jugadores</span>
             <span>•</span>
-            <span>Selección Española 2017–2025</span>
+            <span>Hora de Madrid</span>
           </div>
         </div>
         <div className={styles.heroImage} role="img" aria-label="Jorge Lorenzo con el trofeo de campeón del mundo de baloncesto">
