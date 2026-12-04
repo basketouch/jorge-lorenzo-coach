@@ -68,28 +68,29 @@
 .booking { display: grid; gap: 26px; min-width: 0; padding: 34px; }
 .booking section { min-width: 0; padding: 0; border: 0; }
 .booking section + section { border: 0; }
+.booking > section:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+.booking > section:first-child .sectionTop { grid-column: 1 / -1; }
 .sectionTop { display: flex; min-width: 0; justify-content: space-between; align-items: flex-start; gap: 18px; }
 .stepTitle { margin: 5px 0 0; color: #f4efe5; font-size: 23px; letter-spacing: -.035em; }
 .timezone { flex: 0 0 auto; color: #9b978e; font-size: 11px; font-weight: 700; padding: 7px 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 99px; }
-.calendar { margin-top: 18px; padding: 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(9,10,12,.36); }
-.calendarHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #f4efe5; font-size: 14px; text-transform: capitalize; }
-.calendarNav { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid #383b40; border-radius: 6px; background: #101114; color: #f4efe5; font: inherit; font-size: 17px; cursor: pointer; }
-.calendarNav:disabled { opacity: .3; cursor: default; }
-.calendarWeekdays, .calendarGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-.calendarWeekdays { margin: 16px 0 6px; color: #87837b; font-size: 10px; font-weight: 800; text-align: center; }
-.calendarGrid > span { min-height: 38px; }
-.calendarDay, .calendarDayActive, .calendarDayUnavailable { min-width: 0; min-height: 38px; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 800; }
-.calendarDay, .calendarDayActive { cursor: pointer; }
-.calendarDay { border: 1px solid #383b40; background: #101114; color: #f0ece4; }
-.calendarDay:hover { border-color: rgba(213,178,84,.65); }
-.calendarDayActive { border: 1px solid #d5b254; background: #302919; color: #e1bd52; }
-.calendarDayUnavailable { border: 1px solid transparent; background: transparent; color: #55524d; }
-.timeSlots { margin-top: 18px; }
+.dateSelection { display: grid; align-content: start; gap: 10px; }
+.dateSelection > p { margin: 0; color: #a7a39b; font-size: 11px; font-weight: 700; line-height: 1.45; }
+.dateList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dateOption, .dateOptionActive { display: grid; min-width: 0; min-height: 52px; place-content: center start; gap: 2px; border: 1px solid #383b40; border-radius: 6px; padding: 8px 10px; background: #101114; font: inherit; text-align: left; cursor: pointer; }
+.dateOption { color: #f0ece4; }
+.dateOption:hover { border-color: rgba(213,178,84,.65); }
+.dateOptionActive { border-color: #d5b254; background: #302919; color: #e1bd52; }
+.dateOption span { color: #a7a39b; font-size: 10px; font-weight: 800; text-transform: capitalize; }
+.dateOptionActive span { color: #dfc271; }
+.dateOption strong { font-size: 13px; text-transform: capitalize; }
+.moreDates { border-top: 1px solid rgba(255,255,255,.1); padding-top: 10px; }
+.moreDates summary { display: flex; align-items: center; justify-content: space-between; color: #dfc271; font-size: 11px; font-weight: 800; cursor: pointer; list-style: none; }
+.moreDates summary::-webkit-details-marker { display: none; }
+.moreDates summary span { font-size: 17px; font-weight: 400; transition: transform .18s ease; }
+.moreDates[open] summary span { transform: rotate(45deg); }
+.moreDates .dateList { margin-top: 10px; }
+.timeSlots { align-self: stretch; margin-top: 0; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(9,10,12,.36); }
 .timeSlots > p { margin: 0 0 9px; color: #a7a39b; font-size: 11px; font-weight: 700; line-height: 1.45; text-transform: capitalize; }
-.dateTabs { display: flex; min-width: 0; max-width: 100%; gap: 7px; overflow-x: auto; padding: 18px 0 10px; scrollbar-width: thin; overscroll-behavior-x: contain; }
-.dateTab, .dateTabActive { flex: 0 0 auto; border: 1px solid #383b40; border-radius: 6px; padding: 9px 11px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; text-transform: capitalize; }
-.dateTab { background: #101114; color: #c8c2b7; }
-.dateTabActive { background: #302919; border-color: #d5b254; color: #e1bd52; }
 .slotGrid { display: grid; min-width: 0; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .slot, .slotActive { border: 1px solid #383b40; border-radius: 6px; padding: 12px 9px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .slot { background: #101114; color: #f0ece4; }
@@ -105,13 +106,13 @@
   .photo { min-height: 145px; }
   .railIntro { padding: 0 22px; }
   .booking { width: 100%; padding: 26px 22px; }
+  .booking > section:first-child { display: block; }
   .selection { margin: 0 22px; padding: 13px; }
   .formGrid { grid-template-columns: 1fr; }
   .noteLabel { grid-column: auto; }
   .timezone { display: none; }
-  .calendar { padding: 12px; }
-  .calendarGrid > span { min-height: 34px; }
-  .calendarDay, .calendarDayActive, .calendarDayUnavailable { min-height: 34px; font-size: 11px; }
+  .dateSelection { margin-top: 18px; }
+  .timeSlots { margin-top: 16px; }
   .slotGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slot, .slotActive { min-width: 0; min-height: 52px; }
 }
