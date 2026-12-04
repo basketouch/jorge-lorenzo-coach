@@ -102,10 +102,14 @@ export default async function MentoringIndexPage() {
                   </div>
                   <div className={styles.cardFooter}>
                     <div className={styles.meta}>
-                      <span>{service.duracion_minutos} min</span>
-                      <span>{priceLabel(service)}</span>
+                      <span className={styles.metaLabel}>Sesión individual</span>
+                      <span className={styles.duration}>{service.duracion_minutos} min</span>
+                      <span className={styles.price}>{priceLabel(service)}</span>
                     </div>
-                    <Link href={`/mentoria/${service.slug}`} className={styles.reserve}>Ver disponibilidad <span>→</span></Link>
+                    <div className={styles.reserveArea}>
+                      <p>Elige fecha y hora</p>
+                      <Link href={`/mentoria/${service.slug}`} className={styles.reserve}>Ver disponibilidad <span>→</span></Link>
+                    </div>
                   </div>
                 </article>
               );
