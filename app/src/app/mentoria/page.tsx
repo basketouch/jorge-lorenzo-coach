@@ -22,6 +22,16 @@ type MentoringService = {
   stripe_price_id: string | null;
 };
 
+const SERVICE_TOPICS: Record<string, string[]> = {
+  "mentoria-entrenadores": [
+    "Ajustes y dudas en defensa",
+    "Cómo generar ventajas en ataque",
+    "Scouting y preparación de partidos",
+    "Diseño de entrenamientos y tareas",
+    "Gestión de equipo, roles y comunicación",
+  ],
+};
+
 function priceLabel(service: MentoringService) {
   if (!service.precio_cents) return "Sin coste";
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(service.precio_cents / 100);
@@ -68,25 +78,38 @@ export default async function MentoringIndexPage() {
 
         {services.length ? (
           <div className={styles.cards}>
-            {services.map((service, index) => (
-              <article key={service.id} className={styles.card}>
-                <div className={styles.cardTop}>
-                  <span className={styles.cardNumber}>0{index + 1}</span>
-                  <span className={styles.access}>{service.acceso === "alumnos" ? "Para alumnos" : "Abierta"}</span>
-                </div>
-                <div>
-                  <h3>{service.titulo}</h3>
-                  <p>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
-                </div>
-                <div className={styles.cardFooter}>
-                  <div className={styles.meta}>
-                    <span>{service.duracion_minutos} min</span>
-                    <span>{priceLabel(service)}</span>
+            {services.map((service, index) => {
+              const topics = SERVICE_TOPICS[service.slug] ?? [];
+
+              return (
+                <article key={service.id} className={styles.card}>
+                  <div className={styles.cardTop}>
+                    <span className={styles.cardNumber}>0{index + 1}</span>
+                    <span className={styles.access}>{service.acceso === "alumnos" ? "Para alumnos" : "Abierta"}</span>
                   </div>
-                  <Link href={`/mentoria/${service.slug}`} className={styles.reserve}>Ver disponibilidad <span>→</span></Link>
-                </div>
-              </article>
-            ))}
+                  <div>
+                    <h3>{service.titulo}</h3>
+                    <p>{topics.length ? "Una sesión para bajar a tierra un reto real de tu equipo." : service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
+                    {topics.length > 0 && (
+                      <div className={styles.topicBlock}>
+                        <p className={styles.topicLabel}>¿Qué podemos trabajar?</p>
+                        <ul>
+                          {topics.map((topic) => <li key={topic}>{topic}</li>)}
+                        </ul>
+                        <p className={styles.topicClose}>Trae una situación real de tu equipo y la trabajamos juntos.</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className={styles.cardFooter}>
+                    <div className={styles.meta}>
+                      <span>{service.duracion_minutos} min</span>
+                      <span>{priceLabel(service)}</span>
+                    </div>
+                    <Link href={`/mentoria/${service.slug}`} className={styles.reserve}>Ver disponibilidad <span>→</span></Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className={styles.empty}>
