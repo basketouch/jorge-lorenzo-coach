@@ -84,6 +84,7 @@ export default function PrivacidadPage() {
                   ["Stripe", "procesador de pagos. Tus datos de facturación se rigen por la política de privacidad de Stripe (stripe.com/es/privacy)."],
                   ["Supabase", "plataforma de base de datos y autenticación (servidores en la UE)."],
                   ["Vercel", "alojamiento de la plataforma."],
+                  ["Resend", "envío de correos electrónicos: avisos, boletín y comunicaciones de la plataforma (encargado del tratamiento)."],
                   ["WhatsApp (Meta)", "servicio con el que te escribimos si nos has dado tu móvil y tu consentimiento."],
                 ].map(([label, text]) => (
                   <li key={label} style={liStyle}>
@@ -159,7 +160,7 @@ export default function PrivacidadPage() {
           </div>
 
           <p style={{ fontSize: 12, color: "var(--texto-suave)", marginTop: 32 }}>
-            Última actualización: noviembre de 2026
+            Última actualización: diciembre de 2026
           </p>
         </div>
       </div>
