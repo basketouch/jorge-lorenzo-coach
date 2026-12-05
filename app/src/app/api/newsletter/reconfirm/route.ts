@@ -36,13 +36,15 @@ export async function POST(request: Request) {
   }
 
   // Quien se dio de baja o está bloqueado no vuelve a la lista por pulsar un enlace antiguo.
-  if (subscriber.status !== "active") {
+  // Quien quedó "sin confirmar" al cerrar la reconfirmación sí puede confirmar tarde: es un clic
+  // suyo, con el mismo texto, y vuelve a estar activo.
+  if (subscriber.status !== "active" && subscriber.status !== "unconfirmed") {
     return NextResponse.json({ error: "Esta suscripción está dada de baja." }, { status: 409 });
   }
 
   const metadata = (subscriber.metadata ?? {}) as Record<string, unknown>;
   // Si ya reconfirmó, no se pisa la fecha original: la respuesta es la misma.
-  if (metadata.reconfirmation) {
+  if (metadata.reconfirmation && subscriber.status === "active") {
     return NextResponse.json({ ok: true, already: true });
   }
 
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
   const { error: writeError } = await admin
     .from("newsletter_subscribers")
     .update({
+      status: "active",
       ...(grantsConsent
         ? { marketing_consent: true, consent_at: now.slice(0, 10), consent_source: RECONFIRM_SOURCE }
         : {}),
@@ -70,7 +73,7 @@ export async function POST(request: Request) {
       updated_at: now,
     })
     .eq("id", subscriber.id)
-    .eq("status", "active");
+    .in("status", ["active", "unconfirmed"]);
 
   if (writeError) {
     console.error("Error guardando reconfirmación de newsletter:", writeError);

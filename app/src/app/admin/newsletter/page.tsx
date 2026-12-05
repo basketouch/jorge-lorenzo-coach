@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewsletterAudiencePage() {
   const { admin } = await requireAdmin();
-  const [{ data: subscribers }, { data: categories }, { count: total }, { count: active }, { count: unsubscribed }] = await Promise.all([
+  const [{ data: subscribers }, { data: categories }, { count: total }, { count: active }, { count: unsubscribed }, { count: unconfirmed }] = await Promise.all([
     admin
       .from("newsletter_subscribers")
       .select("email, first_name, last_name, status, consent_at, legacy_customer_category, legacy_lab_entrenador")
@@ -14,6 +14,7 @@ export default async function NewsletterAudiencePage() {
     admin.from("newsletter_subscribers").select("*", { count: "exact", head: true }),
     admin.from("newsletter_subscribers").select("*", { count: "exact", head: true }).eq("status", "active").eq("marketing_consent", true),
     admin.from("newsletter_subscribers").select("*", { count: "exact", head: true }).eq("status", "unsubscribed"),
+    admin.from("newsletter_subscribers").select("*", { count: "exact", head: true }).eq("status", "unconfirmed"),
   ]);
 
   const rows = subscribers ?? [];
@@ -26,6 +27,7 @@ export default async function NewsletterAudiencePage() {
     { label: "Audiencia total", value: total ?? 0, note: "suscriptores importados" },
     { label: "Activos", value: active ?? 0, note: "pueden recibir la newsletter", accent: true },
     { label: "Bajas", value: unsubscribed ?? 0, note: "gestionadas desde Basketouch" },
+    { label: "Sin confirmar", value: unconfirmed ?? 0, note: "no confirmaron la reconfirmación; no reciben envíos" },
   ];
 
   return (
@@ -66,7 +68,7 @@ export default async function NewsletterAudiencePage() {
                 {rows.map(subscriber => (
                   <tr key={subscriber.email} style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
                     <td style={{ padding: "12px 20px" }}><p style={{ fontWeight: 600 }}>{[subscriber.first_name, subscriber.last_name].filter(Boolean).join(" ") || "Sin nombre"}</p><p style={{ color: "var(--texto-suave)", fontSize: 11, marginTop: 2 }}>{subscriber.email}</p></td>
-                    <td style={{ padding: "12px" }}><span style={{ color: subscriber.status === "active" ? "#79c89b" : "#e49a9a", fontSize: 11, fontWeight: 700 }}>{subscriber.status === "active" ? "Activo" : "Baja"}</span></td>
+                    <td style={{ padding: "12px" }}><span style={{ color: subscriber.status === "active" ? "#79c89b" : subscriber.status === "unconfirmed" ? "#d9b867" : "#e49a9a", fontSize: 11, fontWeight: 700 }}>{subscriber.status === "active" ? "Activo" : subscriber.status === "unconfirmed" ? "Sin confirmar" : "Baja"}</span></td>
                     <td style={{ padding: "12px 20px", color: "var(--texto-suave)", fontSize: 12, whiteSpace: "nowrap" }}>{subscriber.consent_at ? new Date(`${subscriber.consent_at}T12:00:00`).toLocaleDateString("es-ES") : "—"}</td>
                   </tr>
                 ))}
