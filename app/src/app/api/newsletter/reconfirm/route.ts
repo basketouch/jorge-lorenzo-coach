@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
+import { syncNewsletterConsentToHub } from "@/lib/hub-newsletter-sync";
 
 // Versión del texto que ve la persona al reconfirmar (ver ReconfirmClient.tsx).
 // Si se cambia el texto de la página, cambiar también esta versión.
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: subscriber, error: readError } = await admin
     .from("newsletter_subscribers")
-    .select("id, status, marketing_consent, metadata")
+    .select("id, email, first_name, status, marketing_consent, metadata")
     .eq("unsubscribe_token", token)
     .maybeSingle();
 
@@ -79,6 +80,15 @@ export async function POST(request: Request) {
     console.error("Error guardando reconfirmación de newsletter:", writeError);
     return NextResponse.json({ error: "No hemos podido procesar la confirmación." }, { status: 500 });
   }
+
+  const hubError = await syncNewsletterConsentToHub({
+    email: subscriber.email,
+    firstName: subscriber.first_name,
+    consent: true,
+    source: RECONFIRM_SOURCE,
+    textVersion: RECONFIRM_TEXT_VERSION,
+  });
+  if (hubError) console.error("Reconfirmación de la newsletter no reflejada en el Hub:", hubError);
 
   return NextResponse.json({ ok: true });
 }
