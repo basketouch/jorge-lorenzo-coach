@@ -33,17 +33,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (selectedDate < today || selectedDate > addDays(today, MENTORING_BOOKING_HORIZON_DAYS)) throw new Error("Ese horario está fuera del periodo de reserva.");
     const start = madridDateTimeToUtc(selectedDate, "00:00");
     const horizon = madridDateTimeToUtc(addDays(selectedDate, 2), "00:00");
+    const reservationWindowStart = new Date(start.getTime() - 6 * 60 * 60_000).toISOString();
     const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
       admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
-      admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin").eq("servicio_id", service.id).in("estado", ["pendiente_pago", "confirmada", "realizada"]).lt("fecha_inicio", horizon.toISOString()).gt("fecha_fin", start.toISOString()),
+      admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin, fecha_bloqueo_fin").in("estado", ["pendiente_pago", "confirmada", "realizada"]).gte("fecha_inicio", reservationWindowStart).lt("fecha_inicio", horizon.toISOString()),
       admin.from("mentoria_bloqueos").select("inicio, fin").lt("inicio", horizon.toISOString()).gt("fin", start.toISOString()),
     ]);
-    const allowed = calculateMentoringSlots({ service: service as MentoringService, availability: availability ?? [], reserved: (reservations ?? []).map((item) => ({ inicio: item.fecha_inicio, fin: new Date(new Date(item.fecha_fin).getTime() + service.descanso_minutos * 60_000).toISOString() })), blocked: blocks ?? [], from: selectedDate, days: 1 });
+    const allowed = calculateMentoringSlots({ service: service as MentoringService, availability: availability ?? [], reserved: (reservations ?? []).map((item) => ({ inicio: item.fecha_inicio, fin: item.fecha_bloqueo_fin || item.fecha_fin })), blocked: blocks ?? [], from: selectedDate, days: 1 });
     const selected = allowed.find((slot) => slot.start === new Date(body.inicio!).toISOString());
     if (!selected) return NextResponse.json({ error: "Ese horario acaba de dejar de estar disponible. Elige otro." }, { status: 409 });
     const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
     const { data: reservation, error: insertError } = await admin.from("mentoria_reservas").insert({
-      servicio_id: service.id, usuario_id: user?.id ?? null, nombre, email, fecha_inicio: selected.start, fecha_fin: selected.end,
+      servicio_id: service.id, usuario_id: user?.id ?? null, nombre, email, fecha_inicio: selected.start, fecha_fin: selected.end, fecha_bloqueo_fin: new Date(new Date(selected.end).getTime() + service.descanso_minutos * 60_000).toISOString(),
       mensaje: body.mensaje?.trim().slice(0, 1_000) || null, estado: "pendiente_pago", pago_expira_en: expiresAt,
     }).select("id").single();
     if (insertError) { if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 }); throw insertError; }

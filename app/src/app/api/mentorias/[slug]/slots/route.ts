@@ -16,15 +16,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const days = Number.isInteger(requestedDays) && requestedDays >= 1 && requestedDays <= 35 ? requestedDays : 31;
   const start = madridDateTimeToUtc(from, "00:00");
   const end = madridDateTimeToUtc(addDays(from, days + 1), "00:00");
+  const reservationWindowStart = new Date(start.getTime() - 6 * 60 * 60_000).toISOString();
   const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
     admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
-    admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin").eq("servicio_id", service.id).in("estado", ["confirmada", "realizada"]).lt("fecha_inicio", end.toISOString()).gt("fecha_fin", start.toISOString()),
+    admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin, fecha_bloqueo_fin, estado, pago_expira_en").in("estado", ["pendiente_pago", "confirmada", "realizada"]).gte("fecha_inicio", reservationWindowStart).lt("fecha_inicio", end.toISOString()),
     admin.from("mentoria_bloqueos").select("inicio, fin").lt("inicio", end.toISOString()).gt("fin", start.toISOString()),
   ]);
   const slots = calculateMentoringSlots({
     service: service as MentoringService,
     availability: availability ?? [],
-    reserved: (reservations ?? []).map((item) => ({ inicio: item.fecha_inicio, fin: new Date(new Date(item.fecha_fin).getTime() + service.descanso_minutos * 60_000).toISOString() })),
+    reserved: (reservations ?? [])
+      .filter((item) => item.estado !== "pendiente_pago" || (item.pago_expira_en && new Date(item.pago_expira_en).getTime() > Date.now()))
+      .map((item) => ({ inicio: item.fecha_inicio, fin: item.fecha_bloqueo_fin || item.fecha_fin })),
     blocked: blocks ?? [],
     from,
     days,
