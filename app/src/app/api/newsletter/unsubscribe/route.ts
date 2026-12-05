@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
+import { syncNewsletterConsentToHub } from "@/lib/hub-newsletter-sync";
 
 export async function POST(request: Request) {
   let token = "";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     })
     .eq("unsubscribe_token", token)
-    .select("id")
+    .select("id, email")
     .maybeSingle();
 
   if (error) {
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
   if (!data) {
     return NextResponse.json({ error: "Enlace de baja no encontrado." }, { status: 404 });
   }
+
+  const hubError = await syncNewsletterConsentToHub({ email: data.email, consent: false, source: "newsletter_unsubscribe" });
+  if (hubError) console.error("Baja de la newsletter no reflejada en el Hub:", hubError);
 
   return NextResponse.json({ ok: true });
 }
