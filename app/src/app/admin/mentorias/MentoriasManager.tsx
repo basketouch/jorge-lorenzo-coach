@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { formatMadrid, MentoringService } from "@/lib/mentoria";
 
 type Course = { id: number; titulo: string };
-type Availability = { servicio_id: string; dia_semana: number; hora_inicio: string; hora_fin: string; activo: boolean };
+type Availability = { dia_semana: number; hora_inicio: string; hora_fin: string; activo: boolean };
 type Reservation = { id: string; servicio_id: string; nombre: string; email: string; fecha_inicio: string; estado: string };
 type ScheduleBlock = { id: string; inicio: string; fin: string; motivo: string | null };
 type Draft = {
@@ -35,7 +35,7 @@ export default function MentoriasManager({ services: initialServices, availabili
   const editService = (service: MentoringService) => {
     setSelectedId(service.id); setEditing(true); setNotice(null);
     setDraft({ titulo: service.titulo, descripcion: service.descripcion || "", duracion_minutos: service.duracion_minutos, descanso_minutos: service.descanso_minutos, acceso: service.acceso, curso_id: service.curso_id ? String(service.curso_id) : "", precio_euros: service.precio_cents ? (service.precio_cents / 100).toFixed(2) : "", stripe_price_id: service.stripe_price_id || "", orden: service.orden, imagen_url: service.imagen_url, temas_titulo: service.temas_titulo || "¿Qué podemos trabajar?", temas: (service.temas || []).join("\n"), temas_cierre: service.temas_cierre || "" });
-    const current = availability.filter((item) => item.servicio_id === service.id);
+    const current = availability;
     setWindows(days.map((_, index) => {
       const item = current.find((window) => window.dia_semana === index + 1);
       return item ? { active: item.activo, start: item.hora_inicio.slice(0, 5), end: item.hora_fin.slice(0, 5) } : { active: false, start: "09:00", end: "14:00" };
@@ -45,7 +45,10 @@ export default function MentoriasManager({ services: initialServices, availabili
   const newService = () => {
     setSelectedId(null); setEditing(true);
     setDraft(emptyDraft(Math.max(0, ...services.map((service) => service.orden)) + 1));
-    setWindows(defaultWindows()); setNotice(null);
+    setWindows(days.map((_, index) => {
+      const item = availability.find((window) => window.dia_semana === index + 1);
+      return item ? { active: item.activo, start: item.hora_inicio.slice(0, 5), end: item.hora_fin.slice(0, 5) } : { active: false, start: "09:00", end: "14:00" };
+    })); setNotice(null);
   };
 
   const save = async (event: React.FormEvent) => {
@@ -56,13 +59,13 @@ export default function MentoriasManager({ services: initialServices, availabili
     const result = await response.json() as { data?: MentoringService; error?: string };
     if (!response.ok || !result.data) { setSaving(false); setNotice(result.error || "No se ha podido guardar el servicio."); return; }
     const service = result.data;
-    const availabilityResponse = await fetch(`/api/admin/mentorias/${service.id}/disponibilidad`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sync: Boolean(selectedId), windows: windows.map((window, index) => ({ dia_semana: index + 1, hora_inicio: window.start, hora_fin: window.end, activo: window.active })) }) });
-    const availabilityResult = await availabilityResponse.json() as { data?: Availability[]; error?: string };
+    const availabilityResponse = selectedId ? await fetch("/api/admin/mentorias/disponibilidad", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows: windows.map((window, index) => ({ dia_semana: index + 1, hora_inicio: window.start, hora_fin: window.end, activo: window.active })) }) }) : null;
+    const availabilityResult = availabilityResponse ? await availabilityResponse.json() as { data?: Availability[]; error?: string } : null;
     setSaving(false);
-    if (!availabilityResponse.ok) { setNotice(availabilityResult.error || "El servicio se ha guardado, pero no sus horarios."); return; }
-    setAvailability(availabilityResult.data ?? []);
+    if (availabilityResponse && (!availabilityResponse.ok || !availabilityResult)) { setNotice(availabilityResult?.error || "El servicio se ha guardado, pero no la agenda compartida."); return; }
+    if (availabilityResult) setAvailability(availabilityResult.data ?? []);
     setServices((current) => sorted(selectedId ? current.map((item) => item.id === service.id ? service : item) : [...current, service]));
-    setSelectedId(service.id); setEditing(false); setNotice("Servicio, agenda y orden guardados.");
+    setSelectedId(service.id); setEditing(false); setNotice(selectedId ? "Servicio y agenda común guardados." : "Servicio creado. Mantiene la agenda común.");
   };
 
   const updateService = async (id: string, payload: Record<string, unknown>) => {
@@ -179,7 +182,7 @@ function ServiceForm({ selectedId, draft, windows, courses, saving, blocks, setD
       </div>
       {paid && <p style={{ ...muted, color: "#e1bd52" }}>El hueco se guarda 30 min mientras se completa el pago.</p>}
     </section>
-    <section style={sectionBox}><FormSectionHeading number="04" title="Horario disponible" description="Una única agenda para todos los servicios. Los huecos se ofrecen en hora de Madrid." /><div style={windowsGrid}>{windows.map((window, index) => <div key={days[index]} style={{ ...dayRow, opacity: window.active ? 1 : 0.48 }}><label style={dayLabel}><input type="checkbox" checked={window.active} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, active: event.target.checked } : item))} />{days[index]}</label><input disabled={!window.active} type="time" value={window.start} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, start: event.target.value } : item))} style={timeInput} /><span style={{ color: "#8a8f9a" }}>a</span><input disabled={!window.active} type="time" value={window.end} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, end: event.target.value } : item))} style={timeInput} /></div>)}</div></section>
+    <section style={sectionBox}><FormSectionHeading number="04" title="Horario disponible" description="Agenda única: cualquier cambio se aplica a todos los servicios, en hora de Madrid." /><div style={windowsGrid}>{windows.map((window, index) => <div key={days[index]} style={{ ...dayRow, opacity: window.active ? 1 : 0.48 }}><label style={dayLabel}><input type="checkbox" checked={window.active} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, active: event.target.checked } : item))} />{days[index]}</label><input disabled={!window.active} type="time" value={window.start} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, start: event.target.value } : item))} style={timeInput} /><span style={{ color: "#8a8f9a" }}>a</span><input disabled={!window.active} type="time" value={window.end} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, end: event.target.value } : item))} style={timeInput} /></div>)}</div></section>
     <section style={sectionBox}><FormSectionHeading number="05" title="Cierres de agenda" description="Bloquea un día completo o una franja para todos los servicios." /><ScheduleBlocks blocks={blocks} onCreate={onCreateBlock} onDelete={onDeleteBlock} /></section>
     <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 18 }}><button disabled={saving} style={{ ...primary, opacity: saving ? 0.7 : 1 }}>{saving ? "Guardando…" : "Guardar cambios"}</button></div>
   </form>;

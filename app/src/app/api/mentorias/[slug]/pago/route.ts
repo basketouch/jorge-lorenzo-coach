@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const horizon = madridDateTimeToUtc(addDays(selectedDate, 2), "00:00");
     const reservationWindowStart = new Date(start.getTime() - 6 * 60 * 60_000).toISOString();
     const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
-      admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
+      admin.from("mentoria_agenda_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo"),
       admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin, fecha_bloqueo_fin").in("estado", ["pendiente_pago", "confirmada", "realizada"]).gte("fecha_inicio", reservationWindowStart).lt("fecha_inicio", horizon.toISOString()),
       admin.from("mentoria_bloqueos").select("inicio, fin").lt("inicio", horizon.toISOString()).gt("fin", start.toISOString()),
     ]);
