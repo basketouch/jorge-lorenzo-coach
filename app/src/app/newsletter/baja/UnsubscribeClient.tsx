@@ -23,12 +23,12 @@ export default function UnsubscribeClient({ token }: { token?: string }) {
         {status === "done" ? (
           <>
             <h1 style={{ fontSize: 28, marginBottom: 12 }}>Baja confirmada</h1>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>No volverás a recibir esta newsletter. Gracias por habernos acompañado.</p>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>No volverás a recibir Inside Life. Gracias por habernos acompañado.</p>
           </>
         ) : (
           <>
             <h1 style={{ fontSize: 28, marginBottom: 12 }}>¿Quieres darte de baja?</h1>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65, marginBottom: 28 }}>Dejarás de recibir la newsletter semanal de Jorge Lorenzo Coach.</p>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65, marginBottom: 28 }}>Dejarás de recibir las notas de Inside Life de Jorge Lorenzo Coach.</p>
             {!token ? (
               <p style={{ color: "#e07a7a" }}>Este enlace de baja no es válido.</p>
             ) : (

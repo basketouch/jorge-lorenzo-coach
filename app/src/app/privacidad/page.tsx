@@ -15,7 +15,7 @@ export default function PrivacidadPage() {
         <div className="nav-links">
           <a href="/#niveles" className="nav-link">Comunidad</a>
           <a href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</a>
-          <a href="/newsletter" className="nav-link">Newsletter</a>
+          <a href="/newsletter" className="nav-link">Inside Life</a>
           <a href="/login" className="nav-cta">Iniciar sesión</a>
         </div>
       </nav>

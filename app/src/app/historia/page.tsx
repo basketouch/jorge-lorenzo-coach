@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: "El Laboratorio", href: "/cursos/laboratorio-2526" },
   { label: "Drill Lab", href: "/drills" },
   { label: "English Coach", href: "/english" },
-  { label: "Newsletter", href: "/newsletter" },
+  { label: "Inside Life", href: "/newsletter" },
 ];
 
 export default function HistoriaPage() {
@@ -44,7 +44,7 @@ export default function HistoriaPage() {
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent, var(--oscuro))", zIndex: 1 }} />
         <div className="container" style={{ position: "relative", zIndex: 2, paddingTop: 60, paddingBottom: 60 }}>
           <a href="/newsletter" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
-            ← Volver a Newsletter
+            ← Volver a Inside Life
           </a>
           <p className="section-label">Historia</p>
           <h1 style={{ fontSize: "clamp(24px, 4vw, 44px)", maxWidth: 680, lineHeight: 1.2 }}>
@@ -198,7 +198,7 @@ export default function HistoriaPage() {
               Si todo esto te resuena, estás en el sitio correcto.
             </p>
             <a href="/newsletter" className="btn-primary" style={{ display: "inline-block" }}>
-              Unirse a la lista →
+              Entrar en Inside Life →
             </a>
           </div>
 

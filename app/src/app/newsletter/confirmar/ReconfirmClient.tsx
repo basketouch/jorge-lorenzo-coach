@@ -31,29 +31,29 @@ export default function ReconfirmClient({ token }: { token?: string }) {
         {status === "done" ? (
           <>
             <h1 style={{ fontSize: 28, marginBottom: 12 }}>Listo, confirmado</h1>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Has confirmado que quieres recibir la newsletter. Puedes darte de baja cuando quieras desde el enlace que verás al final de cada email.</p>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Has confirmado que quieres recibir Inside Life. Puedes darte de baja cuando quieras desde el enlace que verás al final de cada email.</p>
           </>
         ) : status === "gone" ? (
           <>
             <h1 style={{ fontSize: 28, marginBottom: 12 }}>Esta suscripción está dada de baja</h1>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Si quieres volver a recibir la newsletter, puedes apuntarte de nuevo desde la página de la newsletter.</p>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.65 }}>Si quieres volver a recibir Inside Life, puedes apuntarte de nuevo desde su página.</p>
           </>
         ) : (
           <>
-            <h1 style={{ fontSize: 28, marginBottom: 12 }}>¿Quieres recibir la newsletter?</h1>
+            <h1 style={{ fontSize: 28, marginBottom: 12 }}>¿Quieres recibir Inside Life?</h1>
             <p style={{ color: "var(--texto-suave)", lineHeight: 1.65, marginBottom: 28 }}>
-              Estoy poniendo al día mi lista de contactos. Si quieres recibir una idea a la semana sobre baloncesto y entrenamiento, confírmalo con un clic. Si no lo confirmas, no recibirás la newsletter. Puedes darte de baja cuando quieras.
+              Estoy poniendo al día mi lista de contactos. Si quieres recibir una nota semanal sobre baloncesto, liderazgo e innovación, confírmalo con un clic. Si no lo confirmas, no recibirás estas notas. Puedes darte de baja cuando quieras.
             </p>
             {!token ? (
               <p style={{ color: "#e07a7a" }}>Este enlace no es válido.</p>
             ) : (
               <button onClick={confirm} disabled={status === "loading"} style={{ width: "100%", border: "1px solid var(--oro)", background: "var(--oro)", color: "#111", borderRadius: 8, padding: "12px 16px", cursor: "pointer", font: "inherit", fontWeight: 700 }}>
-                {status === "loading" ? "Procesando…" : "Sí, quiero recibirla"}
+                {status === "loading" ? "Procesando…" : "Sí, quiero recibir Inside Life"}
               </button>
             )}
             {status === "error" && <p style={{ color: "#e07a7a", marginTop: 16, fontSize: 14 }}>No hemos podido procesar la confirmación. Inténtalo de nuevo.</p>}
             <p style={{ color: "var(--texto-suave)", fontSize: 12, marginTop: 24, lineHeight: 1.6 }}>
-              Tratamos tu email para enviarte la newsletter. Más información en la <a href="/privacidad" style={{ color: "var(--oro)" }}>política de privacidad</a>.
+              Tratamos tu email para enviarte Inside Life. Más información en la <a href="/privacidad" style={{ color: "var(--oro)" }}>política de privacidad</a>.
             </p>
           </>
         )}

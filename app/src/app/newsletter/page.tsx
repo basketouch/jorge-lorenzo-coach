@@ -16,10 +16,11 @@ export default function NewsletterPage() {
   const [enviado, setEnviado] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const renderedAt = useRef(Date.now());
+  const renderedAt = useRef<number | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!renderedAt.current) renderedAt.current = Date.now();
     setLoading(true);
     setError("");
 
@@ -68,13 +69,13 @@ export default function NewsletterPage() {
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent, var(--oscuro))", zIndex: 1 }} />
 
         <div className="container" style={{ position: "relative", zIndex: 2, paddingTop: 72, paddingBottom: 72 }}>
-          <p className="section-label">Newsletter semanal</p>
+          <p className="section-label">Inside Life</p>
           <h1 style={{ fontSize: "clamp(28px, 5vw, 54px)", maxWidth: 680, lineHeight: 1.15, marginBottom: 20 }}>
-            ¿Harto de teoría que no<br />sirve en la pista?
+            Dentro del juego.<br />Más allá de la pizarra.
           </h1>
           <p style={{ fontSize: 18, color: "var(--texto-suave)", maxWidth: 560, lineHeight: 1.7 }}>
-            Cada semana, una idea concreta sobre baloncesto, liderazgo o gestión del entrenador.
-            Directa. Con ejemplos reales. Sin relleno.
+            Una nota semanal para pensar sobre baloncesto, liderazgo, innovación y el trabajo invisible
+            que sostiene a los equipos.
           </p>
         </div>
       </div>
@@ -93,20 +94,19 @@ export default function NewsletterPage() {
 
             {/* IZQUIERDA — Formulario */}
             <div>
-              <p className="section-label">Únete gratis</p>
-              <h2 style={{ marginBottom: 12 }}>Una carta, una idea, una vez por semana</h2>
+              <p className="section-label">Únete a Inside Life</p>
+              <h2 style={{ marginBottom: 12 }}>Una nota para seguir pensando</h2>
               <p style={{ color: "var(--texto-suave)", marginBottom: 32, fontSize: 15, lineHeight: 1.7 }}>
-                Comparto lo que he aprendido — en la pista con mis equipos, revisando vídeos de la élite mundial
-                y gestionando situaciones reales de vestuario. Sin padrinos, sin patrocinadores.
-                Solo baloncesto.
+                Comparto lo que voy aprendiendo en la pista, en los vestuarios y en los proyectos que construyo
+                alrededor del baloncesto. Experiencias reales, preguntas y herramientas para mirar mejor el trabajo.
               </p>
 
               {/* Puntos clave */}
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 14, marginBottom: 40 }}>
                 {[
-                  "Análisis táctico y técnico a todos los niveles",
-                  "Gestión del entrenador: liderazgo, presión y comunicación",
-                  "Recursos y herramientas que he usado con mis equipos",
+                  "Liderazgo, cultura y relaciones que sostienen los equipos",
+                  "Decisiones, preparación y aprendizaje en contextos exigentes",
+                  "Tecnología, innovación y herramientas que mejoran el trabajo",
                 ].map((item) => (
                   <li key={item} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 15, color: "var(--texto-suave)", lineHeight: 1.5 }}>
                     <span style={{ color: "var(--oro)", fontWeight: 700, flexShrink: 0, marginTop: 1 }}>→</span>
@@ -123,9 +123,9 @@ export default function NewsletterPage() {
                   borderRadius: 12, padding: "40px 32px", textAlign: "center",
                 }}>
                   <p style={{ fontSize: 36, marginBottom: 16 }}>📬</p>
-                  <h3 style={{ marginBottom: 12 }}>Ya estás dentro</h3>
+                  <h3 style={{ marginBottom: 12 }}>Ya estás dentro de Inside Life</h3>
                   <p style={{ color: "var(--texto-suave)", fontSize: 15 }}>
-                    Revisa tu email — te he enviado un mensaje de bienvenida con un pequeño regalo.
+                    Revisa tu email: te he enviado un mensaje de bienvenida.
                   </p>
                 </div>
               ) : (
@@ -192,11 +192,11 @@ export default function NewsletterPage() {
                     className="btn-primary"
                     style={{ border: "none", cursor: "pointer", fontSize: 15, padding: "14px 28px" }}
                   >
-                    {loading ? "..." : "Suscribirme gratis →"}
+                    {loading ? "..." : "Entrar en Inside Life →"}
                   </button>
 
                   <p style={{ fontSize: 12, color: "var(--texto-suave)", lineHeight: 1.5 }}>
-                    Al pulsar el botón aceptas recibir la newsletter, la{" "}
+                    Al entrar en Inside Life aceptas recibir estas notas por email, la{" "}
                     <a href="/privacidad" style={{ color: "var(--oro)" }}>política de privacidad</a> y los{" "}
                     <a href="/pages/aceptacion-de-terminos-y-condiciones" style={{ color: "var(--oro)" }}>términos y condiciones</a>.
                     Sin spam. Baja cuando quieras.
@@ -259,24 +259,24 @@ export default function NewsletterPage() {
       {/* TEMAS */}
       <section style={{ paddingBottom: 80, borderTop: "1px solid var(--borde)", paddingTop: 64 }}>
         <div className="container">
-          <p className="section-label">De qué va esto</p>
-          <h2 style={{ marginBottom: 40 }}>Temas recientes</h2>
+          <p className="section-label">Dentro de Inside Life</p>
+          <h2 style={{ marginBottom: 40 }}>Ideas para el trabajo que no siempre se ve</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
             {[
               {
                 numero: "01",
-                titulo: "Puntos clave del Scouting",
-                descripcion: "Cómo preparamos el análisis de rivales en la Selección. Qué miramos, qué ignoramos y por qué.",
+                titulo: "Lo que no sale en la pizarra",
+                descripcion: "Liderazgo, roles, conversaciones y los hábitos que hacen funcionar a un equipo.",
               },
               {
                 numero: "02",
-                titulo: "Liderazgo del entrenador",
-                descripcion: "De la pizarra al día a día. La diferencia entre el entrenador que dirige y el que lidera.",
+                titulo: "Decidir con mejor información",
+                descripcion: "Scouting, análisis y herramientas para transformar la observación en criterio.",
               },
               {
                 numero: "03",
-                titulo: "Defensa del bloqueo directo",
-                descripcion: "Cinco conceptos del Eurobasket que puedes aplicar esta semana en tu entrenamiento.",
+                titulo: "Innovar sin perder lo humano",
+                descripcion: "Tecnología, aprendizaje y procesos que liberan tiempo para las personas.",
               },
             ].map(({ numero, titulo, descripcion }) => (
               <div key={numero} style={{

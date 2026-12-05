@@ -6,5 +6,5 @@ export const NAV_LINKS = [
   { label: "Drill Lab", href: "/drills" },
   { label: "English Coach", href: "/english" },
   { label: "Herramientas", href: "/herramientas" },
-  { label: "Newsletter", href: "/newsletter" },
+  { label: "Inside Life", href: "/newsletter" },
 ];
