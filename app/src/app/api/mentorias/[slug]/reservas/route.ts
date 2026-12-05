@@ -57,7 +57,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const reservationWindowStart = new Date(start.getTime() - 6 * 60 * 60_000).toISOString();
     const [{ data: availability }, { data: reservations }, { data: blocks }] = await Promise.all([
       admin.from("mentoria_disponibilidad").select("dia_semana, hora_inicio, hora_fin, activo").eq("servicio_id", service.id),
-      admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin, fecha_bloqueo_fin").in("estado", ["confirmada", "realizada"]).gte("fecha_inicio", reservationWindowStart).lt("fecha_inicio", horizon.toISOString()),
+      admin.from("mentoria_reservas").select("fecha_inicio, fecha_fin, fecha_bloqueo_fin").in("estado", ["pendiente_pago", "confirmada", "realizada"]).gte("fecha_inicio", reservationWindowStart).lt("fecha_inicio", horizon.toISOString()),
       admin.from("mentoria_bloqueos").select("inicio, fin").lt("inicio", horizon.toISOString()).gt("fin", start.toISOString()),
     ]);
     const allowed = calculateMentoringSlots({ service: service as MentoringService, availability: availability ?? [], reserved: (reservations ?? []).map((item) => ({ inicio: item.fecha_inicio, fin: item.fecha_bloqueo_fin || item.fecha_fin })), blocked: blocks ?? [], from: selectedDate, days: 1 });
