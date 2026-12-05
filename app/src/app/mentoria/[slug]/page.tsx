@@ -1,7 +1,7 @@
 import MentoringBooking from "./MentoringBooking";
 import { createAdminClient } from "@/lib/supabase-admin";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,10 @@ const shareMetadata = {
   "mentoria-jugadores": {
     title: "Sesión de vídeo para jugadores | Jorge Lorenzo",
     description: "Analizamos vídeo de tus partidos para convertirlo en decisiones claras y aplicables en pista.",
+  },
+  "mentoria-profesionales": {
+    title: "Mentoría para profesionales | Jorge Lorenzo",
+    description: "Una conversación individual para ordenar retos, tomar decisiones con más criterio y avanzar en tu trabajo.",
   },
 } as const;
 
@@ -31,6 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function MentoringPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === "mentoria-empresa") permanentRedirect("/mentoria/mentoria-profesionales");
   const admin = createAdminClient();
   const { data: service } = await admin.from("mentoria_servicios").select("slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt").eq("slug", slug).eq("activo", true).maybeSingle();
   if (!service) notFound();

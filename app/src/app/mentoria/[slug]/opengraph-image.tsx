@@ -19,6 +19,12 @@ const cards = {
     detail: "Una conversación útil para entender tu juego y avanzar en pista.",
     image: `${siteUrl}/fotos/mentoria-jugadores-social.png`,
   },
+  "mentoria-profesionales": {
+    eyebrow: "Para profesionales · sesión individual",
+    titleLines: ["Claridad para tu", "siguiente paso."],
+    detail: "Una conversación para ordenar retos y tomar decisiones con más criterio.",
+    image: "https://otsbpiukzftacmvmkajy.supabase.co/storage/v1/object/public/mentoria-imagenes/c28ce7f4-7286-477d-85eb-6eb623747e5f/47839b83-7756-4437-8bbb-ace0e31b69d4.jpg",
+  },
 } as const;
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ slug: string }> }) {
