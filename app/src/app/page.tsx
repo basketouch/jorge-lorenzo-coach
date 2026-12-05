@@ -58,7 +58,7 @@ export default async function Home() {
           <a href="/drills" className="nav-link">Drill Lab</a>
           <a href="/english" className="nav-link">English Coach</a>
           <a href="/herramientas" className="nav-link">Herramientas</a>
-          <a href="/newsletter" className="nav-link">Newsletter</a>
+          <a href="/newsletter" className="nav-link">Inside Life</a>
           {user ? (
             <a href="/cuenta" className="nav-cta">Mi cuenta</a>
           ) : (
@@ -74,7 +74,7 @@ export default async function Home() {
           { label: "Drill Lab", href: "/drills" },
           { label: "English Coach", href: "/english" },
           { label: "Herramientas", href: "/herramientas" },
-          { label: "Newsletter", href: "/newsletter" },
+          { label: "Inside Life", href: "/newsletter" },
           ...(user ? [{ label: "Mi cuenta", href: "/cuenta" }] : []),
         ]} />
       </nav>
