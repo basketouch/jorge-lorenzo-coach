@@ -5,7 +5,7 @@ import { formatMadrid } from "@/lib/mentoria";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./MentoringBooking.module.css";
 
-type Service = { slug: string; titulo: string; descripcion: string | null; duracion_minutos: number; acceso: "publico" | "alumnos"; precio_cents: number | null; stripe_price_id: string | null; imagen_url: string | null; imagen_alt: string | null };
+type Service = { slug: string; titulo: string; descripcion: string | null; duracion_minutos: number; acceso: "publico" | "alumnos"; precio_cents: number | null; stripe_price_id: string | null; imagen_url: string | null; imagen_alt: string | null; temas_titulo: string | null; temas: string[] | null; temas_cierre: string | null };
 type Slot = { start: string; end: string; date: string };
 
 const weekdayLabels = ["L", "M", "X", "J", "V", "S", "D"];
@@ -91,6 +91,7 @@ export default function MentoringBooking({ service }: { service: Service }) {
   };
   const isPaid = Boolean(service.precio_cents && service.stripe_price_id);
   const price = service.precio_cents ? new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(service.precio_cents / 100) : null;
+  const topics = Array.isArray(service.temas) ? service.temas.filter((topic): topic is string => typeof topic === "string" && topic.length > 0) : [];
   return (
     <main style={page}>
       <div style={shell}>
@@ -104,10 +105,11 @@ export default function MentoringBooking({ service }: { service: Service }) {
               <p style={description}>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
               <div style={duration}>{service.duracion_minutos} min <span>·</span> Madrid <span>·</span> {price || "Gratuita"}</div>
             </div>
-            <div className={styles.selection}>
-              <p style={eyebrow}>Tu sesión</p>
-              {selectedSlot ? <><strong>{formatMadrid(selectedSlot.start, { weekday: "long", day: "numeric", month: "long" })}</strong><b>{formatMadrid(selectedSlot.start, { hour: "2-digit", minute: "2-digit" })} h</b></> : <p>Selecciona día y hora para continuar.</p>}
-            </div>
+            {topics.length > 0 && <div className={styles.serviceInfo}>
+              <p className={styles.infoHeading}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
+              <ul>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
+              {service.temas_cierre && <p className={styles.infoClosing}>{service.temas_cierre}</p>}
+            </div>}
           </aside>
           <form onSubmit={submit} className={styles.booking}>
             <section>
@@ -136,6 +138,11 @@ export default function MentoringBooking({ service }: { service: Service }) {
                   <p>Horarios disponibles {date ? `· ${formatMadrid(`${date}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })}` : ""}</p>
                   <div className={styles.slotGrid}>{displayedSlots.map((slot) => <button key={slot.start} type="button" onClick={() => setSelected(slot.start)} className={selected === slot.start ? styles.slotActive : styles.slot}>{formatMadrid(slot.start, { hour: "2-digit", minute: "2-digit" })}</button>)}</div>
                 </div>
+                {selectedSlot && <div className={styles.selection}>
+                  <p style={eyebrow}>Tu sesión</p>
+                  <strong>{formatMadrid(selectedSlot.start, { weekday: "long", day: "numeric", month: "long" })}</strong>
+                  <b>{formatMadrid(selectedSlot.start, { hour: "2-digit", minute: "2-digit" })} h</b>
+                </div>}
               </>}
             </section>
             <div className={styles.rule} />

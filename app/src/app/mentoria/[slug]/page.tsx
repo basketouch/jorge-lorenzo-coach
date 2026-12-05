@@ -37,7 +37,7 @@ export default async function MentoringPage({ params }: { params: Promise<{ slug
   const { slug } = await params;
   if (slug === "mentoria-empresa") permanentRedirect("/mentoria/mentoria-profesionales");
   const admin = createAdminClient();
-  const { data: service } = await admin.from("mentoria_servicios").select("slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt").eq("slug", slug).eq("activo", true).maybeSingle();
+  const { data: service } = await admin.from("mentoria_servicios").select("slug, titulo, descripcion, duracion_minutos, acceso, precio_cents, stripe_price_id, imagen_url, imagen_alt, temas_titulo, temas, temas_cierre").eq("slug", slug).eq("activo", true).maybeSingle();
   if (!service) notFound();
   return <MentoringBooking service={service} />;
 }

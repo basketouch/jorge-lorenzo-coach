@@ -51,10 +51,58 @@
 
 .railIntro { padding: 0 28px; }
 
+.serviceInfo {
+  display: grid;
+  gap: 13px;
+  margin: 0 28px;
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+
+.infoHeading {
+  margin: 0;
+  color: #d5b254;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.25px;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.serviceInfo ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serviceInfo li {
+  position: relative;
+  padding-left: 14px;
+  color: #ddd7cc;
+  font-size: 14px;
+  line-height: 1.42;
+}
+
+.serviceInfo li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #d5b254;
+}
+
+.infoClosing {
+  margin: 2px 0 0;
+  color: #aaa69e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .selection {
   display: grid;
   gap: 7px;
-  margin: 0 28px;
+  grid-column: 1 / -1;
   padding: 15px 16px;
   background: rgba(213,178,84,.07);
   border: 1px solid rgba(213,178,84,.34);
@@ -163,9 +211,10 @@
   .rail { gap: 22px; padding-bottom: 22px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.09); }
   .photo { min-height: 145px; }
   .railIntro { padding: 0 22px; }
+  .serviceInfo { margin: 0 22px; }
   .booking { width: 100%; padding: 26px 22px; }
   .booking > section:first-child { display: block; }
-  .selection { margin: 0 22px; padding: 13px; }
+  .selection { padding: 13px; }
   .formGrid { grid-template-columns: 1fr; }
   .noteLabel { grid-column: auto; }
   .timezone { display: none; }
