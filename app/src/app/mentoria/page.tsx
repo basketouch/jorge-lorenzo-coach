@@ -59,12 +59,12 @@ export default async function MentoringIndexPage() {
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>Sesiones individuales · online</p>
-          <h1>Una sesión para dar el siguiente paso en pista.</h1>
+          <h1>Una sesión para ordenar, decidir y avanzar.</h1>
           <p className={styles.intro}>
-            Elige la mentoría que encaja contigo, reserva tu horario y recibe por email todo lo necesario para prepararla con calma.
+            Trae una duda, un reto o una situación real. La trabajamos juntos para que salgas con un enfoque claro y útil.
           </p>
           <div className={styles.assurance}>
-            <span>Para entrenadores y jugadores</span>
+            <span>Sesiones individuales online</span>
             <span>•</span>
             <span>Hora de Madrid</span>
           </div>

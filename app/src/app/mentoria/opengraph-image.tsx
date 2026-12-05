@@ -33,9 +33,12 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 710 }}>
           <div style={{ display: "flex", color: "#d5b254", fontSize: 19, fontWeight: 800, letterSpacing: 3, textTransform: "uppercase" }}>Sesiones individuales · online</div>
-          <div style={{ display: "flex", marginTop: 24, fontSize: 70, fontWeight: 700, letterSpacing: -4, lineHeight: 1.02 }}>Una sesión para dar el siguiente paso en pista.</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 24, fontSize: 64, fontWeight: 700, letterSpacing: -3.5, lineHeight: 1.04 }}>
+            <span>Una sesión para ordenar,</span>
+            <span>decidir y avanzar.</span>
+          </div>
         </div>
-        <div style={{ display: "flex", color: "#d8d3c8", fontSize: 24, fontWeight: 600 }}>Para entrenadores y jugadores · Hora de Madrid</div>
+        <div style={{ display: "flex", color: "#d8d3c8", fontSize: 24, fontWeight: 600 }}>Sesiones individuales online · Hora de Madrid</div>
       </div>
     </div>,
     size,
