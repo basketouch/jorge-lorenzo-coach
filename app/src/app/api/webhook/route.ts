@@ -6,8 +6,34 @@ import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
 import { buscarEntidad } from "@/lib/entidad-origen";
+import { INSIDE_LIFE_CONSENT_VERSION, ORIGEN_HUB } from "@/lib/marketing-consent";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+async function reportInsideLifeOptIn(input: { sessionId: string; email: string; nombre: string; serviceSlug: string | null }) {
+  const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
+  const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
+  if (!endpoint || !secret) return;
+  await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+    body: JSON.stringify({
+      project: "jorge_lorenzo_coach",
+      event_type: "contact_upsert",
+      event_id: `mentoria-inside-life:${input.sessionId}`,
+      email: input.email,
+      first_name: input.nombre,
+      source: ORIGEN_HUB.mentoria,
+      lifecycle: "lead",
+      preferred_language: "es",
+      email_marketing_consent: true,
+      consent_text_version: INSIDE_LIFE_CONSENT_VERSION,
+      payload: { asset: "mentoria", service_slug: input.serviceSlug, stripe_session_id: input.sessionId },
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
+}
 
 async function reportGrowthConversion(session: Stripe.Checkout.Session) {
   const url = process.env.GROWTH_HUB_INGEST_URL;
@@ -74,6 +100,10 @@ export async function POST(req: NextRequest) {
         currency: session.currency,
         attribution: metadata,
       }).catch((hubError) => console.error("Error registrando mentoría en el Hub", hubError));
+      if (metadata.mentoria_inside_life === "true") {
+        await reportInsideLifeOptIn({ sessionId, email: booking.email, nombre: booking.nombre, serviceSlug: metadata.mentoria_service_slug ?? null })
+          .catch((hubError) => console.error("Error suscribiendo mentoría a Inside Life en el Hub", hubError));
+      }
     }
     return NextResponse.json({ ok: true });
   }

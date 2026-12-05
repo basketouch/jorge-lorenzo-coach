@@ -1,12 +1,12 @@
 import { calculateMentoringSlots, MENTORING_BOOKING_HORIZON_DAYS } from "@/lib/mentoria-slots";
 import { addDays, madridDateKey, madridDateTimeToUtc, MentoringService } from "@/lib/mentoria";
-import { ORIGEN_HUB } from "@/lib/marketing-consent";
+import { INSIDE_LIFE_CONSENT_VERSION, ORIGEN_HUB } from "@/lib/marketing-consent";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
 import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-async function reportMentoringLead(input: { bookingId: string; service: { slug: string; titulo: string }; email: string; nombre: string; startsAt: string }) {
+async function reportMentoringLead(input: { bookingId: string; service: { slug: string; titulo: string }; email: string; nombre: string; startsAt: string; insideLife: boolean }) {
   const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
   const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
   if (!endpoint || !secret) return;
@@ -18,6 +18,7 @@ async function reportMentoringLead(input: { bookingId: string; service: { slug: 
         project: "jorge_lorenzo_coach", event_type: "contact_upsert", event_id: `mentoria:${fingerprint}`,
         email: input.email, first_name: input.nombre, source: ORIGEN_HUB.mentoria, lifecycle: "lead", preferred_language: "es",
         payload: { asset: "mentoria", service_slug: input.service.slug, service_title: input.service.titulo, booking_id: input.bookingId, starts_at: input.startsAt },
+        ...(input.insideLife ? { email_marketing_consent: true, consent_text_version: INSIDE_LIFE_CONSENT_VERSION } : {}),
       }), cache: "no-store", signal: AbortSignal.timeout(5_000),
     });
   } catch (error) { console.error("mentoria: no se ha podido registrar el lead:", error); }
@@ -26,7 +27,7 @@ async function reportMentoringLead(input: { bookingId: string; service: { slug: 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params;
-    const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string };
+    const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string; inside_life?: boolean };
     const nombre = body.nombre?.trim() || "";
     const email = body.email?.trim().toLowerCase() || "";
     if (nombre.length < 2 || nombre.length > 100) throw new Error("Escribe tu nombre completo.");
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 });
       throw insertError;
     }
-    void reportMentoringLead({ bookingId: booking.id, service, email, nombre, startsAt: booking.fecha_inicio });
+    void reportMentoringLead({ bookingId: booking.id, service, email, nombre, startsAt: booking.fecha_inicio, insideLife: body.inside_life === true });
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (cause) {
     return NextResponse.json({ error: cause instanceof Error ? cause.message : "No se ha podido confirmar la reserva." }, { status: 400 });

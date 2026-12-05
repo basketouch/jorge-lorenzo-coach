@@ -10,7 +10,7 @@ const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params;
-    const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string };
+    const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string; inside_life?: boolean };
     const nombre = body.nombre?.trim() || "";
     const email = body.email?.trim().toLowerCase() || "";
     if (nombre.length < 2 || nombre.length > 100) throw new Error("Escribe tu nombre completo.");
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     try {
       const session = await getStripe().checkout.sessions.create({
         mode: "payment", line_items: [{ price: service.stripe_price_id, quantity: 1 }], customer_email: email,
-        metadata: { kind: "mentoria", mentoria_reserva_id: reservation.id, mentoria_service_slug: service.slug },
+        metadata: { kind: "mentoria", mentoria_reserva_id: reservation.id, mentoria_service_slug: service.slug, mentoria_inside_life: body.inside_life === true ? "true" : "false" },
         automatic_tax: { enabled: true }, tax_id_collection: { enabled: true },
         success_url: `${origin}/mentoria/${service.slug}?pago=ok`, cancel_url: `${origin}/mentoria/${service.slug}?pago=cancelado`,
       });

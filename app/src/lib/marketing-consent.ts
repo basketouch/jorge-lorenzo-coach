@@ -6,6 +6,11 @@ export const MARKETING_CONSENT_VERSION = "jlc-marketing-web-v1";
 export const MARKETING_CONSENT_TEXT =
   "Quiero recibir novedades de Jorge Lorenzo por email. Puedo darme de baja cuando quiera.";
 
+/** Consentimiento específico mostrado al reservar una mentoría. */
+export const INSIDE_LIFE_CONSENT_VERSION = "inside-life-mentoria-v1";
+export const INSIDE_LIFE_CONSENT_TEXT =
+  "Quiero recibir Inside Life por email: ideas sobre baloncesto, liderazgo e innovación. Puedo darme de baja cuando quiera.";
+
 export type OrigenCaptacion = "registro" | "leccion" | "espera" | "sala" | "mentoria";
 
 /** Origen guardado en el Hub, para saber de qué formulario viene cada contacto. */
