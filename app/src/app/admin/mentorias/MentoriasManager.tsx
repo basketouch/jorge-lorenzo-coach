@@ -6,6 +6,7 @@ import { formatMadrid, MentoringService } from "@/lib/mentoria";
 type Course = { id: number; titulo: string };
 type Availability = { servicio_id: string; dia_semana: number; hora_inicio: string; hora_fin: string; activo: boolean };
 type Reservation = { id: string; servicio_id: string; nombre: string; email: string; fecha_inicio: string; estado: string };
+type ScheduleBlock = { id: string; inicio: string; fin: string; motivo: string | null };
 type Draft = {
   titulo: string; descripcion: string; duracion_minutos: number; descanso_minutos: number;
   acceso: "publico" | "alumnos"; curso_id: string; precio_euros: string; stripe_price_id: string; orden: number;
@@ -18,8 +19,10 @@ const sorted = (items: MentoringService[]) => [...items].sort((a, b) => a.orden 
 const emptyDraft = (orden: number): Draft => ({ titulo: "", descripcion: "", duracion_minutos: 60, descanso_minutos: 15, acceso: "publico", curso_id: "", precio_euros: "", stripe_price_id: "", orden, imagen_url: null, temas_titulo: "¿Qué podemos trabajar?", temas: "", temas_cierre: "" });
 const defaultWindows = (): WindowDraft[] => days.map((_, index) => ({ active: index < 5, start: "09:00", end: "14:00" }));
 
-export default function MentoriasManager({ services: initialServices, availability, courses, reservations }: { services: MentoringService[]; availability: Availability[]; courses: Course[]; reservations: Reservation[] }) {
+export default function MentoriasManager({ services: initialServices, availability: initialAvailability, courses, reservations, blocks: initialBlocks }: { services: MentoringService[]; availability: Availability[]; courses: Course[]; reservations: Reservation[]; blocks: ScheduleBlock[] }) {
   const [services, setServices] = useState(() => sorted(initialServices));
+  const [availability, setAvailability] = useState<Availability[]>(initialAvailability);
+  const [blocks, setBlocks] = useState<ScheduleBlock[]>(initialBlocks);
   const [selectedId, setSelectedId] = useState<string | null>(() => sorted(initialServices)[0]?.id ?? null);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(initialServices.length + 1));
   const [windows, setWindows] = useState<WindowDraft[]>(defaultWindows);
@@ -53,10 +56,11 @@ export default function MentoriasManager({ services: initialServices, availabili
     const result = await response.json() as { data?: MentoringService; error?: string };
     if (!response.ok || !result.data) { setSaving(false); setNotice(result.error || "No se ha podido guardar el servicio."); return; }
     const service = result.data;
-    const availabilityResponse = await fetch(`/api/admin/mentorias/${service.id}/disponibilidad`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows: windows.map((window, index) => ({ dia_semana: index + 1, hora_inicio: window.start, hora_fin: window.end, activo: window.active })) }) });
-    const availabilityResult = await availabilityResponse.json() as { error?: string };
+    const availabilityResponse = await fetch(`/api/admin/mentorias/${service.id}/disponibilidad`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sync: Boolean(selectedId), windows: windows.map((window, index) => ({ dia_semana: index + 1, hora_inicio: window.start, hora_fin: window.end, activo: window.active })) }) });
+    const availabilityResult = await availabilityResponse.json() as { data?: Availability[]; error?: string };
     setSaving(false);
     if (!availabilityResponse.ok) { setNotice(availabilityResult.error || "El servicio se ha guardado, pero no sus horarios."); return; }
+    setAvailability(availabilityResult.data ?? []);
     setServices((current) => sorted(selectedId ? current.map((item) => item.id === service.id ? service : item) : [...current, service]));
     setSelectedId(service.id); setEditing(false); setNotice("Servicio, agenda y orden guardados.");
   };
@@ -123,6 +127,20 @@ export default function MentoriasManager({ services: initialServices, availabili
     setServices(remaining); setSelectedId(remaining[0]?.id ?? null); setEditing(false); setNotice("Servicio eliminado.");
   };
 
+  const createBlock = async (payload: { inicioFecha: string; inicioHora: string; finFecha: string; finHora: string; motivo: string }) => {
+    const response = await fetch("/api/admin/mentorias/bloqueos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const result = await response.json() as { data?: ScheduleBlock; error?: string };
+    if (!response.ok || !result.data) throw new Error(result.error || "No se ha podido bloquear la fecha.");
+    setBlocks((current) => [...current, result.data!].sort((a, b) => a.inicio.localeCompare(b.inicio)));
+  };
+
+  const deleteBlock = async (id: string) => {
+    const response = await fetch(`/api/admin/mentorias/bloqueos/${id}`, { method: "DELETE" });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) throw new Error(result.error || "No se ha podido eliminar el bloqueo.");
+    setBlocks((current) => current.filter((block) => block.id !== id));
+  };
+
   return <main style={page}>
     <header style={top}>
       <div><p style={eyebrow}>Agenda propia</p><h1 style={title}>Mentorías y reservas</h1><p style={intro}>Organiza tu oferta y deja cada sesión lista para reservar.</p></div>
@@ -137,7 +155,7 @@ export default function MentoriasManager({ services: initialServices, availabili
           <div style={orderActions}><button type="button" onClick={() => void moveService(service, -1)} disabled={saving || index === 0} style={iconButton} title="Subir en el orden público" aria-label={`Subir ${service.titulo}`}>↑</button><button type="button" onClick={() => void moveService(service, 1)} disabled={saving || index === services.length - 1} style={iconButton} title="Bajar en el orden público" aria-label={`Bajar ${service.titulo}`}>↓</button></div>
         </div>)}
       </aside>
-      <section style={mainPanel}>{editing ? <ServiceForm selectedId={selectedId} draft={draft} windows={windows} courses={courses} saving={saving} setDraft={setDraft} setWindows={setWindows} onUpload={uploadImage} onCancel={() => setEditing(false)} onSubmit={save} /> : selected ? <ServiceOverview service={selected} windows={availability.filter((window) => window.servicio_id === selected.id)} reservations={selectedReservations} onEdit={() => editService(selected)} onToggle={() => void toggleService(selected)} onDelete={() => void deleteService(selected)} /> : <div style={empty}><p style={eyebrow}>Tu agenda</p><h2 style={sectionTitle}>Crea un servicio para empezar</h2><p style={muted}>Por ejemplo: mentoría individual, revisión de partido o sesión de seguimiento para alumnos.</p><button onClick={newService} style={primary}>Crear servicio</button></div>}</section>
+      <section style={mainPanel}>{editing ? <ServiceForm selectedId={selectedId} draft={draft} windows={windows} courses={courses} saving={saving} blocks={blocks} setDraft={setDraft} setWindows={setWindows} onUpload={uploadImage} onCreateBlock={createBlock} onDeleteBlock={deleteBlock} onCancel={() => setEditing(false)} onSubmit={save} /> : selected ? <ServiceOverview service={selected} reservations={selectedReservations} onEdit={() => editService(selected)} onToggle={() => void toggleService(selected)} onDelete={() => void deleteService(selected)} /> : <div style={empty}><p style={eyebrow}>Tu agenda</p><h2 style={sectionTitle}>Crea un servicio para empezar</h2><p style={muted}>Por ejemplo: mentoría individual, revisión de partido o sesión de seguimiento para alumnos.</p><button onClick={newService} style={primary}>Crear servicio</button></div>}</section>
     </div>
   </main>;
 }
@@ -146,19 +164,51 @@ function FormSectionHeading({ number, title, description }: { number: string; ti
   return <div style={formSectionHeading}><span style={formSectionNumber}>{number}</span><div><p style={eyebrow}>{title}</p><p style={{ ...muted, marginTop: 4 }}>{description}</p></div></div>;
 }
 
-function ServiceForm({ selectedId, draft, windows, courses, saving, setDraft, setWindows, onUpload, onCancel, onSubmit }: { selectedId: string | null; draft: Draft; windows: WindowDraft[]; courses: Course[]; saving: boolean; setDraft: React.Dispatch<React.SetStateAction<Draft>>; setWindows: React.Dispatch<React.SetStateAction<WindowDraft[]>>; onUpload: (file: File | null) => void; onCancel: () => void; onSubmit: (event: React.FormEvent) => void }) {
+function ServiceForm({ selectedId, draft, windows, courses, saving, blocks, setDraft, setWindows, onUpload, onCreateBlock, onDeleteBlock, onCancel, onSubmit }: { selectedId: string | null; draft: Draft; windows: WindowDraft[]; courses: Course[]; saving: boolean; blocks: ScheduleBlock[]; setDraft: React.Dispatch<React.SetStateAction<Draft>>; setWindows: React.Dispatch<React.SetStateAction<WindowDraft[]>>; onUpload: (file: File | null) => void; onCreateBlock: (payload: { inicioFecha: string; inicioHora: string; finFecha: string; finHora: string; motivo: string }) => Promise<void>; onDeleteBlock: (id: string) => Promise<void>; onCancel: () => void; onSubmit: (event: React.FormEvent) => void }) {
   const paid = Boolean(draft.precio_euros || draft.stripe_price_id);
   return <form onSubmit={onSubmit} style={{ display: "grid", gap: 16 }}>
     <div style={formHeader}><div><p style={eyebrow}>{selectedId ? "Editando servicio" : "Nuevo servicio"}</p><h2 style={sectionTitle}>{selectedId ? draft.titulo || "Ajusta la sesión" : "Define la sesión"}</h2></div><div style={headerActions}><button type="button" onClick={onCancel} style={quiet}>Cancelar</button></div></div>
     <section style={sectionBox}><FormSectionHeading number="01" title="Datos de la sesión" description="El nombre, duración y texto que verá la persona al reservar." /><div style={formGrid}><label style={label}>NOMBRE DEL SERVICIO<input required minLength={3} maxLength={120} value={draft.titulo} onChange={(event) => setDraft({ ...draft, titulo: event.target.value })} placeholder="Ej. Mentoría individual" style={input} /></label><label style={label}>DURACIÓN (MIN)<input type="number" min="15" max="240" step="5" value={draft.duracion_minutos} onChange={(event) => setDraft({ ...draft, duracion_minutos: Number(event.target.value) })} style={input} /></label><label style={label}>DESCANSO ENTRE SESIONES (MIN)<input type="number" min="0" max="120" step="5" value={draft.descanso_minutos} onChange={(event) => setDraft({ ...draft, descanso_minutos: Number(event.target.value) })} style={input} /></label><label style={{ ...label, gridColumn: "1 / -1" }}>DESCRIPCIÓN PARA LA PERSONA QUE RESERVA<textarea maxLength={500} value={draft.descripcion} onChange={(event) => setDraft({ ...draft, descripcion: event.target.value })} placeholder="Qué se trabajará en esta sesión…" style={{ ...input, minHeight: 72, resize: "vertical" }} /></label></div></section>
     <section style={sectionBox}><FormSectionHeading number="02" title="Presentación pública" description="La imagen y los puntos que aparecerán en la tarjeta de mentorías." />{selectedId ? <div style={presentationBox}><div style={presentationHeader}><p style={{ ...muted, maxWidth: 520 }}>Usa una imagen tuya en acción y resume lo que se puede trabajar en la sesión.</p><label style={uploadLabel}>Subir imagen<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void onUpload(event.target.files?.[0] || null); event.currentTarget.value = ""; }} hidden /></label></div><div style={presentationGrid}><div>{draft.imagen_url ? <img src={draft.imagen_url} alt="Vista previa de la mentoría" style={presentationImage} /> : <div style={imageEmpty}>Todavía no hay imagen</div>}<p style={{ ...muted, marginTop: 7, fontSize: 11 }}>JPG, PNG o WEBP · máximo 5 MB</p></div><div style={{ display: "grid", gap: 12 }}><label style={label}>TÍTULO DE LOS TEMAS<input value={draft.temas_titulo} maxLength={80} onChange={(event) => setDraft({ ...draft, temas_titulo: event.target.value })} style={input} /></label><label style={label}>BULLETS · UNO POR LÍNEA<textarea value={draft.temas} maxLength={1120} onChange={(event) => setDraft({ ...draft, temas: event.target.value })} placeholder="Ej. Scouting y preparación de partidos" style={{ ...input, minHeight: 118, resize: "vertical" }} /></label><label style={label}>FRASE DE CIERRE<input value={draft.temas_cierre} maxLength={280} onChange={(event) => setDraft({ ...draft, temas_cierre: event.target.value })} style={input} /></label></div></div></div> : <div style={presentationHint}>Guarda el servicio primero. Después podrás añadir su imagen y los bullets desde este mismo formulario.</div>}</section>
-    <section style={sectionBox}><FormSectionHeading number="03" title="Reserva y pago" description="Define quién puede reservar y si la sesión es gratuita o de pago." /><div style={commercialGrid}><div style={accessBox}><div><p style={eyebrow}>Acceso</p><p style={{ ...muted, marginTop: 5 }}>Puede reservar cualquier persona o solo quien haya comprado un curso.</p></div><div style={{ display: "grid", gap: 9 }}><label style={radio}><input type="radio" checked={draft.acceso === "publico"} onChange={() => setDraft({ ...draft, acceso: "publico", curso_id: "" })} /> Abierto para todos</label><label style={radio}><input type="radio" checked={draft.acceso === "alumnos"} onChange={() => setDraft({ ...draft, acceso: "alumnos" })} /> Solo alumnos</label>{draft.acceso === "alumnos" && <select required value={draft.curso_id} onChange={(event) => setDraft({ ...draft, curso_id: event.target.value })} style={input}><option value="">Elige el curso</option>{courses.map((course) => <option value={course.id} key={course.id}>{course.titulo}</option>)}</select>}</div></div><div style={paymentBox}><div><p style={eyebrow}>Pago</p><p style={{ ...muted, marginTop: 5 }}>Déjalo vacío si es gratuita. Para cobrar, crea antes el precio en Stripe y pega su Price ID.</p></div><div style={{ display: "grid", gridTemplateColumns: "135px minmax(0, 1fr)", gap: 10 }}><label style={label}>PRECIO (€)<input type="number" min="0.5" step="0.01" value={draft.precio_euros} onChange={(event) => setDraft({ ...draft, precio_euros: event.target.value })} placeholder="Gratis" style={input} /></label><label style={label}>STRIPE PRICE ID<input value={draft.stripe_price_id} onChange={(event) => setDraft({ ...draft, stripe_price_id: event.target.value })} placeholder="price_…" style={input} /></label></div>{paid && <p style={{ ...muted, color: "#e1bd52" }}>La reserva se mantendrá 30 min mientras la persona completa el pago.</p>}</div></div></section>
-    <section style={sectionBox}><FormSectionHeading number="04" title="Horario disponible" description="Los huecos se ofrecen cada 15 minutos dentro de estas franjas, en hora de Madrid." /><div style={windowsGrid}>{windows.map((window, index) => <div key={days[index]} style={{ ...dayRow, opacity: window.active ? 1 : 0.48 }}><label style={dayLabel}><input type="checkbox" checked={window.active} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, active: event.target.checked } : item))} />{days[index]}</label><input disabled={!window.active} type="time" value={window.start} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, start: event.target.value } : item))} style={timeInput} /><span style={{ color: "#8a8f9a" }}>a</span><input disabled={!window.active} type="time" value={window.end} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, end: event.target.value } : item))} style={timeInput} /></div>)}</div></section>
+    <section style={sectionBox}>
+      <FormSectionHeading number="03" title="Reserva y pago" description="Configura el cobro y, solo si lo necesitas, el acceso para alumnos." />
+      <div style={commercialGrid}>
+        <div style={accessBox}>
+          <div><p style={eyebrow}>Acceso</p><p style={{ ...muted, marginTop: 5 }}>Abierto para todos por defecto.</p></div>
+          <div style={{ display: "grid", gap: 9 }}><label style={radio}><input type="radio" checked={draft.acceso === "publico"} onChange={() => setDraft({ ...draft, acceso: "publico", curso_id: "" })} /> Abierto para todos</label><label style={radio}><input type="radio" checked={draft.acceso === "alumnos"} onChange={() => setDraft({ ...draft, acceso: "alumnos" })} /> Solo alumnos</label>{draft.acceso === "alumnos" && <select required value={draft.curso_id} onChange={(event) => setDraft({ ...draft, curso_id: event.target.value })} style={input}><option value="">Elige el curso</option>{courses.map((course) => <option value={course.id} key={course.id}>{course.titulo}</option>)}</select>}</div>
+        </div>
+        <div style={paymentBox}><div><p style={eyebrow}>Pago</p><p style={{ ...muted, marginTop: 5 }}>Para cobrar, crea antes el precio en Stripe y pega su Price ID.</p></div><div style={{ display: "grid", gridTemplateColumns: "135px minmax(0, 1fr)", gap: 10 }}><label style={label}>PRECIO (€)<input type="number" min="0.5" step="0.01" value={draft.precio_euros} onChange={(event) => setDraft({ ...draft, precio_euros: event.target.value })} placeholder="Gratis" style={input} /></label><label style={label}>STRIPE PRICE ID<input value={draft.stripe_price_id} onChange={(event) => setDraft({ ...draft, stripe_price_id: event.target.value })} placeholder="price_…" style={input} /></label></div>{paid && <p style={{ ...muted, color: "#e1bd52" }}>La reserva se mantendrá 30 min mientras la persona completa el pago.</p>}</div>
+      </div>
+    </section>
+    <section style={sectionBox}><FormSectionHeading number="04" title="Horario disponible" description="Una única agenda para todos los servicios. Los huecos se ofrecen en hora de Madrid." /><div style={windowsGrid}>{windows.map((window, index) => <div key={days[index]} style={{ ...dayRow, opacity: window.active ? 1 : 0.48 }}><label style={dayLabel}><input type="checkbox" checked={window.active} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, active: event.target.checked } : item))} />{days[index]}</label><input disabled={!window.active} type="time" value={window.start} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, start: event.target.value } : item))} style={timeInput} /><span style={{ color: "#8a8f9a" }}>a</span><input disabled={!window.active} type="time" value={window.end} onChange={(event) => setWindows(windows.map((item, itemIndex) => itemIndex === index ? { ...item, end: event.target.value } : item))} style={timeInput} /></div>)}</div></section>
+    <section style={sectionBox}><FormSectionHeading number="05" title="Fechas bloqueadas" description="Cierra un día completo o cualquier tramo concreto para todos los servicios." /><ScheduleBlocks blocks={blocks} onCreate={onCreateBlock} onDelete={onDeleteBlock} /></section>
     <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 18 }}><button disabled={saving} style={{ ...primary, opacity: saving ? 0.7 : 1 }}>{saving ? "Guardando…" : "Guardar cambios"}</button></div>
   </form>;
 }
 
-function ServiceOverview({ service, windows, reservations, onEdit, onToggle, onDelete }: { service: MentoringService; windows: Availability[]; reservations: Reservation[]; onEdit: () => void; onToggle: () => void; onDelete: () => void }) {
+function ScheduleBlocks({ blocks, onCreate, onDelete }: { blocks: ScheduleBlock[]; onCreate: (payload: { inicioFecha: string; inicioHora: string; finFecha: string; finHora: string; motivo: string }) => Promise<void>; onDelete: (id: string) => Promise<void> }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [inicioFecha, setInicioFecha] = useState(today);
+  const [inicioHora, setInicioHora] = useState("00:00");
+  const [finFecha, setFinFecha] = useState(today);
+  const [finHora, setFinHora] = useState("23:59");
+  const [motivo, setMotivo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const create = async () => {
+    setBusy(true); setError(null);
+    try { await onCreate({ inicioFecha, inicioHora, finFecha, finHora, motivo }); setMotivo(""); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "No se ha podido bloquear la fecha."); }
+    finally { setBusy(false); }
+  };
+  return <div style={{ display: "grid", gap: 13 }}>
+    <div style={blockControls}><label style={label}>DESDE<input type="date" value={inicioFecha} onChange={(event) => setInicioFecha(event.target.value)} style={input} /></label><label style={label}>HORA<input type="time" value={inicioHora} onChange={(event) => setInicioHora(event.target.value)} style={input} /></label><label style={label}>HASTA<input type="date" value={finFecha} onChange={(event) => setFinFecha(event.target.value)} style={input} /></label><label style={label}>HORA<input type="time" value={finHora} onChange={(event) => setFinHora(event.target.value)} style={input} /></label><label style={{ ...label, minWidth: 0 }}>MOTIVO (OPCIONAL)<input value={motivo} maxLength={160} onChange={(event) => setMotivo(event.target.value)} placeholder="Ej. Vacaciones" style={input} /></label><button type="button" disabled={busy} onClick={() => void create()} style={{ ...primary, alignSelf: "end", opacity: busy ? .7 : 1 }}>{busy ? "Bloqueando…" : "Bloquear"}</button></div>
+    {error && <p style={{ ...muted, color: "#ef9188" }}>{error}</p>}
+    {blocks.length > 0 && <div style={{ display: "grid", gap: 7 }}>{blocks.map((block) => <div key={block.id} style={blockRow}><span><strong>{formatMadrid(block.inicio, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong> — {formatMadrid(block.fin, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{block.motivo ? ` · ${block.motivo}` : ""}</span><button type="button" onClick={() => void onDelete(block.id)} style={{ ...quiet, padding: "6px 9px" }}>Eliminar</button></div>)}</div>}
+  </div>;
+}
+
+function ServiceOverview({ service, reservations, onEdit, onToggle, onDelete }: { service: MentoringService; reservations: Reservation[]; onEdit: () => void; onToggle: () => void; onDelete: () => void }) {
   return <div style={{ display: "grid", gap: 22 }}>
     <div style={overviewHeader}><div><p style={eyebrow}>{service.activo ? "Disponible para reservar" : "Pausado"}</p><h2 style={sectionTitle}>{service.titulo}</h2><p style={muted}>{service.descripcion || "Sin descripción todavía."}</p></div><div style={headerActions}><a href={`/mentoria/${service.slug}`} target="_blank" rel="noreferrer" style={{ ...quiet, textDecoration: "none" }}>Ver página pública</a><button onClick={onToggle} style={quiet}>{service.activo ? "Pausar" : "Activar"}</button><button onClick={onEdit} style={primary}>Editar servicio</button></div></div>
     <div style={facts}><div><small style={eyebrow}>Duración</small><strong>{service.duracion_minutos} min</strong></div><div><small style={eyebrow}>Acceso</small><strong>{service.acceso === "alumnos" ? "Solo alumnos" : "Abierto"}</strong></div><div><small style={eyebrow}>Posición pública</small><strong>{service.orden}</strong></div></div>
@@ -208,6 +258,8 @@ const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", bac
 const accessBox: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(220px,.8fr)", gap: 20, padding: 17, border: "1px solid rgba(213,178,84,.28)", borderRadius: 9, background: "#211f18" };
 const paymentBox: React.CSSProperties = { display: "grid", gap: 13, padding: 17, border: "1px solid rgba(213,178,84,.28)", borderRadius: 9, background: "#211f18" };
 const commercialGrid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 };
+const blockControls: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(130px,.8fr) 105px minmax(130px,.8fr) 105px minmax(180px,1.2fr) auto", gap: 9, alignItems: "end" };
+const blockRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 12px", border: "1px solid rgba(255,255,255,.09)", borderRadius: 7, background: "#101114", color: "#d8d3c8", fontSize: 13 };
 const radio: React.CSSProperties = { color: "#ebe7de", fontSize: 13, display: "flex", alignItems: "center", gap: 7 };
 const windowsGrid: React.CSSProperties = { display: "grid", gap: 7 };
 const dayRow: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(130px,1fr) 115px 15px 115px", alignItems: "center", gap: 8, padding: "9px 10px", border: "1px solid rgba(255,255,255,.09)", borderRadius: 7, background: "#181a20" };
