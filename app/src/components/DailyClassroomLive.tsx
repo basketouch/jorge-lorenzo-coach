@@ -84,10 +84,19 @@ export default function DailyClassroomLive({
           iframeStyle: { width: "100%", height: "100%", border: "0", borderRadius: "14px" },
         });
         call.current = daily;
-        const syncLocalVideoMirror = () => {
+        const syncLocalVideoMirror = async () => {
           const local = daily.participants().local;
           if (!local) return;
-          const transform = localVideoMirrorTransform(local.tracks.video.track?.label);
+          let deviceLabel = local.tracks.video.track?.label;
+          try {
+            // Prebuilt emits the selected device separately from the media track.
+            // This is the reliable source after someone changes camera in its UI.
+            const { camera } = await daily.getInputDevices();
+            if ("label" in camera && camera.label) deviceLabel = camera.label;
+          } catch {
+            // The track label remains a useful fallback while Daily initializes.
+          }
+          const transform = localVideoMirrorTransform(deviceLabel);
           if (localMirrorTransform.current === transform) return;
           localMirrorTransform.current = transform;
           // updateParticipant styles only the rendered Daily Prebuilt tile. It
@@ -96,13 +105,14 @@ export default function DailyClassroomLive({
         };
         const refresh = () => {
           syncParticipants();
-          syncLocalVideoMirror();
+          void syncLocalVideoMirror();
         };
         daily.on("joined-meeting", refresh);
         daily.on("participant-joined", refresh);
         daily.on("participant-updated", refresh);
         daily.on("participant-left", refresh);
         daily.on("input-settings-updated", refresh);
+        daily.on("selected-devices-updated", refresh);
         daily.on("track-started", refresh);
         daily.on("left-meeting", () => window.location.assign(backHref));
         daily.on("recording-started", () => {
