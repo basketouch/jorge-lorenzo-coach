@@ -37,12 +37,16 @@ export default async function ComunidadPage() {
       .order("published_at", { ascending: false }),
     admin
       .from("community_items")
-      .select("content_type, category")
+      .select("content_type, category, title")
       .not("status", "eq", "archived"),
   ]);
 
-  const all = items ?? [];
-  const realAll = realItems ?? [];
+  // Las republicaciones de Replay (categoría «Replay» de Skool) duplican contenido
+  // que ya está aquí: se registran en la base pero no se muestran ni se cuentan.
+  const isReplay = (i: { category: string | null; title?: string | null }) =>
+    /\breplay\b/i.test(i.category ?? "") || /^\s*(🔁\s*)?replay\s*:/i.test(i.title ?? "");
+  const all = (items ?? []).filter((i) => !isReplay(i));
+  const realAll = (realItems ?? []).filter((i) => !isReplay(i));
   const stats = {
     total: realAll.length,
     lessons: realAll.filter((i) => i.content_type === "lesson").length,
