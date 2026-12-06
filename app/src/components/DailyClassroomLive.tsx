@@ -1,6 +1,7 @@
 "use client";
 
 import DailyIframe, { type DailyCall, type DailyParticipant } from "@daily-co/daily-js";
+import { localVideoMirrorTransform } from "@/lib/daily-local-video";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Meeting = { roomUrl: string; token: string; userName: string; isOwner: boolean };
@@ -34,6 +35,7 @@ export default function DailyClassroomLive({
   const [recordingError, setRecordingError] = useState<string | null>(null);
   const [closingRoom, setClosingRoom] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
+  const localMirrorTransform = useRef<string | null>(null);
   const syncParticipants = useCallback(() => setParticipants(call.current?.participants() || {}), []);
 
   useEffect(() => {
@@ -82,11 +84,26 @@ export default function DailyClassroomLive({
           iframeStyle: { width: "100%", height: "100%", border: "0", borderRadius: "14px" },
         });
         call.current = daily;
-        const refresh = () => syncParticipants();
+        const syncLocalVideoMirror = () => {
+          const local = daily.participants().local;
+          if (!local) return;
+          const transform = localVideoMirrorTransform(local.tracks.video.track?.label);
+          if (localMirrorTransform.current === transform) return;
+          localMirrorTransform.current = transform;
+          // updateParticipant styles only the rendered Daily Prebuilt tile. It
+          // cannot modify the camera track sent to other participants.
+          daily.updateParticipant(local.session_id, { styles: { cam: { video: { transform } } } });
+        };
+        const refresh = () => {
+          syncParticipants();
+          syncLocalVideoMirror();
+        };
         daily.on("joined-meeting", refresh);
         daily.on("participant-joined", refresh);
         daily.on("participant-updated", refresh);
         daily.on("participant-left", refresh);
+        daily.on("input-settings-updated", refresh);
+        daily.on("track-started", refresh);
         daily.on("left-meeting", () => window.location.assign(backHref));
         daily.on("recording-started", () => {
           setRecording(true);
