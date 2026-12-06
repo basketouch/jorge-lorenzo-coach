@@ -6,8 +6,9 @@ export function isObsVirtualCamera(label: string | null | undefined) {
 /**
  * Daily Prebuilt muestra la cámara local con un espejo visual. OBS ya entrega
  * una composición final y no debe invertirse en la previsualización local.
- * Esto solo se aplica al elemento de vídeo, nunca a la pista WebRTC enviada.
+ * La inversión compensatoria se aplica al contenedor visual, nunca a la pista
+ * WebRTC enviada.
  */
 export function localVideoMirrorTransform(deviceLabel: string | null | undefined) {
-  return isObsVirtualCamera(deviceLabel) ? "scaleX(1)" : "";
+  return isObsVirtualCamera(deviceLabel) ? "scaleX(-1)" : "";
 }

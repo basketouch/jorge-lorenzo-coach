@@ -92,7 +92,7 @@ export default function DailyClassroomLive({
           localMirrorTransform.current = transform;
           // updateParticipant styles only the rendered Daily Prebuilt tile. It
           // cannot modify the camera track sent to other participants.
-          daily.updateParticipant(local.session_id, { styles: { cam: { video: { transform } } } });
+          daily.updateParticipant(local.session_id, { styles: { cam: { div: { transform } } } });
         };
         const refresh = () => {
           syncParticipants();
