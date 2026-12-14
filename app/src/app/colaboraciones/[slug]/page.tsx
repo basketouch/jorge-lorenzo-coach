@@ -142,6 +142,20 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
         </div>
 
         <div className={styles.heroVisual}>
+          {entidad.videoPersonal && (
+            <>
+              <p className={styles.videoLabel}>Un mensaje de Jorge para {corto}</p>
+              <div className={styles.heroVideo} style={{ marginBottom: 28 }}>
+                <iframe
+                  src={`https://iframe.mediadelivery.net/embed/${bunnyLibraryId}/${entidad.videoPersonal.id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
+                  title={entidad.videoPersonal.titulo}
+                  loading="eager"
+                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                  allowFullScreen
+                />
+              </div>
+            </>
+          )}
           <p className={styles.videoLabel}>Mira estas dos lecciones completas</p>
           <div className={styles.heroVideos}>
             {exampleVideos.map((video, index) => (
