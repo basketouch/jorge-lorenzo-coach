@@ -11,6 +11,7 @@ const navLinks = [
   { href: "/admin/directos", label: "Directos", icon: "◉" },
   { href: "/admin/mentorias", label: "Mentorías", icon: "◷" },
   { href: "/admin/ventas", label: "Ventas", icon: "💳" },
+  { href: "/admin/colaboradores", label: "Colaboradores", icon: "🤝" },
   { href: "/admin/newsletter", label: "Audiencia", icon: "◎" },
 ];
 
