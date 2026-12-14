@@ -21,6 +21,13 @@ export async function middleware(req: NextRequest) {
     if (value) values[key] = value.slice(0, 120);
     return values;
   }, {});
+  // Enlace corto de las colaboraciones: /colaboraciones/{slug}?c=1|2|3 equivale a los UTM del envío 1, 2 o 3
+  // (utm_source=entidad, utm_medium=email, utm_campaign={slug}, utm_content=correo{n}). Si el enlace ya trae UTM, mandan esos.
+  const envio = req.nextUrl.searchParams.get("c");
+  const colaboracion = pathname.match(/^\/colaboraciones\/([a-z0-9-]+)\/?$/);
+  if (!Object.keys(utm).length && colaboracion && envio && /^[1-3]$/.test(envio)) {
+    Object.assign(utm, { utm_source: "entidad", utm_medium: "email", utm_campaign: colaboracion[1], utm_content: `correo${envio}` });
+  }
   if (Object.keys(utm).length) {
     res.cookies.set("growth_attribution", encodeURIComponent(JSON.stringify(utm)), { maxAge: 60 * 60 * 24 * 60, sameSite: "lax", secure: true, path: "/" });
   }
