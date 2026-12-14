@@ -34,6 +34,9 @@ export type Entidad = {
   codigo?: string;
   // Web oficial de la entidad.
   web?: string;
+  // Vídeo personalizado de Jorge para esta entidad (id de Bunny, de la misma biblioteca que las lecciones de muestra).
+  // Aparece el primero en la página, antes de las lecciones de muestra.
+  videoPersonal?: { id: string; titulo: string };
   // Mensaje de la entidad a sus miembros (opcional).
   mensaje?: { texto: string; firma: string };
 };
@@ -47,6 +50,7 @@ export const entidades: Entidad[] = [
     codigo: "AAEEB",
     tipo: "Asociación",
     sinNotaHoras: true,
+    videoPersonal: { id: "25f3619a-2d65-436a-b6ec-9e75acdcae32", titulo: "Mensaje de Jorge Lorenzo para la AAEEB" },
     dato: "Reúne a las entrenadoras y entrenadores de baloncesto de Aragón.",
     descripcion: "La AAEEB reúne a las entrenadoras y entrenadores de baloncesto de Aragón. Con esta colaboración, sus miembros acceden al Laboratorio del Entrenador en condiciones especiales.",
     web: "https://aaeeb.es/",
