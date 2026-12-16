@@ -1,0 +1,115 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+type Props = {
+  leccionesTotal: number;
+  leccionesVistas: number;
+  elegible: boolean;
+  nombreInicial: string;
+  sesion: { slug: string; titulo: string; duracionLabel: string } | null;
+  sesionRealizada: boolean;
+  reservaPendienteLabel: string | null;
+  certificado: { codigo: string; horasLabel: string } | null;
+  horasSinSesion: string;
+  horasConSesion: string;
+};
+
+export default function CertificadoPanel(p: Props) {
+  const router = useRouter();
+  const [nombre, setNombre] = useState(p.nombreInicial);
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const porcentaje = p.leccionesTotal ? Math.round((p.leccionesVistas / p.leccionesTotal) * 100) : 0;
+
+  async function emitir() {
+    setError(null);
+    if (nombre.trim().length < 2) {
+      setError("Escribe tu nombre completo tal como quieres que figure.");
+      return;
+    }
+    setEnviando(true);
+    try {
+      const res = await fetch("/api/certificado", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre }),
+      });
+      const json = (await res.json()) as { codigo?: string; error?: string };
+      if (!res.ok || !json.codigo) throw new Error(json.error ?? "No se ha podido emitir el certificado.");
+      router.push(`/certificado/${json.codigo}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se ha podido emitir el certificado.");
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <section style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: "24px 28px", marginBottom: 40, background: "rgba(201,168,76,0.04)" }}>
+      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>Tu certificado</p>
+      <h3 style={{ fontSize: 20, marginBottom: 16 }}>Certificado de formación completada</h3>
+
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
+          <span>Vídeos vistos (al menos al 90 %)</span>
+          <span>{p.leccionesVistas} de {p.leccionesTotal}</span>
+        </div>
+        <div style={{ height: 6, background: "var(--borde)", borderRadius: 3, overflow: "hidden" }}>
+          <div style={{ width: `${porcentaje}%`, height: "100%", background: "var(--oro)" }} />
+        </div>
+      </div>
+
+      {p.sesion && (
+        <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 16, marginBottom: 20 }}>
+          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Sesión de cierre con Jorge · {p.sesion.duracionLabel} · incluida</p>
+          {p.sesionRealizada ? (
+            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Sesión realizada. Tu certificado suma {p.horasConSesion}.</p>
+          ) : p.reservaPendienteLabel ? (
+            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Reservada para el {p.reservaPendienteLabel}. Cuando la hagamos, tu certificado pasará de {p.horasSinSesion} a {p.horasConSesion}.</p>
+          ) : (
+            <>
+              <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 12px" }}>
+                Es opcional y no tiene coste. Si la haces, tu certificado pasa de {p.horasSinSesion} a {p.horasConSesion} de formación.
+              </p>
+              <Link href={`/mentoria/${p.sesion.slug}`} className="btn-secondary">Reservar sesión</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 16 }}>
+        {p.certificado ? (
+          <>
+            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 12px" }}>Tu certificado está emitido: {p.certificado.horasLabel} de formación.</p>
+            <Link href={`/certificado/${p.certificado.codigo}`} className="btn-primary" style={{ display: "inline-block" }}>Ver y descargar mi certificado</Link>
+          </>
+        ) : p.elegible ? (
+          <>
+            <label htmlFor="cert-nombre" style={{ display: "block", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
+              Nombre que figurará en el certificado
+            </label>
+            <input
+              id="cert-nombre"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              maxLength={120}
+              style={{ width: "100%", maxWidth: 420, padding: "10px 12px", borderRadius: 4, border: "1px solid var(--borde)", background: "transparent", color: "var(--texto)", marginBottom: 12 }}
+            />
+            <div>
+              <button type="button" className="btn-primary" onClick={emitir} disabled={enviando} style={{ cursor: "pointer" }}>
+                {enviando ? "Emitiendo…" : "Obtener mi certificado"}
+              </button>
+            </div>
+            {error && <p role="alert" style={{ fontSize: 13, color: "#e5655a", marginTop: 10 }}>{error}</p>}
+          </>
+        ) : (
+          <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>
+            Cuando hayas visto los {p.leccionesTotal} vídeos podrás pedirlo aquí.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
