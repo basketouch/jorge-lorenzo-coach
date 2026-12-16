@@ -26,6 +26,8 @@ export type Entidad = {
   nombreJuntoAlLogo?: boolean;
   // Nombre propio sin artículo («de Basket De Elite», no «de la Basket De Elite»). Para creadores y canales.
   sinArticulo?: boolean;
+  // Nota de horas centrada en el certificado: para entidades que ya han dicho que aceptan el certificado como formación complementaria.
+  notaCertificado?: boolean;
   // Sin nota de horas complementarias ni asterisco: para colaboraciones sin reconocimiento de formación (no son federaciones).
   sinNotaHoras?: boolean;
   // Presentación breve de la entidad (2-3 líneas). Sin texto, la página muestra uno de ejemplo.
@@ -74,6 +76,7 @@ export const entidades: Entidad[] = [
     nombreCorto: "FBPA",
     logo: "/colaboraciones/fbpa.png",
     codigo: "FBPA",
+    notaCertificado: true,
     tipo: "Federación",
     titular: "para los Entrenadores Asturianos.",
     palmaresExtra: [{ icon: "🏆", title: "Entrenador del Año FBPA", sub: "2017" }],

@@ -27,6 +27,12 @@ export function avisoCorto(entidad: Entidad): string {
 // Nota a pie de la página (a la que lleva el asterisco).
 export function notaHoras(entidad: Entidad): string {
   const n = nombreConArticulo(entidad);
+  if (entidad.notaCertificado) {
+    return (
+      `Al ver los 52 vídeos recibes un certificado de formación completada de 24 h 09 min, que puedes presentar ${n.a} ` +
+      `como formación complementaria. Tus datos de pago no se comparten.`
+    );
+  }
   return (
     `Puedes solicitar ${n.a} que tenga en cuenta las horas del curso como formación complementaria; su ` +
     `reconocimiento depende siempre ${n.de}. Para ello, ${n.el} podrá recibir un resumen de tu avance en el curso ` +
