@@ -154,10 +154,12 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
                 <label className={styles.noteLabel} style={label}>NOTA PARA JORGE <span style={{ color: "#78756e", fontWeight: 600 }}>(opcional)</span><textarea maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} style={{ ...input, minHeight: 66, resize: "vertical" }} placeholder="Qué te gustaría trabajar en la sesión…" /></label>
               </div>
               {usuario && <p style={{ ...muted, fontSize: 12 }}>Has iniciado sesión como {usuario.email}: la reserva queda a tu nombre y recibirás aquí los detalles.</p>}
-              <label style={consentStyle}>
-                <input type="checkbox" checked={insideLife} onChange={(event) => setInsideLife(event.target.checked)} />
-                <span style={consentText}>{INSIDE_LIFE_CONSENT_TEXT}</span>
-              </label>
+              {service.acceso !== "alumnos" && (
+                <label style={consentStyle}>
+                  <input type="checkbox" checked={insideLife} onChange={(event) => setInsideLife(event.target.checked)} />
+                  <span style={consentText}>{INSIDE_LIFE_CONSENT_TEXT}</span>
+                </label>
+              )}
             </section>
             {notice && <p role="status" style={{ color: notice.startsWith("Reserva confirmada") ? "#75dfa1" : "#ef9188", fontWeight: 700, lineHeight: 1.5 }}>{notice}</p>}
             <button disabled={saving || !selected || loading} style={{ ...confirm, opacity: saving || !selected || loading ? .55 : 1 }}>{saving ? (isPaid ? "Abriendo pago…" : "Confirmando…") : isPaid ? `Continuar al pago · ${price}` : "Confirmar reserva"}</button>
