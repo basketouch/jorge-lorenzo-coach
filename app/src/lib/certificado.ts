@@ -99,3 +99,19 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
       : null,
   };
 }
+
+/** Texto del certificado: lo comparten la página pública y el PDF para que digan siempre lo mismo. */
+export function textoCertificado(minutosVideo: number, minutosSesion: number) {
+  const total = minutosVideo + minutosSesion;
+  return {
+    curso: "El Laboratorio del Entrenador 25/26",
+    descripcion: "formación online de baloncesto sobre defensa, ataque, planificación de entrenamientos y scouting.",
+    totalLabel: formatMinutos(total),
+    modalidad: "online, en vídeo bajo demanda",
+    duracion:
+      minutosSesion > 0
+        ? `${formatMinutos(minutosVideo)} de vídeo y ${formatMinutos(minutosSesion)} de sesión individual con el autor`
+        : `${formatMinutos(minutosVideo)} de vídeo`,
+    emite: "Jorge Lorenzo · El Laboratorio del Entrenador",
+  };
+}
