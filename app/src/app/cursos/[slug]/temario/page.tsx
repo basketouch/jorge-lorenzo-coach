@@ -1,3 +1,4 @@
+import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteNav from "@/components/SiteNav";
@@ -52,7 +53,7 @@ export default async function TemarioPage({ params }: { params: Promise<{ slug: 
             Qué hay dentro, vídeo a vídeo.
           </h2>
           <p style={{ fontSize: 17, color: "var(--texto-suave)", lineHeight: 1.7, marginBottom: 12 }}>
-            {capitulos.length} capítulos y {totalVideos} vídeos. De cada uno puedes leer de qué trata y qué objetivos persigue. Los resúmenes describen lo que Jorge Lorenzo explica en cada vídeo; el curso no incluye evaluación.
+            {capitulos.length} capítulos y {totalVideos} vídeos, más una clase individual conmigo al terminar. De cada vídeo puedes leer de qué trata y qué objetivos persigue. Los resúmenes describen lo que Jorge Lorenzo explica en cada vídeo; el curso no incluye evaluación.
           </p>
         </div>
       </div>
@@ -146,6 +147,8 @@ export default async function TemarioPage({ params }: { params: Promise<{ slug: 
               </div>
             </article>
           ))}
+
+          <ClaseIndividualAviso style={{ marginBottom: 28 }} />
 
           <div style={{ padding: "28px 32px", background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.2)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
             <div>

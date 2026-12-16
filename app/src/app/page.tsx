@@ -1,3 +1,4 @@
+import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -341,7 +342,8 @@ export default async function Home() {
               </div>
             </div>
             <div className="laboratorio-footer">
-              <p className="laboratorio-horas">+19 horas de formación aplicada, basada en situaciones reales de pista.</p>
+              <p className="laboratorio-horas">24 h 09 min de formación aplicada, basada en situaciones reales de pista: 23 h 24 min de vídeo y una clase individual conmigo.</p>
+              <ClaseIndividualAviso compacto style={{ margin: "18px 0 6px" }} />
 
               {/* Bloque precio + urgencia */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24 }}>

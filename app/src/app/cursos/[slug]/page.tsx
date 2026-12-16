@@ -1,3 +1,4 @@
+import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
@@ -95,6 +96,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
               </div>
             ))}
           </div>
+          {curso.slug === "laboratorio-2526" && <ClaseIndividualAviso style={{ marginTop: 28, maxWidth: 620 }} />}
         </div>
       </div>
 
