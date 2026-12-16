@@ -77,7 +77,7 @@ export default function CertificadoPanel(p: Props) {
           ) : (
             <>
               <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 12px" }}>
-                Es el último paso del curso: una conversación individual por videollamada para repasar lo que más te ha servido y aplicarlo con tu equipo. No tiene coste.
+                Forma parte de tu curso: una conversación individual por videollamada para repasar lo que más te ha servido y aplicarlo con tu equipo. No tiene coste y puedes pedir tu certificado sin esperar a hacerla.
               </p>
               <Link href={`/mentoria/${p.sesion.slug}`} className="btn-secondary">Reservar mi clase</Link>
             </>
