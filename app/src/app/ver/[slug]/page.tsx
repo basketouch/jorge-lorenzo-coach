@@ -1,9 +1,13 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase-server";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import ModuloAccordion from "./ModuloAccordion";
 import NavBar from "@/components/NavBar";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { estadoCertificado, formatMinutos, MINUTOS_VIDEO_LABORATORIO } from "@/lib/certificado";
+import CertificadoPanel from "./CertificadoPanel";
 
 export default async function PlayerIndex({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -41,6 +45,50 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
     .select("leccion_id, completada")
     .eq("user_id", user.id);
 
+  // Certificado y sesión de cierre: solo en El Laboratorio del Entrenador y con el curso completo.
+  let certificadoPanel: ReactNode = null;
+  if (slug === "laboratorio-2526" && acceso) {
+    const admin = createAdminClient();
+    const estado = await estadoCertificado(admin, user.id, curso.id);
+    // Si ya hay certificado y la sesión se ha realizado después, se actualizan las horas.
+    if (estado.certificado && !estado.certificado.revocado && estado.certificado.minutosSesion !== estado.minutosSesion) {
+      await admin
+        .from("certificados")
+        .update({ minutos_sesion: estado.minutosSesion, actualizado_en: new Date().toISOString() })
+        .eq("codigo", estado.certificado.codigo);
+      estado.certificado.minutosSesion = estado.minutosSesion;
+    }
+    const { data: perfil } = await supabase.from("usuarios").select("nombre, apellido").eq("id", user.id).maybeSingle();
+    const nombreInicial = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(" ");
+    const duracionSesion = estado.sesion?.duracionMinutos ?? 0;
+    const sinSesion = formatMinutos(MINUTOS_VIDEO_LABORATORIO);
+    const conSesion = formatMinutos(MINUTOS_VIDEO_LABORATORIO + duracionSesion);
+    if (!estado.certificado?.revocado) {
+      certificadoPanel = (
+        <CertificadoPanel
+          leccionesTotal={estado.leccionesTotal}
+          leccionesVistas={estado.leccionesVistas}
+          elegible={estado.elegible}
+          nombreInicial={nombreInicial}
+          sesion={estado.sesion ? { slug: estado.sesion.servicioSlug, titulo: estado.sesion.titulo, duracionLabel: formatMinutos(duracionSesion) } : null}
+          sesionRealizada={estado.minutosSesion > 0}
+          reservaPendienteLabel={
+            estado.reservaPendiente
+              ? new Date(estado.reservaPendiente.fechaInicio).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })
+              : null
+          }
+          certificado={
+            estado.certificado
+              ? { codigo: estado.certificado.codigo, horasLabel: formatMinutos(estado.certificado.minutosVideo + estado.certificado.minutosSesion) }
+              : null
+          }
+          horasSinSesion={sinSesion}
+          horasConSesion={conSesion}
+        />
+      );
+    }
+  }
+
   const modulos = curso.modulos?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden);
   const primeraLeccion = modulos?.[0]?.lecciones_curso?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden)[0];
 
@@ -69,6 +117,8 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
               Empezar →
             </Link>
           )}
+
+          {certificadoPanel}
 
           <ModuloAccordion
             modulos={modulos ?? []}
