@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { slug } = await params;
     const body = await request.json() as { nombre?: string; email?: string; inicio?: string; mensaje?: string; inside_life?: boolean };
     const nombre = body.nombre?.trim() || "";
-    const email = body.email?.trim().toLowerCase() || "";
+    let email = body.email?.trim().toLowerCase() || "";
     if (nombre.length < 2 || nombre.length > 100) throw new Error("Escribe tu nombre completo.");
     if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) throw new Error("Escribe un email válido.");
     if (!body.inicio || Number.isNaN(new Date(body.inicio).getTime())) throw new Error("Elige un horario disponible.");
@@ -40,6 +40,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
+    // Con sesión iniciada la reserva va siempre al email de la cuenta.
+    if (user?.email) email = user.email.toLowerCase();
     if (service.acceso === "alumnos") {
       if (!user) return NextResponse.json({ error: "Inicia sesión con tu cuenta de alumno para reservar esta mentoría." }, { status: 401 });
       const { data: purchase } = await admin.from("compras").select("id").eq("user_id", user.id).eq("curso_id", service.curso_id).maybeSingle();
