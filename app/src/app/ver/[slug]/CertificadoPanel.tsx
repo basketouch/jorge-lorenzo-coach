@@ -23,6 +23,8 @@ export default function CertificadoPanel(p: Props) {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const porcentaje = p.leccionesTotal ? Math.round((p.leccionesVistas / p.leccionesTotal) * 100) : 0;
+  const disponible = p.elegible || p.certificado !== null;
+  const faltan = p.leccionesTotal - p.leccionesVistas;
 
   async function emitir() {
     setError(null);
@@ -49,7 +51,19 @@ export default function CertificadoPanel(p: Props) {
   return (
     <section style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: "24px 28px", marginBottom: 40, background: "rgba(201,168,76,0.04)" }}>
       <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>Tu certificado</p>
-      <h3 style={{ fontSize: 20, marginBottom: 16 }}>Certificado de formación completada</h3>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+        <h3 style={{ fontSize: 20, margin: 0 }}>Certificado de formación completada</h3>
+        <span
+          style={{
+            fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "5px 12px", borderRadius: 999,
+            color: disponible ? "#6fcf97" : "var(--texto-suave)",
+            border: `1px solid ${disponible ? "#6fcf97" : "var(--borde)"}`,
+            background: disponible ? "rgba(111,207,151,0.08)" : "transparent",
+          }}
+        >
+          {disponible ? "Disponible" : "No disponible"}
+        </span>
+      </div>
 
       {p.sesion && (
         <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 16px" }}>
@@ -88,7 +102,6 @@ export default function CertificadoPanel(p: Props) {
       <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 16 }}>
         {p.certificado ? (
           <>
-            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 12px" }}>Tu certificado está emitido: {p.certificado.horasLabel} de formación.</p>
             <Link href={`/certificado/${p.certificado.codigo}`} className="btn-primary" style={{ display: "inline-block" }}>Ver y descargar mi certificado</Link>
           </>
         ) : p.elegible ? (
@@ -115,7 +128,7 @@ export default function CertificadoPanel(p: Props) {
           </>
         ) : (
           <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>
-            Cuando hayas visto los {p.leccionesTotal} vídeos podrás pedirlo aquí.
+            Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.
           </p>
         )}
       </div>
