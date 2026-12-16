@@ -25,12 +25,11 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
   const admin = createAdminClient();
   const { data: cert } = await admin
     .from("certificados")
-    .select("codigo, nombre, minutos_video, minutos_sesion, umbral_visionado, emitido_en, actualizado_en, revocado, cursos(titulo)")
+    .select("codigo, nombre, minutos_video, minutos_sesion, umbral_visionado, emitido_en, actualizado_en, revocado")
     .eq("codigo", codigo.toUpperCase())
     .maybeSingle();
   if (!cert) notFound();
 
-  const curso = (Array.isArray(cert.cursos) ? cert.cursos[0] : cert.cursos) as { titulo: string } | null;
   const total = cert.minutos_video + cert.minutos_sesion;
   const url = `${SITIO}/certificado/${cert.codigo}`;
   const qr = await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#1a1a1a", light: "#0000" } });
@@ -63,7 +62,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
         @media print {
           .cert-page { background: #fff; padding: 0; min-height: 0; }
           .cert-hoja { max-width: none; width: 297mm; height: 210mm; aspect-ratio: auto; }
-          .no-print { display: none !important; }
+          .no-print, [role="dialog"] { display: none !important; }
         }
       `}</style>
 
@@ -83,7 +82,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
               {cert.nombre}
             </p>
             <p style={{ fontSize: "clamp(13px, 1.5vw, 16px)", lineHeight: 1.6, maxWidth: 640, margin: "16px auto 0", color: ink }}>
-              ha completado todos los vídeos de <strong style={{ fontWeight: 600 }}>{curso?.titulo ?? "El Laboratorio del Entrenador 25/26"}</strong>,
+              ha completado todos los vídeos de <strong style={{ fontWeight: 600 }}>El Laboratorio del Entrenador 25/26</strong>,
               formación online de baloncesto sobre defensa, ataque, planificación de entrenamientos y scouting.
             </p>
           </div>

@@ -5,7 +5,7 @@ import WhatsAppFlotante from "./WhatsAppFlotante";
 
 // Rutas sin botón: zonas privadas o de compra, la bio (ya tiene su icono) y las páginas de entidad
 // (llevan su propio botón con el mensaje de la entidad).
-const SIN_BOTON = ["/admin", "/login", "/nueva-contrasena", "/cuenta", "/gracias", "/video", "/whatsapp", "/english", "/colaboraciones", "/bio", "/drills/activar"];
+const SIN_BOTON = ["/admin", "/login", "/nueva-contrasena", "/cuenta", "/gracias", "/video", "/whatsapp", "/english", "/colaboraciones", "/certificado", "/bio", "/drills/activar"];
 
 function mensajeSegunRuta(ruta: string): string {
   if (ruta.startsWith("/black-friday-laboratorio") || ruta.startsWith("/el-laboratorio") || ruta.startsWith("/cursos")) {
