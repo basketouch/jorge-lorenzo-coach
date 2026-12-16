@@ -51,6 +51,12 @@ export default function CertificadoPanel(p: Props) {
       <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>Tu certificado</p>
       <h3 style={{ fontSize: 20, marginBottom: 16 }}>Certificado de formación completada</h3>
 
+      {p.sesion && (
+        <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 16px" }}>
+          El curso completo son <strong style={{ color: "var(--texto)" }}>{p.horasConSesion}</strong>: {p.horasSinSesion} de vídeo y una clase individual de {p.sesion.duracionLabel} con Jorge.
+        </p>
+      )}
+
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
           <span>Vídeos vistos (al menos al 90 %)</span>
@@ -63,17 +69,17 @@ export default function CertificadoPanel(p: Props) {
 
       {p.sesion && (
         <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 16, marginBottom: 20 }}>
-          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Sesión de cierre con Jorge · {p.sesion.duracionLabel} · incluida</p>
+          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Tu clase individual con Jorge · {p.sesion.duracionLabel}</p>
           {p.sesionRealizada ? (
-            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Sesión realizada. Tu certificado suma {p.horasConSesion}.</p>
+            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Clase realizada.</p>
           ) : p.reservaPendienteLabel ? (
-            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Reservada para el {p.reservaPendienteLabel}. Cuando la hagamos, tu certificado pasará de {p.horasSinSesion} a {p.horasConSesion}.</p>
+            <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>Reservada para el {p.reservaPendienteLabel}.</p>
           ) : (
             <>
               <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 12px" }}>
-                Es opcional y no tiene coste. Si la haces, tu certificado pasa de {p.horasSinSesion} a {p.horasConSesion} de formación.
+                Forma parte de tu curso: una conversación individual por videollamada para repasar lo que más te ha servido y aplicarlo con tu equipo. No tiene coste y puedes pedir tu certificado sin esperar a hacerla.
               </p>
-              <Link href={`/mentoria/${p.sesion.slug}`} className="btn-secondary">Reservar sesión</Link>
+              <Link href={`/mentoria/${p.sesion.slug}`} className="btn-secondary">Reservar mi clase</Link>
             </>
           )}
         </div>
@@ -102,6 +108,9 @@ export default function CertificadoPanel(p: Props) {
                 {enviando ? "Emitiendo…" : "Obtener mi certificado"}
               </button>
             </div>
+            {p.sesion && !p.sesionRealizada && (
+              <p style={{ fontSize: 13, color: "var(--texto-suave)", margin: "12px 0 0" }}>Tu certificado recogerá también la clase individual cuando la hayamos hecho.</p>
+            )}
             {error && <p role="alert" style={{ fontSize: 13, color: "#e5655a", marginTop: 10 }}>{error}</p>}
           </>
         ) : (
