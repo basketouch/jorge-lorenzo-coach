@@ -73,7 +73,7 @@ function dibujarMosca(page: PDFPage, cx: number, cy: number, radio: number) {
   page.drawCircle({ x: cx, y: cy, size: radio, color: BANDA, borderColor: ORO_CLARO, borderWidth: 1.8 });
   const s = (radio * 1.6) / 256; // el símbolo ocupa casi todo el círculo
   const opciones = (extra: object) => ({ x: cx - 128 * s, y: cy + 128 * s, scale: s, ...extra });
-  const trazo = (ancho: number) => ({ borderColor: BLANCO, borderWidth: ancho * s, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
+  const trazo = (ancho: number) => ({ borderColor: BLANCO, borderWidth: ancho, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
   // líquido
   page.drawSvgPath("M55 202Q76 197 93 205Q127 218 161 204Q181 197 201 203L210 220H46Z", opciones({ color: ORO_CLARO, borderWidth: 0 }));
   // matraz
