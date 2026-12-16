@@ -110,6 +110,6 @@ export function textoCertificado(minutosVideo: number, minutosSesion: number) {
     modalidad: "online, en vídeo bajo demanda",
     /** Solo si la persona ha hecho la clase individual con el autor (reserva marcada como «realizada»). */
     clase: minutosSesion > 0 ? `${formatMinutos(minutosSesion)} con el autor, por videollamada` : null,
-    emite: "Jorge Lorenzo · El Laboratorio del Entrenador",
+    emite: "El Laboratorio del Entrenador · jorgelorenzo.coach",
   };
 }
