@@ -121,7 +121,7 @@ export default async function BlackFridayLaboratorio({ searchParams }: { searchP
         : []),
     { q: "¿El acceso es permanente?", a: "Sí. Es un pago único, sin suscripción y sin caducidad. Lo ves en jorgelorenzo.coach las veces que quieras." },
     { q: "¿Necesito ser miembro de la comunidad de Skool?", a: "No es necesario. Lo compras aquí y accedes en jorgelorenzo.coach, sin ninguna suscripción. Aun así, te recomiendo unirte a la comunidad de entrenadores en Skool: es donde comparto el contenido de cada semana y donde puedes preguntar, compartir y aprender con otros entrenadores." },
-    { q: "¿Qué incluye exactamente?", a: `${modules.length || 9} módulos, ${videoCount} vídeos y más de 23 horas: técnica individual, defensa, sistemas de ataque, spacing, planificación, scouting y el resumen de la temporada, charlas incluidas. Cada módulo termina con una charla grabada de una hora sobre lo que no sale en la pizarra: vestuario, presión, liderazgo, estadísticas, mentalidad defensiva y cierre de temporada.` },
+    { q: "¿Qué incluye exactamente?", a: `${modules.length || 9} módulos, ${videoCount} vídeos y más de 23 horas: técnica individual, defensa, sistemas de ataque, spacing, planificación, scouting y el resumen de la temporada, charlas incluidas. Cada módulo termina con una charla grabada de una hora sobre lo que no sale en la pizarra: vestuario, presión, liderazgo, estadísticas, mentalidad defensiva y cierre de temporada. Además, el curso incluye una clase individual conmigo de 45 min por videollamada, sin coste: 24 h 09 min en total, con certificado de formación completada.` },
   ];
   return (
     <main className={`${styles.page} ${phase === "oferta" ? styles.hasSticky : ""}`}>

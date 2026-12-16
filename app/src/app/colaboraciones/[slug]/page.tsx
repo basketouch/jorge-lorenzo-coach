@@ -1,3 +1,4 @@
+import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -176,6 +177,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <div><strong>23 h 24</strong><span>de vídeo</span></div>
             <div><strong>+ 45 min</strong><span>clase individual conmigo</span></div>
           </div>
+          <ClaseIndividualAviso compacto style={{ marginTop: 20 }} />
           <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 14 }}>
             <Link href={`/cursos/${CURSO}/temario`} style={{ color: "#d8b33f" }}>Ver el temario detallado →</Link>
           </p>
