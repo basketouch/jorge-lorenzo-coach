@@ -102,7 +102,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
           <h1>Condiciones especiales<br /><em>{entidad.titular ?? `para los miembros de ${corto}.`}{entidad.titularAsterisco && <a href="#nota-horas" style={{ color: "inherit", textDecoration: "none" }}>*</a>}</em></h1>
           <p className={styles.forWhom}>Para entrenadores que quieren llegar a cada sesión y a cada partido con las ideas claras.</p>
           <p className={styles.intro}>
-            {totalVideos} vídeos en {capitulos.length} capítulos y 23 h 24 min de formación en vídeo de Jorge Lorenzo: estilos de juego, defensa, técnica individual, sistemas de ataque, planificación de entrenamientos y scouting.
+            {totalVideos} vídeos en {capitulos.length} capítulos y 23 h 24 min de formación en vídeo de Jorge Lorenzo: estilos de juego, defensa, técnica individual, sistemas de ataque, planificación de entrenamientos y scouting. Incluye una clase individual conmigo de 45 min por videollamada (24 h 09 min en total) y un certificado de formación completada.
           </p>
           <p className={styles.credentials}><strong>Jorge Lorenzo</strong> · Campeón del Mundo 2019 y de Europa 2022 · Entrenador ayudante de la Selección Española 2017–2025</p>
 
@@ -174,6 +174,7 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <div><strong>{capitulos.length}</strong><span>capítulos</span></div>
             <div><strong>{totalVideos}</strong><span>vídeos</span></div>
             <div><strong>23 h 24</strong><span>de vídeo</span></div>
+            <div><strong>+ 45 min</strong><span>clase individual conmigo</span></div>
           </div>
           <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 14 }}>
             <Link href={`/cursos/${CURSO}/temario`} style={{ color: "#d8b33f" }}>Ver el temario detallado →</Link>

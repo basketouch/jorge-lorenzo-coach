@@ -13,7 +13,11 @@ const faqs = [
   },
   {
     q: "¿Qué incluye exactamente?",
-    a: "El archivo completo del Laboratorio del Entrenador 25/26: los módulos con todos sus vídeos de técnica, táctica y gestión, organizados para que los consultes cuando los necesites.",
+    a: "El archivo completo del Laboratorio del Entrenador 25/26: los módulos con todos sus vídeos de técnica, táctica y gestión, organizados para que los consultes cuando los necesites. Son 23 h 24 min de vídeo más una clase individual conmigo de 45 min por videollamada, incluida y sin coste: 24 h 09 min en total.",
+  },
+  {
+    q: "¿Hay certificado?",
+    a: "Sí. Cuando has visto todos los vídeos puedes descargar desde tu panel un certificado de formación completada, a tu nombre, con la duración total (24 h 09 min) y un código QR con el que cualquiera puede comprobar que es auténtico. El curso no incluye examen: lo que se comprueba es que has visto los vídeos.",
   },
   {
     q: "¿Qué diferencia hay entre comprarlo en la web o acceder por Skool?",
