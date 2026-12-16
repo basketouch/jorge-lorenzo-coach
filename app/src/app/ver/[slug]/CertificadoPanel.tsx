@@ -121,9 +121,6 @@ export default function CertificadoPanel(p: Props) {
                 {enviando ? "Emitiendo…" : "Obtener mi certificado"}
               </button>
             </div>
-            {p.sesion && !p.sesionRealizada && (
-              <p style={{ fontSize: 13, color: "var(--texto-suave)", margin: "12px 0 0" }}>Tu certificado recogerá también la clase individual cuando la hayamos hecho.</p>
-            )}
             {error && <p role="alert" style={{ fontSize: 13, color: "#e5655a", marginTop: 10 }}>{error}</p>}
           </>
         ) : (

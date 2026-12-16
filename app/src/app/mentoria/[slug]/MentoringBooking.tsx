@@ -36,12 +36,12 @@ function daysForMonth(month: string) {
   });
 }
 
-export default function MentoringBooking({ service }: { service: Service }) {
+export default function MentoringBooking({ service, usuario }: { service: Service; usuario: { email: string; nombre: string } | null }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(usuario?.nombre ?? "");
+  const [email, setEmail] = useState(usuario?.email ?? "");
   const [message, setMessage] = useState("");
   const [insideLife, setInsideLife] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -150,9 +150,10 @@ export default function MentoringBooking({ service }: { service: Service }) {
               <p style={eyebrow}>02 · Tus datos</p><h2 className={styles.stepTitle}>Para confirmar</h2>
               <div className={styles.formGrid}>
                 <label style={label}>NOMBRE<input required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} style={input} placeholder="Cómo quieres que te llame" /></label>
-                <label style={label}>EMAIL<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} style={input} placeholder="tu@email.com" /></label>
+                <label style={label}>EMAIL<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} readOnly={Boolean(usuario)} style={{ ...input, ...(usuario ? { opacity: .75 } : {}) }} placeholder="tu@email.com" /></label>
                 <label className={styles.noteLabel} style={label}>NOTA PARA JORGE <span style={{ color: "#78756e", fontWeight: 600 }}>(opcional)</span><textarea maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} style={{ ...input, minHeight: 66, resize: "vertical" }} placeholder="Qué te gustaría trabajar en la sesión…" /></label>
               </div>
+              {usuario && <p style={{ ...muted, fontSize: 12 }}>Has iniciado sesión como {usuario.email}: la reserva queda a tu nombre y recibirás aquí los detalles.</p>}
               <label style={consentStyle}>
                 <input type="checkbox" checked={insideLife} onChange={(event) => setInsideLife(event.target.checked)} />
                 <span style={consentText}>{INSIDE_LIFE_CONSENT_TEXT}</span>

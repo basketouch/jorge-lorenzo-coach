@@ -6,6 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Duración oficial del contenido en vídeo (catálogo académico): 23 h 24 min. Las lecciones no guardan su duración en la base de datos. */
 export const MINUTOS_VIDEO_LABORATORIO = 23 * 60 + 24;
+/** Clase individual de cierre: forma parte del curso, así que el total del certificado la incluye siempre. */
+export const MINUTOS_CLASE_CIERRE = 45;
 /** Porcentaje mínimo visto de cada vídeo para darlo por visto. */
 export const UMBRAL_VISIONADO = 90;
 
@@ -101,15 +103,15 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
 }
 
 /** Texto del certificado: lo comparten la página pública y el PDF para que digan siempre lo mismo. */
-export function textoCertificado(minutosVideo: number, minutosSesion: number) {
-  const total = minutosVideo + minutosSesion;
+export function textoCertificado(minutosVideo: number) {
+  const total = minutosVideo + MINUTOS_CLASE_CIERRE;
   return {
     curso: "El Laboratorio del Entrenador 25/26",
     descripcion: "formación online de baloncesto sobre defensa, ataque, planificación de entrenamientos y scouting.",
     totalLabel: formatMinutos(total),
     modalidad: "online, en vídeo bajo demanda",
-    /** Solo si la persona ha hecho la clase individual con el autor (reserva marcada como «realizada»). */
-    clase: minutosSesion > 0 ? `${formatMinutos(minutosSesion)} con el autor, por videollamada` : null,
+    /** La clase forma parte del curso (descripción del programa), no se afirma que la persona la haya hecho. */
+    clase: `${formatMinutos(MINUTOS_CLASE_CIERRE)} con el autor, por videollamada`,
     emite: "Jorge Lorenzo · jorgelorenzo.coach",
   };
 }

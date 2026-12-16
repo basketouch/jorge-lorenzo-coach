@@ -101,7 +101,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   const serifCursiva = await pdf.embedFont(StandardFonts.TimesRomanItalic);
   const sans = await pdf.embedFont(StandardFonts.Helvetica);
   const sansNegrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const t = textoCertificado(d.minutosVideo, d.minutosSesion);
+  const t = textoCertificado(d.minutosVideo);
 
   const texto = (s: string, x: number, y: number, font: PDFFont, size: number, color = TINTA) =>
     page.drawText(limpiar(s, font), { x, y, font, size, color });
@@ -170,7 +170,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
 
   // Ficha
   const ficha: [string, string][] = [["Modalidad:", t.modalidad]];
-  if (t.clase) ficha.push(["Clase individual:", t.clase]);
+  ficha.push(["Clase individual:", t.clase]);
   ficha.push(["Emite:", t.emite]);
   ficha.forEach(([etiqueta, valor], i) => {
     const y = 205 - i * 16;

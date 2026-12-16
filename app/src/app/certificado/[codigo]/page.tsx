@@ -40,7 +40,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
     );
   }
 
-  const t = textoCertificado(cert.minutos_video, cert.minutos_sesion);
+  const t = textoCertificado(cert.minutos_video);
   const url = `${SITIO}/certificado/${cert.codigo}`;
   const qr = await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#1a1a1a", light: "#0000" } });
 
@@ -105,7 +105,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
 
             <div style={{ fontSize: 13, lineHeight: 1.8, color: "#3a3a3a", margin: "18px 36px 0" }}>
               <div><strong style={{ fontWeight: 600 }}>Modalidad:</strong> {t.modalidad}</div>
-              {t.clase && <div><strong style={{ fontWeight: 600 }}>Clase individual:</strong> {t.clase}</div>}
+              <div><strong style={{ fontWeight: 600 }}>Clase individual:</strong> {t.clase}</div>
               <div><strong style={{ fontWeight: 600 }}>Emite:</strong> {t.emite}</div>
             </div>
 
