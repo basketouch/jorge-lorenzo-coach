@@ -1,17 +1,18 @@
 // PDF del certificado (A4 apaisado), dibujado con pdf-lib. Mismo contenido que la página pública /certificado/<código>.
 
-import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
+import { LineCapStyle, LineJoinStyle, PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
 import { textoCertificado } from "./certificado";
 
 const W = 841.89;
 const H = 595.28;
 const ORO = rgb(0.604, 0.455, 0.141);
-const ORO_CLARO = rgb(0.886, 0.753, 0.431);
+const ORO_CLARO = rgb(0.784, 0.655, 0.278); // oro mate corporativo #C8A747
+const BLANCO = rgb(0.965, 0.961, 0.941); // #F6F5F0
 const TINTA = rgb(0.1, 0.1, 0.1);
 const SUAVE = rgb(0.36, 0.36, 0.36);
 const PAPEL = rgb(0.984, 0.973, 0.945);
-const BANDA = rgb(0.078, 0.086, 0.106);
+const BANDA = rgb(0.09, 0.09, 0.09); // negro carbón #171717
 
 export type DatosCertificado = {
   nombre: string;
@@ -66,6 +67,29 @@ function estrella(cx: number, cy: number, r: number): string {
   return `M ${puntos.join(" L ")} Z`;
 }
 
+
+/** Mosca del Laboratorio (matraz con balón), versión blanco y oro, sobre un círculo negro carbón con aro dorado. */
+function dibujarMosca(page: PDFPage, cx: number, cy: number, radio: number) {
+  page.drawCircle({ x: cx, y: cy, size: radio, color: BANDA, borderColor: ORO_CLARO, borderWidth: 1.8 });
+  const s = (radio * 1.6) / 256; // el símbolo ocupa casi todo el círculo
+  const opciones = (extra: object) => ({ x: cx - 128 * s, y: cy + 128 * s, scale: s, ...extra });
+  const trazo = (ancho: number) => ({ borderColor: BLANCO, borderWidth: ancho * s, borderLineCap: LineCapStyle.Round, borderLineJoin: LineJoinStyle.Round });
+  // líquido
+  page.drawSvgPath("M55 202Q76 197 93 205Q127 218 161 204Q181 197 201 203L210 220H46Z", opciones({ color: ORO_CLARO, borderWidth: 0 }));
+  // matraz
+  page.drawSvgPath(
+    "M98 28H158Q165 28 165 35Q165 42 155 42V91L218 210Q228 230 206 230H50Q28 230 38 210L101 91V42Q91 42 91 35Q91 28 98 28Z",
+    opciones(trazo(9)),
+  );
+  page.drawSvgPath("M155 62H137M155 79H142", opciones(trazo(6)));
+  // balón (girado -25º)
+  page.drawSvgPath("M 87 155 A 41 41 0 1 0 169 155 A 41 41 0 1 0 87 155 Z", opciones(trazo(5)));
+  page.drawSvgPath(
+    "M 90.84 172.33 L 165.16 137.67 M 110.67 117.84 L 145.33 192.16 M 89.46 140.97 C 112.18 144.73 125.70 173.73 113.97 193.54 M 142.03 116.46 C 130.30 136.27 143.82 165.27 166.54 169.03",
+    opciones(trazo(5)),
+  );
+}
+
 export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle("Certificado de formación completada");
@@ -102,9 +126,8 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   texto("JORGE LORENZO COACH", 54, 541, sansNegrita, 9, ORO_CLARO);
   derecha(t.curso.toUpperCase(), W - 54, 541, sansNegrita, 9, ORO_CLARO);
 
-  // Sello con estrella (arriba a la derecha)
-  page.drawCircle({ x: W - 90, y: 478, size: 24, borderColor: ORO, borderWidth: 1.5 });
-  estrellaEn(W - 90, 478, 12);
+  // Mosca corporativa (arriba a la derecha)
+  dibujarMosca(page, W - 92, 470, 28);
 
   // Título
   textoCentrado("CERTIFICADO", 492, sansNegrita, 11, ORO);
@@ -146,11 +169,9 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   });
 
   // Ficha
-  const ficha: [string, string][] = [
-    ["Modalidad:", t.modalidad],
-    ["Duración:", t.duracion],
-    ["Emite:", t.emite],
-  ];
+  const ficha: [string, string][] = [["Modalidad:", t.modalidad]];
+  if (t.clase) ficha.push(["Clase individual:", t.clase]);
+  ficha.push(["Emite:", t.emite]);
   ficha.forEach(([etiqueta, valor], i) => {
     const y = 205 - i * 16;
     texto(etiqueta, margen, y, sansNegrita, 10.5);

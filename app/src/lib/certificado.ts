@@ -108,10 +108,8 @@ export function textoCertificado(minutosVideo: number, minutosSesion: number) {
     descripcion: "formación online de baloncesto sobre defensa, ataque, planificación de entrenamientos y scouting.",
     totalLabel: formatMinutos(total),
     modalidad: "online, en vídeo bajo demanda",
-    duracion:
-      minutosSesion > 0
-        ? `${formatMinutos(minutosVideo)} de vídeo y ${formatMinutos(minutosSesion)} de sesión individual con el autor`
-        : `${formatMinutos(minutosVideo)} de vídeo`,
+    /** Solo si la persona ha hecho la clase individual con el autor (reserva marcada como «realizada»). */
+    clase: minutosSesion > 0 ? `${formatMinutos(minutosSesion)} con el autor, por videollamada` : null,
     emite: "Jorge Lorenzo · El Laboratorio del Entrenador",
   };
 }

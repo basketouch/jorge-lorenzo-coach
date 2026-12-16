@@ -63,12 +63,22 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
       <div className="cert-hoja">
         <div style={{ border: `1px solid ${gold}`, padding: 4 }}>
           <div style={{ border: `2px solid ${gold}`, paddingBottom: 22, position: "relative" }}>
-            <div style={{ background: "#14161b", color: "#e2c06e", display: "flex", justifyContent: "space-between", gap: 12, padding: "14px 28px", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+            <div style={{ background: "#171717", color: "#C8A747", display: "flex", justifyContent: "space-between", gap: 12, padding: "14px 28px", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase" }}>
               <span>Jorge Lorenzo Coach</span>
               <span style={{ textAlign: "right" }}>{t.curso}</span>
             </div>
 
-            <div className="cert-sello" style={{ position: "absolute", right: 30, top: 70, width: 48, height: 48, borderRadius: "50%", border: `2px solid ${gold}`, color: gold, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }} aria-hidden="true">★</div>
+            <div className="cert-sello" style={{ position: "absolute", right: 30, top: 66, width: 58, height: 58, borderRadius: "50%", background: "#171717", border: "2px solid #C8A747", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+              <svg width="38" height="38" viewBox="0 0 256 256" fill="none" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M55 202Q76 197 93 205Q127 218 161 204Q181 197 201 203L210 220H46Z" fill="#C8A747" />
+                <path d="M98 28H158Q165 28 165 35Q165 42 155 42V91L218 210Q228 230 206 230H50Q28 230 38 210L101 91V42Q91 42 91 35Q91 28 98 28Z" stroke="#F6F5F0" strokeWidth="9" />
+                <path d="M155 62H137M155 79H142" stroke="#F6F5F0" strokeWidth="6" />
+                <g stroke="#F6F5F0" strokeWidth="5" transform="rotate(-25 128 155)">
+                  <circle cx="128" cy="155" r="41" />
+                  <path d="M87 155H169M128 114V196M99 126C118 139 118 171 99 184M157 126C138 139 138 171 157 184" />
+                </g>
+              </svg>
+            </div>
 
             <div style={{ textAlign: "center", padding: "26px 36px 0" }}>
               <div style={{ fontSize: 12, letterSpacing: "0.3em", textTransform: "uppercase", color: gold, fontWeight: 600 }}>Certificado</div>
@@ -95,7 +105,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
 
             <div style={{ fontSize: 13, lineHeight: 1.8, color: "#3a3a3a", margin: "18px 36px 0" }}>
               <div><strong style={{ fontWeight: 600 }}>Modalidad:</strong> {t.modalidad}</div>
-              <div><strong style={{ fontWeight: 600 }}>Duración:</strong> {t.duracion}</div>
+              {t.clase && <div><strong style={{ fontWeight: 600 }}>Clase individual:</strong> {t.clase}</div>}
               <div><strong style={{ fontWeight: 600 }}>Emite:</strong> {t.emite}</div>
             </div>
 
