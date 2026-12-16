@@ -65,6 +65,9 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
     ["Formato", "Formación online en vídeo"],
     ["Contenido", `${totalVideos} vídeos en ${capitulos.length} capítulos`],
     ["Duración total de vídeo", "23 h 24 min (15 h 05 min de clases y 8 h 19 min de charlas)"],
+    ["Clase individual", "45 min por videollamada con Jorge Lorenzo, incluida en el curso y sin coste"],
+    ["Duración total del curso", "24 h 09 min (vídeo y clase individual)"],
+    ["Certificado", "De formación completada, a nombre del alumno, cuando ha visto todos los vídeos; verificable con QR"],
     ...(federacion ? [["Evaluación", "El curso no incluye evaluación"]] : [["Precio público", PRECIO_PUBLICO]]),
   ];
 
@@ -95,7 +98,7 @@ export default function Dossier({ federacion }: { federacion: boolean }) {
           <Lista
             items={[
               <><B>Un ingreso por cada venta:</B> 25 € por cada miembro que compre con su código, sin inversión ni coste. Si prefiere no cobrarlo, lo comunica y los miembros mantienen igualmente su precio.</>,
-              <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 23 h 24 min de vídeo de Jorge Lorenzo, entrenador asistente de la Selección Española de 2017 a 2025.</>,
+              <><B>Un beneficio real para sus miembros:</B> 50 € menos ({PRECIO_ENTIDAD} en lugar de {PRECIO_PUBLICO}) en una formación de 24 h 09 min (23 h 24 min de vídeo y una clase individual) de Jorge Lorenzo, entrenador asistente de la Selección Española de 2017 a 2025, con certificado de formación completada.</>,
               ...(federacion
                 ? [<><B>Formación complementaria para sus entrenadores:</B> la federación puede valorar si reconoce las horas del curso. La decisión es siempre suya.</>]
                 : []),

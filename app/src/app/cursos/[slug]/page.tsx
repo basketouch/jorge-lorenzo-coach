@@ -293,6 +293,9 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                     `${modulos.length} módulos · ${totalLecciones} lecciones`,
                     "Acceso permanente",
                     "Vídeos en alta calidad",
+                    ...(curso.slug === "laboratorio-2526"
+                      ? ["Clase individual de 45 min con Jorge, por videollamada (sin coste)", "Certificado de formación completada: 24 h 09 min"]
+                      : []),
                   ].map((item) => (
                     <li key={item} style={{ fontSize: 13, color: "var(--texto-suave)", display: "flex", gap: 8, alignItems: "flex-start" }}>
                       <span style={{ color: "var(--oro)", flexShrink: 0 }}>✓</span> {item}
