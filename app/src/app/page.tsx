@@ -57,7 +57,6 @@ export default async function Home() {
           <a href="/cursos" className="nav-link">Cursos</a>
           <a href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</a>
           <a href="/drills" className="nav-link">Drill Lab</a>
-          <a href="/english" className="nav-link">English Coach</a>
           <a href="/herramientas" className="nav-link">Herramientas</a>
           <a href="/newsletter" className="nav-link">Inside Life</a>
           {user ? (
@@ -73,7 +72,6 @@ export default async function Home() {
           { label: "Cursos", href: "/cursos" },
           { label: "El Laboratorio", href: "/cursos/laboratorio-2526" },
           { label: "Drill Lab", href: "/drills" },
-          { label: "English Coach", href: "/english" },
           { label: "Herramientas", href: "/herramientas" },
           { label: "Inside Life", href: "/newsletter" },
           ...(user ? [{ label: "Mi cuenta", href: "/cuenta" }] : []),

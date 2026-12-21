@@ -122,7 +122,6 @@ export default async function DrillPage({ params }: Props) {
         <NavHamburger links={[
           { label: "Mi cuenta", href: "/cuenta" },
           { label: "Drill Lab", href: "/drills" },
-          { label: "English Coach", href: "/english" },
           { label: "Comunidad", href: "https://www.skool.com/jorge-lorenzo-coach/plans" },
         ]} />
       </nav>

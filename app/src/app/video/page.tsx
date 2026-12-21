@@ -10,7 +10,6 @@ const NAV_LINKS = [
   { label: "Comunidad", href: "/#niveles" },
   { label: "El Laboratorio", href: "/cursos/laboratorio-2526" },
   { label: "Drill Lab", href: "/drills" },
-  { label: "English Coach", href: "/english" },
 ];
 
 export default function VideoPage() {
