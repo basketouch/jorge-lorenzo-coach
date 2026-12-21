@@ -19,7 +19,7 @@ function load(file, dependencies = {}) {
 
 const project = "g-p-" + "a".repeat(32);
 const origin = "https://example.org";
-const client = load("app/english/EnglishClient.tsx", { "./english.css": {}, "./actions": {} });
+const client = load("app/english/EnglishClient.tsx", { "next/navigation": { useRouter: () => ({}) }, "./english.css": {}, "./actions": {} });
 const teacher = load("lib/english-teacher.ts");
 
 function session(id) {

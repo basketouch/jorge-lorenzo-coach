@@ -1,4 +1,4 @@
-import { englishTeacherUrl } from "@/lib/english-teacher";
+import { englishTeacherUrl, isEnglishOwner } from "@/lib/english-teacher";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import SiteNav from "@/components/SiteNav";
@@ -70,21 +70,30 @@ export default async function EnglishPage() {
     .eq("status", "approved")
     .order("created_at");
 
+  // Private phrases are read with the owner's session and never join the course.
+  const owner = isEnglishOwner(user.id);
+  const library = owner ? await supabase.from("ec_concepts")
+    .select("id, type, category, en, es, say, audio_url, context")
+    .eq("user_id", user.id)
+    .eq("type", "phrase")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false }) : undefined;
+
   // Load drills
   const { data: drills } = await admin
     .from("ec_drills")
-    .select("id, en, es, meta, goal_en, goal_es, setup_en, setup_es, setup_audio, steps, cues, coach_lang, corrections, coaching, mistakes, progression")
+    .select("id, order_index, en, es, meta, goal_en, goal_es, setup_en, setup_es, setup_audio, steps, cues, coach_lang, corrections, coaching, mistakes, progression")
     .eq("status", "approved")
     .order("order_index");
 
   // Load progress for members
-  let initialProgress: any[] = [];
+  let initialProgress = null;
   if (userAccessLevel === "member") {
-    const { data: prog } = await admin
+    const { data: prog, error } = await admin
       .from("ec_progress")
       .select("concept_id, level, streak, attempts, correct_count, next_review, last_seen")
       .eq("user_id", user.id);
-    initialProgress = prog ?? [];
+    if (!error) initialProgress = prog;
   }
 
   return (
@@ -92,12 +101,14 @@ export default async function EnglishPage() {
       <PwaRegister />
       <SiteNav />
       <EnglishClient
-        userId={user.id}
+        key={user.id}
         showTeacher={Boolean(englishTeacherUrl(user.id))}
+        personal={library ? library.data ?? null : undefined}
+        progressAvailable={initialProgress !== null}
         userAccessLevel={userAccessLevel}
         concepts={concepts ?? []}
-        initialProgress={initialProgress}
-        drills={(drills ?? []) as any}
+        initialProgress={initialProgress ?? []}
+        drills={drills ?? []}
       />
     </div>
   );
