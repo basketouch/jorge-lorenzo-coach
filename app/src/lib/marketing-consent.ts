@@ -6,10 +6,9 @@ export const MARKETING_CONSENT_VERSION = "jlc-marketing-web-v1";
 export const MARKETING_CONSENT_TEXT =
   "Quiero recibir novedades de Jorge Lorenzo por email. Puedo darme de baja cuando quiera.";
 
-/** Consentimiento específico mostrado al reservar una mentoría. */
-export const INSIDE_LIFE_CONSENT_VERSION = "inside-life-mentoria-v1";
-export const INSIDE_LIFE_CONSENT_TEXT =
-  "Quiero recibir Inside Life por email: ideas sobre baloncesto, liderazgo e innovación. Puedo darme de baja cuando quiera.";
+// Los formularios y las rutas comparten la versión para no aceptar textos antiguos en pestañas abiertas.
+export const NEWSLETTER_CONSENT_VERSION = "newsletter-baloncesto-web-v3";
+export const RECONFIRM_TEXT_VERSION = "reconfirmacion-baloncesto-v2";
 
 export type OrigenCaptacion = "registro" | "leccion" | "espera" | "sala" | "mentoria";
 

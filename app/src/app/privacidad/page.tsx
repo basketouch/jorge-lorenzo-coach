@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 
@@ -11,20 +12,20 @@ export default function PrivacidadPage() {
   return (
     <>
       <nav>
-        <a href="/" className="nav-logo">Jorge <span>Lorenzo</span></a>
+        <Link prefetch={false} href="/" className="nav-logo">Jorge <span>Lorenzo</span></Link>
         <div className="nav-links">
-          <a href="/#niveles" className="nav-link">Comunidad</a>
-          <a href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</a>
-          <a href="/newsletter" className="nav-link">Inside Life</a>
+          <Link prefetch={false} href="/#niveles" className="nav-link">Comunidad</Link>
+          <Link prefetch={false} href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</Link>
+          <Link prefetch={false} href="/newsletter" className="nav-link">Newsletter</Link>
           <a href="/login" className="nav-cta">Iniciar sesión</a>
         </div>
       </nav>
 
       <div style={{ paddingTop: 64 }}>
         <div className="container" style={{ maxWidth: 740, paddingTop: 32, paddingBottom: 64 }}>
-          <a href="/" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 20 }}>
+          <Link prefetch={false} href="/" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 20 }}>
             ← Volver
-          </a>
+          </Link>
 
           <p className="section-label">Legal</p>
           <h1 style={{ marginBottom: 4 }}>Política de Privacidad</h1>

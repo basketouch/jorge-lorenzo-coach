@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase-admin";
+import { NEWSLETTER_CONSENT_VERSION } from "@/lib/marketing-consent";
 import { NextResponse } from "next/server";
 import { normalizePhone, sendWhatsappConsentToHub } from "@/lib/whatsapp-consent";
 
@@ -11,7 +12,6 @@ const ALLOWED_ORIGINS =
     : ["https://www.jorgelorenzo.coach", "https://jorgelorenzo.coach", "http://localhost:3000"];
 const MIN_SUBMIT_MS = 2500; // por debajo de esto, es un bot rellenando el formulario al vuelo
 
-const NEWSLETTER_CONSENT_VERSION = "newsletter-web-v2";
 const HUB_NEWSLETTER_LIST = "newsletter-jorge-lorenzo";
 
 /**
@@ -38,7 +38,7 @@ async function sendSubscriptionToHub(input: { email: string; firstName: string; 
         email_marketing_consent: true,
         consent_text_version: NEWSLETTER_CONSENT_VERSION,
         preferred_language: "es",
-        payload: { contact_list: HUB_NEWSLETTER_LIST, asset: "newsletter", ...input.attribution },
+        payload: { ...input.attribution, contact_list: HUB_NEWSLETTER_LIST, asset: "newsletter" },
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
@@ -82,9 +82,11 @@ export async function POST(request: Request) {
   }
 
   // Envíos demasiado rápidos tras cargar la página: típico de bots que rellenan y envían el form al instante.
-  const renderedAt = typeof payload.renderedAt === "number" ? payload.renderedAt : null;
-  if (renderedAt !== null && Date.now() - renderedAt < MIN_SUBMIT_MS) {
-    return NextResponse.json({ ok: true });
+  if (payload.consentVersion !== NEWSLETTER_CONSENT_VERSION) {
+    return NextResponse.json({ error: "Recarga la página para ver el formulario actual." }, { status: 400 });
+  }
+  if (typeof payload.elapsedMs !== "number" || !Number.isFinite(payload.elapsedMs) || payload.elapsedMs < MIN_SUBMIT_MS) {
+    return NextResponse.json({ error: "Espera unos segundos y vuelve a intentarlo." }, { status: 429 });
   }
 
   const firstName = normalizedText(payload.nombre, 120);
@@ -96,12 +98,15 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const { data: existing } = await admin
+  const { data: existing, error: readError } = await admin
     .from("newsletter_subscribers")
     .select("metadata, source_list_ids")
     .eq("email", email)
     .maybeSingle();
 
+  if (readError) {
+    return NextResponse.json({ error: "No hemos podido comprobar tu suscripción." }, { status: 500 });
+  }
   const existingMetadata = existing?.metadata && typeof existing.metadata === "object"
     ? existing.metadata
     : {};
@@ -122,6 +127,7 @@ export async function POST(request: Request) {
         metadata: {
           ...existingMetadata,
           latest_form_submission_at: new Date().toISOString(),
+          latest_form_consent_version: NEWSLETTER_CONSENT_VERSION,
           latest_form_submission_source: "jorgelorenzo.coach/newsletter",
         },
         updated_at: new Date().toISOString(),
@@ -156,5 +162,5 @@ export async function POST(request: Request) {
     if (hub !== "saved") console.error("Móvil de la newsletter no guardado en el Hub:", hub);
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, saved: true });
 }

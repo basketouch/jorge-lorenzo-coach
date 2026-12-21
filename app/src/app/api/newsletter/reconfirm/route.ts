@@ -1,10 +1,8 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 import { syncNewsletterConsentToHub } from "@/lib/hub-newsletter-sync";
+import { RECONFIRM_TEXT_VERSION } from "@/lib/marketing-consent";
 
-// Versión del texto que ve la persona al reconfirmar (ver ReconfirmClient.tsx).
-// Si se cambia el texto de la página, cambiar también esta versión.
-const RECONFIRM_TEXT_VERSION = "reconfirmacion-v1";
 const RECONFIRM_SOURCE = "email_reconfirmacion_2026-12";
 
 export async function POST(request: Request) {
@@ -12,6 +10,9 @@ export async function POST(request: Request) {
 
   try {
     const payload = await request.json();
+    if (payload.consentVersion !== RECONFIRM_TEXT_VERSION) {
+      return NextResponse.json({ error: "Recarga la página para ver la confirmación actual." }, { status: 400 });
+    }
     token = typeof payload.token === "string" ? payload.token.trim() : "";
   } catch {
     return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   // Quien se dio de baja o está bloqueado no vuelve a la lista por pulsar un enlace antiguo.
   // Quien quedó "sin confirmar" al cerrar la reconfirmación sí puede confirmar tarde: es un clic
-  // suyo, con el mismo texto, y vuelve a estar activo.
+  // suyo, con el texto vigente, y vuelve a estar activo.
   if (subscriber.status !== "active" && subscriber.status !== "unconfirmed") {
     return NextResponse.json({ error: "Esta suscripción está dada de baja." }, { status: 409 });
   }
