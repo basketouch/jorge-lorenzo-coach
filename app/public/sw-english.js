@@ -1,44 +1,29 @@
-const CACHE = "english-coach-v1";
+// La página y los datos de sesión deben solicitarse siempre a la red.
+// Solo los iconos públicos pertenecen a la caché de English Coach.
+const CACHE = "english-coach-v2";
+const ICONS = ["/icons/english-192.png", "/icons/english-512.png"];
 
-const PRECACHE = [
-  "/english",
-  "/icons/english-192.png",
-  "/icons/english-512.png",
-];
-
-self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete("english-coach-v1").then(() => self.clients.claim()));
 });
 
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-
-  // Solo interceptar requests del mismo origen
-  if (url.origin !== self.location.origin) return;
-
-  // Supabase y API calls: siempre red, nunca cache
-  if (url.pathname.startsWith("/api") || url.hostname.includes("supabase")) return;
-
-  // Estrategia: Network first, cache como fallback
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        if (res.ok && e.request.method === "GET") {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      !ICONS.includes(url.pathname) || url.search) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && !response.redirected && response.headers.get("content-type")?.startsWith("image/")) {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
 });

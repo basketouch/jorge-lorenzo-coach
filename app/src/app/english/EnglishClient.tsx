@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import "./english.css";
-import { saveEcProgress } from "./actions";
+import { useRouter } from "next/navigation";
+import { addEnglishPhrase, saveEcProgress } from "./actions";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -13,10 +14,10 @@ interface Concept {
   en: string;
   es: string;
   say: string | null;
-  note: string | null;
+  note?: string | null;
   audio_url: string | null;
   context: string | null;
-  command: string | null;
+  command?: string | null;
 }
 
 interface DrillRow {
@@ -65,7 +66,8 @@ interface Progress {
 
 interface Props {
   showTeacher: boolean;
-  userId: string;
+  personal?: Concept[] | null;
+  progressAvailable: boolean;
   userAccessLevel: "free" | "member";
   concepts: Concept[];
   initialProgress: Progress[];
@@ -101,10 +103,8 @@ function Icon({ name, size = 22, stroke = 2 }: { name: string; size?: number; st
 
 // ─── Audio ───────────────────────────────────────────────────────────────────
 
-// audioUrl map: concept text → URL (populated from DB)
-const audioMap = new Map<string, string>();
-
-function useSpeak() {
+function useSpeak(concepts: Concept[]) {
+  const audioMap = useMemo(() => new Map(concepts.map(c => [c.en, c.audio_url])), [concepts]);
   const currentAudio = useRef<HTMLAudioElement | null>(null);
 
   return useCallback((text: string, opts: { onend?: () => void; audioUrl?: string } = {}) => {
@@ -132,9 +132,9 @@ function useSpeak() {
       || vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
     if (v) u.voice = v;
     u.lang = "en-US"; u.rate = 0.9; u.pitch = 1;
-    if (opts.onend) u.onend = opts.onend;
+    if (opts.onend) u.onend = u.onerror = opts.onend;
     speechSynthesis.speak(u);
-  }, []);
+  }, [audioMap]);
 }
 
 function SpeakBtn({ text, speak, big, audioUrl }: { text: string; speak: (t: string, o?: { onend?: () => void; audioUrl?: string }) => void; big?: boolean; audioUrl?: string }) {
@@ -152,30 +152,6 @@ function SpeakBtn({ text, speak, big, audioUrl }: { text: string; speak: (t: str
   );
 }
 
-// ─── SM-2 ────────────────────────────────────────────────────────────────────
-
-function calcNextReview(level: number): string {
-  const days = ({ 0: 1, 1: 2, 2: 4, 3: 8, 4: 16 } as Record<number, number>)[Math.min(level, 4)] ?? 1;
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
-}
-
-function applyAnswer(prog: Progress, correct: boolean): Progress {
-  const now = new Date().toISOString();
-  const nowPlus5 = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  const newLevel = correct ? Math.min(prog.level + 1, 4) : Math.max(prog.level - 1, 0);
-  return {
-    ...prog,
-    level: newLevel,
-    streak: correct ? prog.streak + 1 : 0,
-    attempts: prog.attempts + 1,
-    correct_count: prog.correct_count + (correct ? 1 : 0),
-    next_review: correct ? calcNextReview(newLevel) : nowPlus5,
-    last_seen: now,
-  };
-}
-
 function shuffle<T>(a: T[]): T[] {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) {
@@ -187,7 +163,8 @@ function shuffle<T>(a: T[]): T[] {
 
 // ─── Screens ─────────────────────────────────────────────────────────────────
 
-function HomeScreen({ go, speak, terms, phrases, showTeacher }: {
+function HomeScreen({ go, speak, terms, phrases, showTeacher, libraryCount }: {
+  libraryCount?: number;
   showTeacher: boolean;
   go: (tab: string) => void;
   speak: ReturnType<typeof useSpeak>;
@@ -216,6 +193,12 @@ function HomeScreen({ go, speak, terms, phrases, showTeacher }: {
             </span>
             <Icon name="external" size={18}/>
           </a>
+        )}
+        {libraryCount !== undefined && (
+          <button className="bb-library-shortcut" onClick={() => go("mine")}>
+            <Icon name="phrases" size={19}/> Mis frases · {libraryCount}
+            <span>Biblioteca</span><Icon name="chev" size={17}/>
+          </button>
         )}
         {phraseOfDay && (
           <div className="bb-card bb-feature">
@@ -322,15 +305,143 @@ function VocabScreen({ speak, concepts }: { speak: ReturnType<typeof useSpeak>; 
   );
 }
 
-function PhrasesScreen({ speak, concepts }: { speak: ReturnType<typeof useSpeak>; concepts: Concept[] }) {
+type CollectionProps = {
+  personal?: Concept[] | null;
+  mine: boolean;
+  onMine: (value: boolean) => void;
+};
+
+function Collection({ personal, mine, onMine, base }: CollectionProps & { base: string }) {
+  if (personal === null) return <p className="bb-lead" role="alert">No se han podido cargar tus frases. Recarga la página para volver a intentarlo.</p>;
+  if (!personal) return null;
+  return (
+    <div className="bb-seg bb-collection" role="group" aria-label="Colección">
+      <button className={!mine ? "on" : ""} aria-pressed={!mine} onClick={() => onMine(false)}>{base}</button>
+      <button className={mine ? "on" : ""} aria-pressed={mine} onClick={() => onMine(true)}>Mis frases · {personal.length}</button>
+    </div>
+  );
+}
+
+function searchable(s: string) {
+  return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’']/gu, "")
+    .replace(/[\p{P}\s]+/gu, " ").trim();
+}
+
+function LibraryTools({ items, progress, query, onQuery, onSaved, practice, reviewCount }: {
+  reviewCount: number;
+  items: Concept[];
+  progress?: Map<string, Progress>;
+  query: string;
+  onQuery: (value: string) => void;
+  onSaved: (item: Concept) => void;
+  practice?: () => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const levels = [0, 0, 0, 0, 0];
+  let attempts = 0, correct = 0, due = 0;
+  for (const item of items) {
+    const row = progress?.get(item.id);
+    attempts += row?.attempts ?? 0;
+    correct += row?.correct_count ?? 0;
+    levels[row?.level ?? 0]++;
+    if (!row?.next_review || Date.parse(row.next_review) <= now) due++;
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await addEnglishPhrase(form);
+      if (result.status === "invalid") {
+        setNotice("Revisa la frase en inglés y su traducción.");
+        return;
+      }
+      if (result.status === "duplicate") {
+        setNotice("Ya tienes esta frase. Se conserva tu progreso.");
+        onQuery(result.phrase);
+      } else {
+        onSaved(result.phrase);
+        onQuery("");
+        setNotice("Frase guardada en tu biblioteca.");
+      }
+      setAdding(false);
+    } catch {
+      setNotice("No se pudo confirmar el guardado. Comprueba tu conexión y vuelve a intentarlo.");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="bb-library">
+      {progress ? (
+        <details className="bb-card bb-stats">
+          <summary>Mi progreso <span>{due} por repasar</span></summary>
+          <p>{attempts} intentos · {correct} aciertos{attempts > 0 && ` · ${Math.round(100 * correct / attempts)} %`}</p>
+          {["Por aprender", "Primeros pasos", "En práctica", "Con soltura", "Consolidadas"].map((label, i) =>
+            <div className="bb-level" key={label}>
+              {label}<progress aria-label={label} max={items.length || 1} value={levels[i]} />{levels[i]}
+            </div>)}
+        </details>
+      ) : <p role="status">Progreso no disponible.</p>}
+      <div className="bb-library-actions">
+        {practice && reviewCount > 0 && (
+          <button type="button" className="bb-review" onClick={practice}>
+            <Icon name="practice" size={18}/> Repasar {Math.min(3, reviewCount)}
+          </button>
+        )}
+        <button type="button" aria-expanded={adding} disabled={busy}
+          onClick={() => { setAdding(!adding); setNotice(""); }}>
+          {adding ? "Cancelar" : "+ Añadir frase"}
+        </button>
+      </div>
+      {adding && <form className="bb-card" onSubmit={submit}>
+        <label>En inglés<input name="en" lang="en" required maxLength={300} /></label>
+        <label>En español<input name="es" required maxLength={300} /></label>
+        <label>Categoría<select name="category" defaultValue="Basketball">
+          <option value="Basketball">Baloncesto</option>
+          <option value="Coaching">Entrenamiento</option>
+          <option value="Business/Networking">Negocios y contactos</option>
+          <option value="Useful English">Inglés cotidiano</option>
+        </select></label>
+        <label>Cuándo la usarías (opcional)<input name="context" maxLength={300} /></label>
+        <button className="bb-review" type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar frase"}</button>
+      </form>}
+      {notice && <p role="status">{notice}</p>}
+      <input type="search" aria-label="Buscar en mis frases" placeholder="Buscar en inglés o español"
+        value={query} onChange={e => { onQuery(e.target.value); setNotice(""); }} />
+    </div>
+  );
+}
+
+function PhrasesScreen({ speak, concepts, personal, mine, onMine, practice, progress, onSaved }: CollectionProps & {
+  progress?: Map<string, Progress>;
+  onSaved: (item: Concept) => void;
+  speak: ReturnType<typeof useSpeak>;
+  concepts: Concept[];
+  practice?: (selection?: Concept[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const source = mine && personal ? personal : concepts;
   const groups = useMemo(() => {
     const map = new Map<string, Concept[]>();
-    concepts.filter(c => c.type === "phrase").forEach(c => {
+    const needle = mine ? searchable(query) : "";
+    source.filter(c => c.type === "phrase" && (!needle ||
+      [c.en, c.es, c.category, c.context].some(v => v && searchable(v).includes(needle)))).forEach(c => {
       if (!map.has(c.category)) map.set(c.category, []);
       map.get(c.category)!.push(c);
     });
     return Array.from(map.entries()).map(([cat, items]) => ({ cat, items }));
-  }, [concepts]);
+  }, [source, query, mine]);
+  const matches = mine && query.trim() ? groups.flatMap(group => group.items) : undefined;
 
   return (
     <div className="bb-scroll">
@@ -339,6 +450,13 @@ function PhrasesScreen({ speak, concepts }: { speak: ReturnType<typeof useSpeak>
         <h1 className="bb-h1">Frases</h1>
       </header>
       <div className="bb-pad">
+        <Collection personal={personal} mine={mine} onMine={onMine} base="Del curso" />
+        {mine && personal && <LibraryTools items={personal} progress={progress} query={query}
+          onQuery={setQuery} onSaved={onSaved} reviewCount={matches?.length ?? personal.length}
+          practice={practice && (() => practice(matches))} />}
+        {mine && personal && !groups.length && <p className="bb-lead">
+          {query ? "No hay frases que coincidan." : "Añade tu primera frase para empezar."}
+        </p>}
         {groups.map(({ cat, items }) => (
           <section key={cat} className="bb-group">
             <div className="bb-group-head">{cat}</div>
@@ -349,6 +467,9 @@ function PhrasesScreen({ speak, concepts }: { speak: ReturnType<typeof useSpeak>
                     <div className="bb-row-en sm">{p.en}</div>
                     <div className="bb-row-es">{p.es}</div>
                     {p.context && <div className="bb-context">{p.context}</div>}
+                    {mine && progress && <div className="bb-level-label">
+                      {progress.get(p.id)?.attempts ? `Nivel ${progress.get(p.id)?.level}/4 · ${progress.get(p.id)?.correct_count} de ${progress.get(p.id)?.attempts} aciertos` : "Sin practicar"}
+                    </div>}
                   </div>
                   <SpeakBtn text={p.en} speak={speak} />
                 </div>
@@ -428,7 +549,7 @@ function DrillScript({ drill, speak, back }: { drill: Drill; speak: ReturnType<t
           <div className="bb-cues-head"><Icon name="whistle" size={18}/> Para corregir en marcha</div>
           {drill.cues.map((c, i) => (
             <button key={i} className="bb-cue" onClick={() => speak(c.en, { audioUrl: c.audio_url ?? undefined })}>
-              <span className="bb-cue-en">"{c.en}"</span>
+              <span className="bb-cue-en">&quot;{c.en}&quot;</span>
               <span className="bb-cue-es">{c.es}</span>
             </button>
           ))}
@@ -555,26 +676,49 @@ function DrillsScreen({ speak, isMember, drills }: { speak: ReturnType<typeof us
   );
 }
 
-function FlashMode({ speak, terms, progressMap, onProgress }: {
+function useAnswer(onProgress: (id: string, p: Progress) => void) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef(false);
+  async function save(id: string, correct: boolean) {
+    if (pending.current) return false;
+    pending.current = true;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const row = await saveEcProgress(id, correct);
+      onProgress(id, row);
+      return true;
+    } catch {
+      setFailed(true);
+      return false;
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+  const alert = failed && <p className="bb-lead" role="alert">No se ha guardado la respuesta. Vuelve a intentarlo.</p>;
+  return { save, saving, alert };
+}
+
+function FlashMode({ speak, terms: deck, progressMap, onProgress }: {
   speak: ReturnType<typeof useSpeak>;
   terms: Concept[];
   progressMap: Map<string, Progress>;
   onProgress: (id: string, p: Progress) => void;
 }) {
-  const deck = useMemo(() => shuffle(terms).slice(0, 20), [terms]);
+  const { save, saving, alert } = useAnswer(onProgress);
   const [i, setI] = useState(0);
   const [flip, setFlip] = useState(false);
   const [fading, setFading] = useState(false);
   const [known, setKnown] = useState(0);
 
   const card = deck[i % deck.length];
-  const progress = progressMap.get(card?.id) ?? { concept_id: card?.id ?? "", level: 0, streak: 0, attempts: 0, correct_count: 0, next_review: new Date().toISOString(), last_seen: new Date().toISOString() };
-
+  const progress = progressMap.get(card?.id);
   const next = async (correct: boolean) => {
-    const updated = applyAnswer(progress, correct);
-    onProgress(card.id, updated);
-    if (correct) setKnown(k => k + 1);
-    try { await saveEcProgress(card.id, updated); } catch {}
+    if (!card || !flip || fading || !await save(card.id, correct)) return;
+    if ((i + 1) % deck.length === 0) setKnown(0);
+    else if (correct) setKnown(k => k + 1);
     setFlip(false);
     setFading(true);
     setTimeout(() => { setI(v => v + 1); setFading(false); }, 320);
@@ -583,28 +727,31 @@ function FlashMode({ speak, terms, progressMap, onProgress }: {
   if (!card) return null;
 
   return (
-    <div className="bb-practice">
+    <div className={"bb-practice" + (card.type === "phrase" ? " bb-long" : "")}>
       <div className="bb-prog"><span style={{ width: `${((i % deck.length) / deck.length) * 100}%` }}/></div>
       <div className="bb-prog-label">{(i % deck.length) + 1} / {deck.length} · {known} acertadas</div>
-      <div className={"bb-flash" + (flip ? " flipped" : "")} role="button" onClick={() => { if (!flip && !fading) { setFlip(true); speak(card.en); } }}>
+      <div className={"bb-flash" + (flip ? " flipped" : "")} role={flip ? undefined : "button"} tabIndex={flip ? -1 : 0}
+        onKeyDown={e => { if (!flip && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.currentTarget.click(); } }}
+        onClick={() => { if (!flip && !fading) { setFlip(true); speak(card.en); } }}>
         <div className="bb-flash-inner">
-          <div className="bb-flash-face front">
+          <div className="bb-flash-face front" inert={flip}>
             {!fading && <>
               <div className="bb-flash-tag">Dilo en inglés</div>
               <div className="bb-flash-es">{card.es}</div>
               <div className="bb-flash-hint">Toca para ver la respuesta</div>
             </>}
           </div>
-          <div className="bb-flash-face back">
+          <div className="bb-flash-face back" inert={!flip}>
             <div className="bb-flash-tag">{card.category}</div>
             <div className="bb-flash-en">{card.en}</div>
             {card.say && <div className="bb-say big">{card.say}</div>}
-            <div style={{ fontSize: "12px", color: "#6C7382", marginTop: "8px" }}>Nivel {progress.level}/4 · {progress.streak} racha</div>
+            <div style={{ fontSize: "12px", color: "#6C7382", marginTop: "8px" }}>Nivel {progress?.level ?? 0}/4 · Racha de {progress?.streak ?? 0}</div>
             <div className="bb-flash-speak"><SpeakBtn text={card.en} speak={speak} big/></div>
           </div>
         </div>
       </div>
-      <div className={"bb-rate" + (flip ? " show" : "")}>
+      {alert}
+      <div className={"bb-rate" + (flip ? " show" : "")} inert={!flip || saving}>
         <button className="bb-rate-btn again" onClick={() => next(false)}><Icon name="refresh" size={18}/> Otra vez</button>
         <button className="bb-rate-btn got" onClick={() => next(true)}><Icon name="check" size={18}/> La sé</button>
       </div>
@@ -612,41 +759,37 @@ function FlashMode({ speak, terms, progressMap, onProgress }: {
   );
 }
 
-function ListenMode({ speak, terms, progressMap, onProgress }: {
+function ListenMode({ speak, terms: deck, onProgress, onNext }: {
+  onNext?: () => void;
   speak: ReturnType<typeof useSpeak>;
   terms: Concept[];
   progressMap: Map<string, Progress>;
   onProgress: (id: string, p: Progress) => void;
 }) {
-  const deck = useMemo(() => shuffle(terms).slice(0, 20), [terms]);
+  const { save, saving, alert } = useAnswer(onProgress);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<Concept | null>(null);
 
   const correct = deck[i % deck.length];
-  const progress = progressMap.get(correct?.id) ?? { concept_id: correct?.id ?? "", level: 0, streak: 0, attempts: 0, correct_count: 0, next_review: new Date().toISOString(), last_seen: new Date().toISOString() };
-
   const options = useMemo(() => {
     if (!correct) return [];
-    const others = shuffle(deck.filter(d => d.es !== correct.es)).slice(0, 2);
+    const different = new Map(deck.filter(d => d.es !== correct.es && d.en !== correct.en).map(d => [d.es, d]));
+    const others = shuffle(Array.from(different.values())).slice(0, 2);
     return shuffle([correct, ...others]);
-  }, [i, deck, correct]);
+  }, [deck, correct]);
 
   useEffect(() => {
     if (!correct) return;
     const t = setTimeout(() => speak(correct.en), 280);
     return () => clearTimeout(t);
-  }, [i, correct?.en]);
+  }, [i, correct, speak]);
 
   const pick = async (o: Concept) => {
-    if (picked || !correct) return;
-    const got = o.es === correct.es;
-    const updated = applyAnswer(progress, got);
-    onProgress(correct.id, updated);
-    setPicked(o);
-    try { await saveEcProgress(correct.id, updated); } catch {}
+    if (picked || !correct || saving) return;
+    if (await save(correct.id, o.es === correct.es)) setPicked(o);
   };
 
-  const next = () => { setPicked(null); setI(v => v + 1); };
+  const next = () => { setPicked(null); setI(v => v + 1); onNext?.(); };
 
   if (!correct) return null;
 
@@ -658,7 +801,8 @@ function ListenMode({ speak, terms, progressMap, onProgress }: {
           <Icon name="speaker" size={30}/> <span>Escuchar de nuevo</span>
         </button>
       </div>
-      <div className="bb-opts">
+      {alert}
+      <div className="bb-opts" inert={saving}>
         {options.map((o) => {
           let cls = "bb-opt";
           if (picked) {
@@ -679,7 +823,43 @@ function ListenMode({ speak, terms, progressMap, onProgress }: {
   );
 }
 
-function PracticeScreen({ speak, terms, progressMap, onProgress, isMember }: {
+// Mantener el orden de la sesión mientras cambia el progreso de cada ficha.
+function PracticeDeck({ speak, terms, progressMap, onProgress, mode }: {
+  speak: ReturnType<typeof useSpeak>;
+  terms: Concept[];
+  progressMap: Map<string, Progress>;
+  onProgress: (id: string, p: Progress) => void;
+  mode: "flash" | "listen";
+}) {
+  const [deck] = useState(() => {
+    if (terms[0].type === "term") return shuffle(terms).slice(0, 20);
+    const due = (c: Concept) => Date.parse(progressMap.get(c.id)?.next_review ?? "") || 0;
+    const now = Date.now();
+    const priority = (c: Concept) => {
+      const row = progressMap.get(c.id);
+      if (due(c) > now) return 2;
+      return row?.attempts && !row.streak ? 0 : 1;
+    };
+    return shuffle(terms).sort((a, b) => priority(a) - priority(b) || due(a) - due(b)).slice(0, 3);
+  });
+  const [answered, setAnswered] = useState(0);
+  const [round, setRound] = useState(0);
+  const advance = () => { if (deck[0].type === "phrase") setAnswered(n => n + 1); };
+  if (answered === deck.length) return (
+    <div className="bb-card bb-finish" role="status">
+      <h2>Repaso completado</h2>
+      <p>{answered === 1 ? "Una frase repasada" : `${answered} frases repasadas`}. Progreso guardado.</p>
+      <button className="bb-cta" onClick={() => { setAnswered(0); setRound(n => n + 1); }}>Repetir estas tarjetas</button>
+    </div>
+  );
+  const shared = { speak, terms: deck, progressMap, onProgress };
+  return mode === "listen"
+    ? <ListenMode key={round} {...shared} onNext={advance} />
+    : <FlashMode key={round} {...shared} onProgress={(id, row) => { onProgress(id, row); advance(); }} />;
+}
+
+function PracticeScreen({ speak, terms, progressMap, onProgress, isMember, personal, mine, onMine, selection }: CollectionProps & {
+  selection?: Concept[];
   speak: ReturnType<typeof useSpeak>;
   terms: Concept[];
   progressMap: Map<string, Progress>;
@@ -688,6 +868,9 @@ function PracticeScreen({ speak, terms, progressMap, onProgress, isMember }: {
 }) {
   const [mode, setMode] = useState<"flash" | "listen">("flash");
 
+  const cards = mine && personal ? selection ?? personal : terms;
+  const canListen = new Set(cards.map(c => c.es)).size > 1 && new Set(cards.map(c => c.en)).size > 1;
+  const active = canListen ? mode : "flash";
   if (!isMember) {
     return (
       <div className="bb-scroll">
@@ -712,13 +895,16 @@ function PracticeScreen({ speak, terms, progressMap, onProgress, isMember }: {
         <h1 className="bb-h1">Práctica</h1>
       </header>
       <div className="bb-pad">
-        <div className="bb-seg">
-          <button className={mode === "flash" ? "on" : ""} onClick={() => setMode("flash")}>Tarjetas</button>
-          <button className={mode === "listen" ? "on" : ""} onClick={() => setMode("listen")}>Escucha</button>
-        </div>
-        {mode === "flash"
-          ? <FlashMode key="f" speak={speak} terms={terms} progressMap={progressMap} onProgress={onProgress} />
-          : <ListenMode key="l" speak={speak} terms={terms} progressMap={progressMap} onProgress={onProgress} />}
+        <Collection personal={personal} mine={mine} onMine={onMine} base="Vocabulario" />
+        {mine && selection && <button className="bb-clear-filter" onClick={() => onMine(true)}>
+          {selection.length} {selection.length === 1 ? "coincidencia" : "coincidencias"} · Quitar filtro
+        </button>}
+        {canListen && <div className="bb-seg" role="group" aria-label="Modo de práctica">
+          <button className={active === "flash" ? "on" : ""} aria-pressed={active === "flash"} onClick={() => setMode("flash")}>Tarjetas</button>
+          <button className={active === "listen" ? "on" : ""} aria-pressed={active === "listen"} onClick={() => setMode("listen")}>Escucha</button>
+        </div>}
+        {cards.length > 0 ? <PracticeDeck key={String(mine) + active + (selection ? "-filtered" : "")} mode={active} speak={speak} terms={cards}
+          progressMap={progressMap} onProgress={onProgress} /> : <p className="bb-lead">No hay tarjetas disponibles.</p>}
       </div>
     </div>
   );
@@ -734,35 +920,57 @@ const TABS = [
   { id: "practice", label: "Práctica", icon: "practice" },
 ];
 
-export default function EnglishClient({ showTeacher, userId, userAccessLevel, concepts, initialProgress, drills }: Props) {
+export default function EnglishClient({ showTeacher, personal: original, progressAvailable, userAccessLevel, concepts, initialProgress, drills }: Props) {
+  const [mine, setMine] = useState(false);
+  const [selection, setSelection] = useState<Concept[]>();
+  function chooseCollection(value: boolean) {
+    setSelection(undefined);
+    setMine(value);
+  }
+  const router = useRouter();
+  const [added, setAdded] = useState<Concept[]>([]);
+  const personal = useMemo(() => original && [...added.filter(x => !original.some(y => x.id === y.id)), ...original], [original, added]);
+  const hasLibrary = original !== undefined;
+  useEffect(() => {
+    if (!hasLibrary) return;
+    // Pick up phrases saved from ChatGPT or the Mac when returning to the site.
+    const refresh = () => { if (!document.hidden) router.refresh(); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [router, hasLibrary]);
   const [tab, setTab] = useState("home");
-  const [progressMap, setProgressMap] = useState<Map<string, Progress>>(() => {
+  const [updates, setUpdates] = useState(new Map<string, Progress>());
+  const progressMap = useMemo(() => {
     const m = new Map<string, Progress>();
     initialProgress.forEach(p => m.set(p.concept_id, p));
+    for (const [id, row] of updates) {
+      if ((m.get(id)?.attempts ?? -1) < row.attempts) m.set(id, row);
+    }
     return m;
-  });
+  }, [initialProgress, updates]);
 
-  // Populate audio map from concepts
-  useEffect(() => {
-    concepts.forEach(c => { if (c.audio_url) audioMap.set(c.en, c.audio_url); });
-  }, [concepts]);
-
-  const speak = useSpeak();
+  const speak = useSpeak(mine && personal?.length && (tab === "practice" || tab === "phrases") ? personal : concepts);
   const isMember = userAccessLevel === "member";
 
   const terms = useMemo(() => concepts.filter(c => c.type === "term"), [concepts]);
   const phrases = useMemo(() => concepts.filter(c => c.type === "phrase"), [concepts]);
 
   const handleProgress = useCallback((id: string, p: Progress) => {
-    setProgressMap(m => new Map(m).set(id, p));
+    setUpdates(m => new Map(m).set(id, p));
   }, []);
 
   const screen: Record<string, React.ReactNode> = {
-    home: <HomeScreen showTeacher={showTeacher} go={setTab} speak={speak} terms={terms} phrases={phrases} />,
+    home: <HomeScreen showTeacher={showTeacher} libraryCount={personal?.length} go={target => {
+      chooseCollection(target === "mine");
+      setTab(target === "mine" ? "phrases" : target);
+    }} speak={speak} terms={terms} phrases={phrases} />,
     vocab: <VocabScreen speak={speak} concepts={concepts} />,
-    phrases: <PhrasesScreen speak={speak} concepts={concepts} />,
+    phrases: <PhrasesScreen speak={speak} concepts={concepts} personal={personal} mine={mine} onMine={chooseCollection}
+      progress={progressAvailable ? progressMap : undefined}
+      onSaved={item => setAdded(list => [item, ...list])}
+      practice={isMember ? matches => { setSelection(matches); setTab("practice"); } : undefined} />,
     drills: <DrillsScreen speak={speak} isMember={isMember} drills={drills} />,
-    practice: <PracticeScreen speak={speak} terms={terms} progressMap={progressMap} onProgress={handleProgress} isMember={isMember} />,
+    practice: <PracticeScreen selection={selection} personal={personal} mine={mine} onMine={chooseCollection} speak={speak} terms={terms} progressMap={progressMap} onProgress={handleProgress} isMember={isMember} />,
   };
 
   return (
@@ -771,7 +979,7 @@ export default function EnglishClient({ showTeacher, userId, userAccessLevel, co
         <div className="bb-app-body">{screen[tab]}</div>
         <div className="bb-tabs" role="tablist">
           {TABS.map(t => (
-            <button key={t.id} className={"bb-tab" + (tab === t.id ? " on" : "")} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={"bb-tab" + (tab === t.id ? " on" : "")} onClick={() => { if (t.id !== "practice") setSelection(undefined); setTab(t.id); }}>
               <Icon name={t.icon} size={23} stroke={tab === t.id ? 2.4 : 1.9} />
               <span>{t.label}</span>
             </button>
