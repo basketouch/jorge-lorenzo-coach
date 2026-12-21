@@ -1,3 +1,4 @@
+import { englishTeacherUrl } from "@/lib/english-teacher";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import SiteNav from "@/components/SiteNav";
@@ -92,6 +93,7 @@ export default async function EnglishPage() {
       <SiteNav />
       <EnglishClient
         userId={user.id}
+        showTeacher={Boolean(englishTeacherUrl(user.id))}
         userAccessLevel={userAccessLevel}
         concepts={concepts ?? []}
         initialProgress={initialProgress}

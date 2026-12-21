@@ -75,6 +75,22 @@
   border-radius: 18px;
 }
 
+/* Private voice practice */
+.bb-app .bb-teacher {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; margin-bottom: 14px;
+  color: #F3F4F7; text-decoration: none; text-align: left;
+}
+.bb-teacher-icon {
+  display: grid; place-items: center; flex: 0 0 40px; height: 40px;
+  border-radius: 50%; background: #FF6B2C; color: #16120C;
+}
+.bb-teacher strong { font-size: 17px; line-height: 1.2; }
+.bb-teacher small { display: block; margin-top: 3px; font-size: 14px; color: #BBC1CE; }
+.bb-teacher > svg { margin-left: auto; flex-shrink: 0; color: #FF854F; }
+.bb-teacher:hover { border-color: #FF854F; }
+.bb-teacher:focus-visible { outline: 2px solid #FF854F; outline-offset: 3px; }
+
 /* feature */
 .bb-feature {
   background: rgba(255,107,44,0.10);

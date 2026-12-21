@@ -64,6 +64,7 @@ interface Progress {
 }
 
 interface Props {
+  showTeacher: boolean;
   userId: string;
   userAccessLevel: "free" | "member";
   concepts: Concept[];
@@ -75,6 +76,8 @@ interface Props {
 
 function Icon({ name, size = 22, stroke = 2 }: { name: string; size?: number; stroke?: number }) {
   const paths: Record<string, React.ReactNode> = {
+    mic: <><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></>,
+    external: <path d="M6 18 18 6M7 6h11v11"/>,
     home: <><path d="M4 11.5 12 5l8 6.5M6 10v9h12v-9" /><path d="M9.5 19v-5h5v5"/></>,
     vocab: <><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v15H6.5A1.5 1.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 1 6.5 19H18"/></>,
     phrases: <path d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"/>,
@@ -184,7 +187,8 @@ function shuffle<T>(a: T[]): T[] {
 
 // ─── Screens ─────────────────────────────────────────────────────────────────
 
-function HomeScreen({ go, speak, terms, phrases }: {
+function HomeScreen({ go, speak, terms, phrases, showTeacher }: {
+  showTeacher: boolean;
   go: (tab: string) => void;
   speak: ReturnType<typeof useSpeak>;
   terms: Concept[];
@@ -202,6 +206,17 @@ function HomeScreen({ go, speak, terms, phrases }: {
         <h1 className="bb-h1">Buenos días,<br/>coach.</h1>
       </header>
       <div className="bb-pad">
+        {showTeacher && (
+          <a className="bb-teacher bb-card" href="/api/english/profesor"
+            target="_blank" rel="noopener noreferrer">
+            <span className="bb-teacher-icon"><Icon name="mic" size={21}/></span>
+            <span>
+              <strong>Hablar con mi profesor</strong>
+              <small>Abre ChatGPT · 3–5 min</small>
+            </span>
+            <Icon name="external" size={18}/>
+          </a>
+        )}
         {phraseOfDay && (
           <div className="bb-card bb-feature">
             <div className="bb-feature-label">Frase del día</div>
@@ -719,7 +734,7 @@ const TABS = [
   { id: "practice", label: "Práctica", icon: "practice" },
 ];
 
-export default function EnglishClient({ userId, userAccessLevel, concepts, initialProgress, drills }: Props) {
+export default function EnglishClient({ showTeacher, userId, userAccessLevel, concepts, initialProgress, drills }: Props) {
   const [tab, setTab] = useState("home");
   const [progressMap, setProgressMap] = useState<Map<string, Progress>>(() => {
     const m = new Map<string, Progress>();
@@ -743,7 +758,7 @@ export default function EnglishClient({ userId, userAccessLevel, concepts, initi
   }, []);
 
   const screen: Record<string, React.ReactNode> = {
-    home: <HomeScreen go={setTab} speak={speak} terms={terms} phrases={phrases} />,
+    home: <HomeScreen showTeacher={showTeacher} go={setTab} speak={speak} terms={terms} phrases={phrases} />,
     vocab: <VocabScreen speak={speak} concepts={concepts} />,
     phrases: <PhrasesScreen speak={speak} concepts={concepts} />,
     drills: <DrillsScreen speak={speak} isMember={isMember} drills={drills} />,
