@@ -1,7 +1,6 @@
 "use client";
 
 import { formatMadrid } from "@/lib/mentoria";
-import { INSIDE_LIFE_CONSENT_TEXT } from "@/lib/marketing-consent";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./MentoringBooking.module.css";
 
@@ -43,7 +42,6 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
   const [name, setName] = useState(usuario?.nombre ?? "");
   const [email, setEmail] = useState(usuario?.email ?? "");
   const [message, setMessage] = useState("");
-  const [insideLife, setInsideLife] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(monthKey);
@@ -82,7 +80,7 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
     event.preventDefault(); if (!selected) { setNotice("Elige primero un horario."); return; }
     setSaving(true); setNotice(null);
     const paid = Boolean(service.precio_cents && service.stripe_price_id);
-    const response = await fetch(`/api/mentorias/${service.slug}/${paid ? "pago" : "reservas"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: name, email, inicio: selected, mensaje: message, inside_life: insideLife }) });
+    const response = await fetch(`/api/mentorias/${service.slug}/${paid ? "pago" : "reservas"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: name, email, inicio: selected, mensaje: message }) });
     const result = await response.json() as { data?: { fecha_inicio: string }; url?: string; error?: string };
     setSaving(false);
     if (paid && response.ok && result.url) { window.location.assign(result.url); return; }
@@ -154,12 +152,6 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
                 <label className={styles.noteLabel} style={label}>NOTA PARA JORGE <span style={{ color: "#78756e", fontWeight: 600 }}>(opcional)</span><textarea maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} style={{ ...input, minHeight: 66, resize: "vertical" }} placeholder="Qué te gustaría trabajar en la sesión…" /></label>
               </div>
               {usuario && <p style={{ ...muted, fontSize: 12 }}>Has iniciado sesión como {usuario.email}: la reserva queda a tu nombre y recibirás aquí los detalles.</p>}
-              {service.acceso !== "alumnos" && (
-                <label style={consentStyle}>
-                  <input type="checkbox" checked={insideLife} onChange={(event) => setInsideLife(event.target.checked)} />
-                  <span style={consentText}>{INSIDE_LIFE_CONSENT_TEXT}</span>
-                </label>
-              )}
             </section>
             {notice && <p role="status" style={{ color: notice.startsWith("Reserva confirmada") ? "#75dfa1" : "#ef9188", fontWeight: 700, lineHeight: 1.5 }}>{notice}</p>}
             <button disabled={saving || !selected || loading} style={{ ...confirm, opacity: saving || !selected || loading ? .55 : 1 }}>{saving ? (isPaid ? "Abriendo pago…" : "Confirmando…") : isPaid ? `Continuar al pago · ${price}` : "Confirmar reserva"}</button>
@@ -182,7 +174,5 @@ const duration: React.CSSProperties = { display: "inline-flex", gap: 7, alignIte
 const muted: React.CSSProperties = { margin: "10px 0 0", color: "#a7a39b", lineHeight: 1.55 };
 const label: React.CSSProperties = { display: "grid", gap: 7, color: "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: 1.05 };
 const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", background: "#101114", border: "1px solid #383b40", borderRadius: 6, color: "#f4efe5", padding: "12px", font: "inherit", fontSize: 15, outline: "none" };
-const consentStyle: React.CSSProperties = { display: "flex", alignItems: "flex-start", gap: 9, color: "#aaa69e", fontSize: 12, lineHeight: 1.45, cursor: "pointer" };
-const consentText: React.CSSProperties = { minWidth: 0 };
 const confirm: React.CSSProperties = { width: "100%", border: "1px solid #d5b254", borderRadius: 7, background: "#d5b254", color: "#151515", padding: "14px", font: "inherit", fontSize: 15, fontWeight: 800, cursor: "pointer" };
 const finePrint: React.CSSProperties = { margin: 0, color: "#88857f", fontSize: 11, lineHeight: 1.5, textAlign: "center" };

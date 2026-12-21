@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Footer from "@/components/Footer";
 import NavHamburger from "@/components/NavHamburger";
@@ -8,7 +9,7 @@ const NAV_LINKS = [
   { label: "Comunidad", href: "/#niveles" },
   { label: "El Laboratorio", href: "/cursos/laboratorio-2526" },
   { label: "Drill Lab", href: "/drills" },
-  { label: "Inside Life", href: "/newsletter" },
+  { label: "Newsletter", href: "/newsletter" },
 ];
 
 export default function HistoriaPage() {
@@ -18,7 +19,7 @@ export default function HistoriaPage() {
     <>
       {/* NAV */}
       <nav>
-        <a href="/" className="nav-logo">Jorge <span>Lorenzo</span></a>
+        <Link prefetch={false} href="/" className="nav-logo">Jorge <span>Lorenzo</span></Link>
         <div className="nav-links">
           {NAV_LINKS.map(l => <a key={l.href} href={l.href} className="nav-link">{l.label}</a>)}
           <a href="/login" className="nav-cta">Iniciar sesión</a>
@@ -42,9 +43,9 @@ export default function HistoriaPage() {
         }} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent, var(--oscuro))", zIndex: 1 }} />
         <div className="container" style={{ position: "relative", zIndex: 2, paddingTop: 60, paddingBottom: 60 }}>
-          <a href="/newsletter" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
-            ← Volver a Inside Life
-          </a>
+          <Link prefetch={false} href="/newsletter" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
+            ← Volver a la newsletter
+          </Link>
           <p className="section-label">Historia</p>
           <h1 style={{ fontSize: "clamp(24px, 4vw, 44px)", maxWidth: 680, lineHeight: 1.2 }}>
             El chico que no hablaba<br />y fue Campeón del Mundo
@@ -196,9 +197,9 @@ export default function HistoriaPage() {
             <p style={{ fontSize: 17, color: "var(--texto)", marginBottom: 20 }}>
               Si todo esto te resuena, estás en el sitio correcto.
             </p>
-            <a href="/newsletter" className="btn-primary" style={{ display: "inline-block" }}>
-              Entrar en Inside Life →
-            </a>
+            <Link prefetch={false} href="/newsletter" className="btn-primary" style={{ display: "inline-block" }}>
+              Suscribirme a la newsletter →
+            </Link>
           </div>
 
         </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase-server";
@@ -50,15 +51,15 @@ export default async function Home() {
     <>
       {/* NAV */}
       <nav>
-        <a href="/" className="nav-logo">Jorge <span>Lorenzo</span></a>
+        <Link prefetch={false} href="/" className="nav-logo">Jorge <span>Lorenzo</span></Link>
         <div className="nav-links">
           <a href="#niveles" className="nav-link">Comunidad</a>
           <a href="/comunidad" className="nav-link">Contenidos</a>
-          <a href="/cursos" className="nav-link">Cursos</a>
-          <a href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</a>
-          <a href="/drills" className="nav-link">Drill Lab</a>
+          <Link prefetch={false} href="/cursos" className="nav-link">Cursos</Link>
+          <Link prefetch={false} href="/cursos/laboratorio-2526" className="nav-link">El Laboratorio</Link>
+          <Link prefetch={false} href="/drills" className="nav-link">Drill Lab</Link>
           <a href="/herramientas" className="nav-link">Herramientas</a>
-          <a href="/newsletter" className="nav-link">Inside Life</a>
+          <Link prefetch={false} href="/newsletter" className="nav-link">Newsletter</Link>
           {user ? (
             <a href="/cuenta" className="nav-cta">Mi cuenta</a>
           ) : (
@@ -73,7 +74,7 @@ export default async function Home() {
           { label: "El Laboratorio", href: "/cursos/laboratorio-2526" },
           { label: "Drill Lab", href: "/drills" },
           { label: "Herramientas", href: "/herramientas" },
-          { label: "Inside Life", href: "/newsletter" },
+          { label: "Newsletter", href: "/newsletter" },
           ...(user ? [{ label: "Mi cuenta", href: "/cuenta" }] : []),
         ]} />
       </nav>
@@ -245,7 +246,7 @@ export default async function Home() {
               </p>
             </div>
             <div className="newsletter-cta">
-              <a href="https://newsletter.jorgelorenzo.coach/" target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ whiteSpace: "nowrap" }}>Suscribirse gratis</a>
+              <Link prefetch={false} href="/newsletter" className="btn-primary" style={{ whiteSpace: "nowrap" }}>Suscribirse gratis</Link>
               <p style={{ fontSize: 12, color: "var(--texto-suave)", marginTop: 12, textAlign: "center" }}>Sin spam. Baja cuando quieras.</p>
             </div>
           </div>
@@ -384,7 +385,7 @@ export default async function Home() {
             </div>
 
             <div style={{ display: "flex", gap: 16, marginTop: 32, paddingTop: 32, borderTop: "1px solid var(--borde)", flexWrap: "wrap", alignItems: "stretch" }}>
-              <a href="/cursos/laboratorio-2526" className="btn-secondary" style={{ flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>Ver el programa completo</a>
+              <Link prefetch={false} href="/cursos/laboratorio-2526" className="btn-secondary" style={{ flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>Ver el programa completo</Link>
               <a href="https://www.skool.com/jorge-lorenzo-coach/plans" target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>Acceder en Skool</a>
             </div>
           </div>
@@ -405,7 +406,7 @@ export default async function Home() {
               <p style={{ fontSize: 15, color: "var(--texto-suave)", lineHeight: 1.7, marginBottom: 24 }}>
                 Una biblioteca de drills con contexto real: por qué funciona, cuándo usarlo y cómo adaptarlo a tu equipo. Cada ejercicio, con vídeo y análisis.
               </p>
-              <a href="/drills" className="btn-primary" style={{ display: "inline-block" }}>Ver los drills</a>
+              <Link prefetch={false} href="/drills" className="btn-primary" style={{ display: "inline-block" }}>Ver los drills</Link>
             </div>
             <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
               {["Técnica individual", "Sistemas ofensivos", "Defensa y transición", "Situaciones de partido"].map((item) => (
