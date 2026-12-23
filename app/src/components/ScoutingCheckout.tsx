@@ -13,7 +13,7 @@ export default function ScoutingCheckout({initialQuote,initialEmail="",label}:{i
   },[]);
   async function refresh() {
     setBusy(true);setError("");
-    try {const res=await fetch("/api/checkout/scouting",{cache:"no-store"});if(!res.ok) throw Error();setQuote(await res.json());}
+    try {const res=await fetch("/api/checkout/scouting",{cache:"no-store"});if(!res.ok) throw Error();const next=await res.json() as typeof quote; setQuote(next); if(next.estado!==quote.estado || (next.estado==="disponible" && quote.estado==="disponible" && next.precio!==quote.precio)) window.location.reload();}
     catch {setError("No se pudo consultar la disponibilidad. Inténtalo más tarde.");}finally{setBusy(false);}
   }
   async function reserve(e:React.FormEvent) {
