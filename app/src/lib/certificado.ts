@@ -9,7 +9,7 @@ export const MINUTOS_CLASE_CIERRE = 45;
 /** Porcentaje mínimo visto de cada vídeo para darlo por visto. */
 export const UMBRAL_VISIONADO = 90;
 
-export type SesionCierre = { servicioSlug: string; titulo: string; duracionMinutos: number };
+export type SesionCierre = { portada: string | null; servicioSlug: string; titulo: string; duracionMinutos: number };
 
 export type EstadoCertificado = {
   leccionesTotal: number;
@@ -55,7 +55,7 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
       : Promise.resolve({ data: [] as { leccion_id: number; porcentaje_max: number | null; completada: boolean | null }[] }),
     admin
       .from("mentoria_servicios")
-      .select("id, slug, titulo, duracion_minutos")
+      .select("id, slug, titulo, duracion_minutos, imagen_url")
       .eq("curso_id", cursoId)
       .eq("acceso", "alumnos")
       .eq("activo", true)
@@ -96,7 +96,7 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
     leccionesTotal: requeridas.length,
     leccionesVistas,
     elegible: requeridas.length > 0 && leccionesVistas === requeridas.length,
-    sesion: servicio ? { servicioSlug: servicio.slug, titulo: servicio.titulo, duracionMinutos: servicio.duracion_minutos } : null,
+    sesion: servicio ? { portada: servicio.imagen_url, servicioSlug: servicio.slug, titulo: servicio.titulo, duracionMinutos: servicio.duracion_minutos } : null,
     minutosSesion,
     reservaPendiente,
     certificado: cert
