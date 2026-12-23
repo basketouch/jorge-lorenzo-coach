@@ -1,3 +1,4 @@
+import Disponibilidad from "./Disponibilidad";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase-admin";
 import RefreshSchedule from "./RefreshSchedule";
@@ -11,7 +12,8 @@ const format = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
 });
 
-export default async function AulaScouting({ title, slug, edition, modules }: {
+export default async function AulaScouting({ title, slug, edition, modules, notice }: {
+  notice?: string;
   title: string; slug: string; edition: string; modules: Session[];
 }) {
   const admin = createAdminClient();
@@ -42,6 +44,7 @@ export default async function AulaScouting({ title, slug, edition, modules }: {
       </div>
       <span>{modules.length === 3 ? "3 sesiones · 6 horas · 8 días" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
     </div>
+    {modules.length===3 && <Disponibilidad notice={notice} now={now} />}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
       {modules.map(m => {
         const product = m.orden === 2 ? "CutSports" : m.orden === 3 ? "DrawSports" : "";

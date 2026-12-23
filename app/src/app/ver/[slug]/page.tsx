@@ -12,7 +12,7 @@ import { estadoCertificado, formatMinutos, MINUTOS_VIDEO_LABORATORIO } from "@/l
 import CertificadoPanel from "./CertificadoPanel";
 import { readCourseEdition } from "@/lib/curso-landing";
 
-export default async function PlayerIndex({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PlayerIndex({ params, searchParams }: { searchParams: Promise<{horario?:string}>; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const supabase = await createClient();
 
@@ -98,7 +98,7 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
   if (slug === SCOUTING_SLUG) {
     return <>
       <NavBar logoHref="/cuenta" links={[{ label: "Mis cursos", href: "/cuenta" }]} />
-      <AulaScouting slug={slug} title={curso.titulo} edition={edicion}
+      <AulaScouting notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
     </>;
   }
