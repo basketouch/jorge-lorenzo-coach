@@ -31,8 +31,9 @@ export async function dispatchCoursePurchase(admin: SupabaseClient, sessionId: s
     if (status !== "queued" && status !== "disabled") throw new Error("hub_ack");
     if (!row.hub_status) await update({ hub_status: status });
     if (status === "disabled" && payload.productSlug === SCOUTING_SLUG) {
-      stage = "scouting_welcome_disabled_manual_review";
-      throw new Error("welcome_disabled");
+      // El pago y el evento ya quedaron confirmados; una revisión humana es necesaria, no un reintento Stripe.
+      await update({lease_token:null,lease_until:null,last_error:"scouting_welcome_disabled_manual_review"});
+      return true;
     }
     // Compatibilidad: un curso aún no migrado a bienvenida Hub conserva el acceso de cuenta nueva.
     // Scouting nunca envía un correo paralelo; su correo lo gestiona exclusivamente el Hub.

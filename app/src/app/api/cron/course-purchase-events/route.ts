@@ -13,5 +13,5 @@ export async function GET(req: NextRequest) {
     .order("next_attempt_at").limit(15);
   if (error) return NextResponse.json({error:"Reconciliation error"},{status:503});
   const results = await Promise.all((data ?? []).map(row=>dispatchCoursePurchase(admin,row.session_id)));
-  return NextResponse.json({processed:results.length, delivered:results.filter(Boolean).length});
+  return NextResponse.json({processed:results.length, settled:results.filter(Boolean).length});
 }
