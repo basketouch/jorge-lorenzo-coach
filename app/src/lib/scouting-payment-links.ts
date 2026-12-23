@@ -4,11 +4,13 @@ export const SCOUTING_ID = 6;
 export const SCOUTING_SLUG = "scouting-del-analisis-al-plan-de-partido";
 const livePrices = ["price_1Upl62HNhJoaZt9R5jNhYWcK", "price_1Upl71HNhJoaZt9RXBa5Ryic"];
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
+const liveLinks = ["plink_1UpmMDHNhJoaZt9R5une2LLB", "plink_1UpmVtHNhJoaZt9RySPGnz4D"];
 
 function tramos() {
+  const live = /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
   return [
-    { linkId: process.env.SCOUTING_EARLY_LINK_ID, priceId: process.env.SCOUTING_EARLY_PRICE_ID || livePrices[0], price: 9999, limit: 10 },
-    { linkId: process.env.SCOUTING_REGULAR_LINK_ID, priceId: process.env.SCOUTING_REGULAR_PRICE_ID || livePrices[1], price: 12000, limit: 20 },
+    { linkId: process.env.SCOUTING_EARLY_LINK_ID || (live ? liveLinks[0] : undefined), priceId: process.env.SCOUTING_EARLY_PRICE_ID || (live ? livePrices[0] : ""), price: 9999, limit: 10 },
+    { linkId: process.env.SCOUTING_REGULAR_LINK_ID || (live ? liveLinks[1] : undefined), priceId: process.env.SCOUTING_REGULAR_PRICE_ID || (live ? livePrices[1] : ""), price: 12000, limit: 20 },
   ];
 }
 export function isScoutingPrice(price: string) {
