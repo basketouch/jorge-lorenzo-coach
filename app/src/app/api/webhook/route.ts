@@ -132,6 +132,7 @@ export async function POST(req: NextRequest) {
   // Buscar o crear usuario
   let userId: string;
   let usuarioNuevo = false;
+  let creadoAhora = false;
   const existingUser = await findAuthUserByEmail(supabase, customerEmail);
 
   if (existingUser) {
@@ -151,12 +152,12 @@ export async function POST(req: NextRequest) {
     }
     userId = newUser.user.id;
     usuarioNuevo = true;
+    creadoAhora = true;
   }
 
-  if (usuarioNuevo) {
-    const {error} = await supabase.from("usuarios").upsert({id:userId, nombre, apellido, email:customerEmail, updated_at:new Date().toISOString()});
-    if (error) return NextResponse.json({error:"Error registrando usuario"},{status:503});
-  }
+  // El trigger de usuarios puede omitir el perfil si falla. Garantiza su existencia sin sobreescribir los datos del usuario existente.
+  const {error:perfilError} = await supabase.from("usuarios").upsert({id:userId, nombre, apellido, email:customerEmail, updated_at:new Date().toISOString()}, {onConflict:"id",ignoreDuplicates:true});
+  if (perfilError) return NextResponse.json({error:"Error registrando usuario"},{status:503});
 
   // Origen: compra hecha desde la página de una entidad. Si falla (por ejemplo, la migración aún no está aplicada)
   // no se rechaza el webhook: la compra y el acceso siguen su curso.
@@ -176,7 +177,7 @@ export async function POST(req: NextRequest) {
       { onConflict: "user_id,modulo_id" }
     );
     if (error) return NextResponse.json({error:"No se pudo registrar el acceso"},{status:503});
-    if (usuarioNuevo && session.livemode) await sendAccessEmail(supabase, customerEmail, nombre, {idempotencyKey:"acceso-"+sessionId}).catch(()=>console.error("Error en acceso de módulo"));
+    if (creadoAhora && session.livemode) await sendAccessEmail(supabase, customerEmail, nombre, {idempotencyKey:"acceso-"+sessionId}).catch(()=>console.error("Error en acceso de módulo"));
     return NextResponse.json({ok:true});
   }
   if (!curso || !productSlug) return NextResponse.json({error:"Curso no encontrado"},{status:404});
