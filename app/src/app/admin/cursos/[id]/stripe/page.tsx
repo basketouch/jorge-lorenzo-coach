@@ -44,6 +44,7 @@ export default async function ScoutingStripePage({params,searchParams}:{params:P
       {result==="correcto" && <p role="status" style={{color:"#5a8"}}>Métodos de pago actualizados y verificados: tarjeta.</p>}
       {result==="error" && <p role="alert" style={{color:"#e99"}}>No se pudo completar el ajuste. Revisa los métodos de cada enlace antes de reintentar.</p>}
       {error && <p role="alert" style={{color:"#e99"}}>{error}</p>}
+      {process.env.SCOUTING_HUB_WELCOME_READY !== "1" && <p role="alert" style={{color:"#e99"}}>Venta web bloqueada hasta aprobar y activar la bienvenida en Hub. Tras la prueba aislada, habilitar SCOUTING_HUB_WELCOME_READY=1 en el entorno de producción.</p>}
       {links.map(l=><div key={l.id} style={{padding:20,border:"1px solid var(--borde)",borderRadius:8,margin:"14px 0",background:"var(--card)"}}>
         <h3 style={{color:"var(--oro)",marginBottom:8}}>{formatPrecio(l.price)} € · {l.limit} plazas</h3>
         <p>{l.live?"Stripe real":"Stripe de prueba"} · {l.active?"Enlace activo":"Enlace inactivo"} · {l.paid} pagos confirmados</p>

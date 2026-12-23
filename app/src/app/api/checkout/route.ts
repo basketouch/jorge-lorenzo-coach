@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const {data,error} = await admin.from("cursos").select("id,slug,stripe_price_id,activo,en_venta,fecha_apertura,fecha_cierre").eq("slug",metadata.slug).maybeSingle();
     if (error) return NextResponse.json({error:"No se pudo validar el curso"},{status:500});
     if (!data || data.id === SCOUTING_ID || data.stripe_price_id !== priceId) return NextResponse.json({error:"Curso o precio inválido"},{status:400});
-    const special = data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));
+    const special = data.activo && data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));
     const abierto = data.activo && (data.en_venta || (data.fecha_apertura && Date.parse(data.fecha_apertura)<=ahora)) && (!data.fecha_cierre || Date.parse(data.fecha_cierre)>ahora);
     if (!special && !abierto) return NextResponse.json({error:"Curso no disponible para compra"},{status:400});
     finalMetadata.slug = data.slug;

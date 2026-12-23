@@ -67,6 +67,8 @@ async function paidCount(stripe: Stripe, linkId: string) {
 // Un enlace pausado a mano antes de completar su cupo NO abre el siguiente tramo.
 export async function scoutingOffer(): Promise<Offer> {
   const [early, regular] = tramos();
+  // El operador solo habilita esta variable tras activar y probar la bienvenida en Hub.
+  if (process.env.SCOUTING_HUB_WELCOME_READY !== "1") return { estado: "cerrado" };
   if (!process.env.STRIPE_SECRET_KEY || !early.linkId || !regular.linkId || early.linkId === regular.linkId) return { estado: "cerrado" };
   try {
     const stripe = getStripe();
