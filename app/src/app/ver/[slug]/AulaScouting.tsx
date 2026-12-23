@@ -1,3 +1,4 @@
+import { fechas } from "@/lib/scouting-horas";
 import Disponibilidad from "./Disponibilidad";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -51,12 +52,15 @@ export default async function AulaScouting({ individual, title, slug, edition, m
     </div>
     {modules.length===3 && <Disponibilidad notice={notice} now={now} />}
     <style>{`
-      .scouting-cuatro {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-      @media(max-width:1100px){.scouting-cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .scouting-cuatro {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
       @media(max-width:620px){.scouting-cuatro{grid-template-columns:1fr}}
     `}</style>
     <div className={individual ? "scouting-cuatro" : undefined} style={individual ? undefined : {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
       {modules.map(m => {
+        const liveDate = m.lecciones_curso.map(l => schedule.get(l.id)).find(l => l && l.estado !== "cancelada");
+        const fecha = liveDate ? new Date(liveDate.fecha_inicio).toLocaleDateString("es-ES", {
+          timeZone: "Europe/Madrid", weekday:"long", day:"numeric", month:"long", year:"numeric"
+        }) : fechas[m.orden-1] + " de 2027";
         const product = m.orden === 2 ? "CutSports" : m.orden === 3 ? "DrawSports" : "";
         const cover = m.portada_url || "/scouting/dia-" + m.orden + ".webp" + (product ? "?v=2" : "");
         return <article key={m.id} style={{display:"flex",flexDirection:"column",borderRadius:14,overflow:"hidden",background:"var(--card)",border:"1px solid var(--borde)"}}>
@@ -66,6 +70,7 @@ export default async function AulaScouting({ individual, title, slug, edition, m
             <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.8))",color:"#f0c44f",fontSize:"clamp(24px, 3vw, 32px)",fontWeight:900,fontStyle:"italic"}}>SESIÓN {m.orden}</strong>
           </div>
           <div style={{padding:22,display:"flex",flexDirection:"column",gap:14,flex:1}}>
+            <strong style={{fontSize:17}}>{fecha.charAt(0).toUpperCase()+fecha.slice(1)}</strong>
             <span style={{color:"var(--oro)"}}>{m.lecciones_curso[0]?.duracion?.replace(/^2 h$/, "2 horas")}{product && ` · ${product}`}</span>
             <h2 style={{fontSize:21,lineHeight:1.3,marginBottom:10}}>{m.titulo.replace(/^Sesión\s+\d+\s*·\s*/i,"")}</h2>
             <div style={{marginTop:"auto"}}>
@@ -77,7 +82,7 @@ export default async function AulaScouting({ individual, title, slug, edition, m
                 const pending = planned && now < start-live.acceso_previo_minutos*60000;
                 const label = open ? "Acceder al directo" : pending ? "Ver sesión" : videos.has(l.id) ? "Ver grabación" : null;
                 return <div key={l.id}>
-                  {live && live.estado !== "cancelada" && <p style={{marginBottom:12}}>{format.format(start)} · Madrid</p>}
+                  {live && live.estado !== "cancelada" && <p style={{marginBottom:12}}>{new Date(start).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"})} · Madrid</p>}
                   {label ? <Link prefetch={false} href={`/ver/${slug}/${l.id}`} className="btn-primary">{label} →</Link>
                     : <span style={{display:"inline-block",border:"1px solid var(--borde)",padding:"12px 18px",borderRadius:6}}>{live?.estado === "cancelada" ? "Sesión cancelada" : "Próximamente"}</span>}
                 </div>;
@@ -93,11 +98,12 @@ export default async function AulaScouting({ individual, title, slug, edition, m
           <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.9))",color:"#f0c44f",fontSize:"clamp(22px,2vw,30px)",fontWeight:900,fontStyle:"italic"}}>INDIVIDUAL</strong>
         </div>
         <div style={{padding:22,display:"flex",flexDirection:"column",gap:14,flex:1}}>
+          <strong style={{fontSize:17}}>{individual.realizada ? "Clase realizada" : individual.fecha ? format.format(new Date(individual.fecha))+" · Madrid" : "Fecha a elegir"}</strong>
           <span style={{color:"var(--oro)"}}>{individual.minutos} min · Videollamada</span>
           <h2 style={{fontSize:21,lineHeight:1.3,marginBottom:10}}>Tu clase con Jorge Lorenzo</h2>
           <div style={{marginTop:"auto"}}>
-            {individual.realizada ? <strong>Clase realizada</strong> : individual.fecha ?
-              <p>Reservada · {format.format(new Date(individual.fecha))} · Madrid</p> :
+            {individual.realizada ? null : individual.fecha ?
+              <p>Clase reservada</p> :
               <Link href={"/mentoria/"+individual.slug} className="btn-primary">Reservar mi clase →</Link>}
           </div>
         </div>
