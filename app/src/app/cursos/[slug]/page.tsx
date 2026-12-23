@@ -1,6 +1,8 @@
 import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { requireAdmin } from "@/lib/admin-guard";
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase-server";
 import Footer from "@/components/Footer";
 import { notFound } from "next/navigation";
@@ -13,31 +15,45 @@ import { formatPrecio } from "@/lib/format-price";
 
 export const dynamic = "force-dynamic";
 
-export default async function CursoPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+type CursoPageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 
-  const adminDb = createAdminClient();
-  const { data: curso } = await adminDb
+export async function generateMetadata({ searchParams }: CursoPageProps): Promise<Metadata> {
+  return (await searchParams).preview === "1"
+    ? { robots: { index: false, follow: false, noarchive: true } }
+    : {};
+}
+
+export default async function CursoPage({ params, searchParams }: CursoPageProps) {
+  const { slug } = await params;
+  const previsualizacion = (await searchParams).preview === "1";
+
+  // Never query a draft until server-side admin authorization succeeds.
+  const adminDb = previsualizacion ? (await requireAdmin()).admin : createAdminClient();
+  const consulta = adminDb
     .from("cursos")
     .select("*, modulos(id, titulo, orden, fecha_apertura, fecha_cierre_venta, precio, stripe_price_id, portada_url, lecciones_curso(id, titulo, duracion, es_preview, orden))")
-    .eq("slug", slug)
-    .eq("activo", true)
-    .single();
+    .eq("slug", slug);
+  const { data: curso } = await (previsualizacion ? consulta : consulta.eq("activo", true)).single();
 
   if (!curso) notFound();
 
   // Usuario (puede ser anónimo)
   let user = null;
   let tieneAcceso = false;
-  try {
-    const supabase = await createClient();
-    const { data: { user: u } } = await supabase.auth.getUser();
-    user = u;
-    if (user) {
-      const { data } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
-      tieneAcceso = !!data;
-    }
-  } catch { /* anónimo */ }
+  if (!previsualizacion) {
+    try {
+      const supabase = await createClient();
+      const { data: { user: u } } = await supabase.auth.getUser();
+      user = u;
+      if (user) {
+        const { data } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
+        tieneAcceso = !!data;
+      }
+    } catch { /* anónimo */ }
+  }
 
   const modulos = (curso.modulos ?? []).sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden);
   const totalLecciones = modulos.reduce(
@@ -47,7 +63,9 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
   // Venta activa: (manual o fecha_apertura pasada) Y fecha_cierre no pasada
   const enVentaAuto = curso.fecha_apertura ? new Date(curso.fecha_apertura) <= new Date() : false;
   const cierrePasado = curso.fecha_cierre ? new Date(curso.fecha_cierre) <= new Date() : false;
-  const enVenta = (curso.en_venta || enVentaAuto) && !cierrePasado;
+  const enVentaReal = (curso.en_venta || enVentaAuto) && !cierrePasado;
+  // Simulate the commercial layout without actually opening sales.
+  const enVenta = previsualizacion || enVentaReal;
 
   // Precios: usar campos específicos si existen, si no caer a precio base
   const webPrecio = curso.web_precio ?? curso.precio;
@@ -76,6 +94,14 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
           <a href="/cursos" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
             ← Todos los cursos
           </a>
+          {previsualizacion && (
+            <div role="status" style={{ background: "rgba(201,168,76,0.12)", border: "1px solid var(--oro)", borderRadius: 8, padding: "12px 16px", marginBottom: 24, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <span style={{ fontSize: 13, color: "var(--oro)" }}>
+                <strong>Vista previa privada</strong> · {curso.activo ? "Curso activo" : "Borrador"} · Simulación comercial sin pagos
+              </span>
+              <a href={`/admin/cursos/${curso.id}`} style={{ color: "var(--oro)", fontSize: 13 }}>Volver al editor</a>
+            </div>
+          )}
           <p className="section-label">Curso</p>
           <h2 style={{ fontSize: "clamp(28px, 5vw, 52px)", maxWidth: 700, marginBottom: 20 }}>{curso.titulo}</h2>
           {(curso.descripcion_larga || curso.descripcion) && (
@@ -172,7 +198,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                     ¿Quieres más detalle? <a href={`/cursos/${slug}/temario`} style={{ color: "var(--oro)" }}>Ver el temario detallado</a>, con el resumen y los objetivos de cada vídeo.
                   </p>
                 )}
-                <CurriculumAccordion modulos={modulos} slug={slug} />
+                <CurriculumAccordion modulos={modulos} slug={slug} previsualizacion={previsualizacion} />
               </div>
             </div>
 
@@ -186,7 +212,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                 )}
 
                 {/* Cuenta atrás — solo cuando la venta está activa y hay fecha de cierre */}
-                {enVenta && curso.fecha_cierre && !cierrePasado && (
+                {enVentaReal && curso.fecha_cierre && !cierrePasado && (
                   <CuentaAtras fechaCierre={curso.fecha_cierre} />
                 )}
 
@@ -196,9 +222,13 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                     Continuar curso →
                   </a>
                 ) : esGratuito ? (
-                  <a href="/login" className="btn-primary" style={{ display: "block", textAlign: "center", marginBottom: 20 }}>
-                    Acceder al curso →
-                  </a>
+                  previsualizacion ? (
+                    <button disabled className="btn-primary" style={{ width: "100%", marginBottom: 20, cursor: "not-allowed" }}>Acceder al curso →</button>
+                  ) : (
+                    <a href="/login" className="btn-primary" style={{ display: "block", textAlign: "center", marginBottom: 20 }}>
+                      Acceder al curso →
+                    </a>
+                  )
                 ) : !enVenta ? (
                   /* Curso no en venta → Próximamente */
                   <div style={{ marginBottom: 20, textAlign: "center", padding: "24px 16px", background: "rgba(201,168,76,0.04)", border: "1px solid rgba(201,168,76,0.15)", borderRadius: 10 }}>
@@ -247,10 +277,14 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                           <p style={{ fontSize: 12, color: "var(--texto-suave)", marginBottom: 14, lineHeight: 1.5 }}>
                             Acceso completo · Pago único · Solo para miembros de la comunidad Skool
                           </p>
-                          <a href={skoolUrl!} target="_blank" rel="noopener noreferrer"
-                            className="btn-primary" style={{ display: "block", textAlign: "center", fontSize: 14 }}>
-                            Entrar a la comunidad →
-                          </a>
+                          {previsualizacion ? (
+                            <button disabled className="btn-primary" style={{ width: "100%", textAlign: "center", fontSize: 14, cursor: "not-allowed" }}>Entrar a la comunidad →</button>
+                          ) : (
+                            <a href={skoolUrl!} target="_blank" rel="noopener noreferrer"
+                              className="btn-primary" style={{ display: "block", textAlign: "center", fontSize: 14 }}>
+                              Entrar a la comunidad →
+                            </a>
+                          )}
                         </div>
 
                         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -262,7 +296,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                     )}
 
                     {/* Compra directa */}
-                    {curso.stripe_price_id && (
+                    {(previsualizacion || curso.stripe_price_id) && (
                       <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "16px 20px", marginBottom: 10 }}>
                         <div style={{ marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -277,13 +311,19 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
                           </div>
                           <p style={{ fontSize: 11, color: "var(--texto-suave)", marginTop: 3 }}>Acceso directo · Pago único</p>
                         </div>
-                        <StripeCheckoutButton
-                          priceId={curso.stripe_price_id}
-                          metadata={{ slug: curso.slug }}
-                          style={{ display: "block", textAlign: "center", fontSize: 13, padding: "10px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--texto)", background: "transparent", cursor: "pointer", width: "100%" }}
-                        >
-                          Comprar — {formatPrecio(webPrecio)}€ →
-                        </StripeCheckoutButton>
+                        {previsualizacion ? (
+                          <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, padding: "10px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--texto)", background: "transparent", cursor: "not-allowed", width: "100%" }}>
+                            Comprar — {formatPrecio(webPrecio)}€ →
+                          </button>
+                        ) : (
+                          <StripeCheckoutButton
+                            priceId={curso.stripe_price_id}
+                            metadata={{ slug: curso.slug }}
+                            style={{ display: "block", textAlign: "center", fontSize: 13, padding: "10px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--texto)", background: "transparent", cursor: "pointer", width: "100%" }}
+                          >
+                            Comprar — {formatPrecio(webPrecio)}€ →
+                          </StripeCheckoutButton>
+                        )}
                       </div>
                     )}
                   </div>

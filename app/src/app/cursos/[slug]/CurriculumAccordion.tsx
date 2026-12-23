@@ -46,7 +46,7 @@ function useCuentaAtras(fechaCierre?: string | null) {
   return restante;
 }
 
-function ModuloRow({ modulo, slug }: { modulo: Modulo; slug: string }) {
+function ModuloRow({ modulo, slug, previsualizacion }: { modulo: Modulo; slug: string; previsualizacion: boolean }) {
   const ahora = new Date();
   const apertura = modulo.fecha_apertura ? new Date(modulo.fecha_apertura) : null;
   const cierre = modulo.fecha_cierre_venta ? new Date(modulo.fecha_cierre_venta) : null;
@@ -106,7 +106,9 @@ function ModuloRow({ modulo, slug }: { modulo: Modulo; slug: string }) {
             </span>
           )}
           <span style={{ fontSize: 14, fontWeight: 600, color: "var(--texto)" }}>{modulo.titulo}</span>
-          {badge && (
+          {badge && (previsualizacion ? (
+            <span style={{ fontSize: 10, fontWeight: 700, color: badge.color, border: `1px solid ${badge.color}`, padding: "2px 7px", borderRadius: 4, flexShrink: 0 }}>{badge.label}</span>
+          ) : (
             <a
               href={`/modulos/${modulo.id}`}
               onClick={(e) => e.stopPropagation()}
@@ -114,13 +116,13 @@ function ModuloRow({ modulo, slug }: { modulo: Modulo; slug: string }) {
             >
               {badge.label} →
             </a>
-          )}
+          ))}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           {enVenta && cuentaAtras && cuentaAtras !== "Cerrado" && (
             <span style={{ fontSize: 11, color: "#4a9" }}>⏱ {cuentaAtras}</span>
           )}
-          {enVenta && modulo.precio && modulo.stripe_price_id && (
+          {enVenta && modulo.precio && modulo.stripe_price_id && !previsualizacion && (
             <StripeCheckoutButton
               priceId={modulo.stripe_price_id}
               metadata={{ modulo_id: String(modulo.id) }}
@@ -158,7 +160,7 @@ function ModuloRow({ modulo, slug }: { modulo: Modulo; slug: string }) {
                 </div>
               </div>
             );
-            return leccion.es_preview ? (
+            return leccion.es_preview && !previsualizacion ? (
               <a key={leccion.id} href={previewUrl} style={{ display: "block", textDecoration: "none" }}>
                 {row}
               </a>
@@ -172,7 +174,7 @@ function ModuloRow({ modulo, slug }: { modulo: Modulo; slug: string }) {
   );
 }
 
-export default function CurriculumAccordion({ modulos, slug }: { modulos: Modulo[]; slug: string }) {
+export default function CurriculumAccordion({ modulos, slug, previsualizacion = false }: { modulos: Modulo[]; slug: string; previsualizacion?: boolean }) {
   const [inicializado, setInicializado] = useState(false);
 
   useEffect(() => { setInicializado(true); }, []);
@@ -182,7 +184,7 @@ export default function CurriculumAccordion({ modulos, slug }: { modulos: Modulo
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {modulos.map((m) => (
-        <ModuloRow key={m.id} modulo={m} slug={slug} />
+        <ModuloRow key={m.id} modulo={m} slug={slug} previsualizacion={previsualizacion} />
       ))}
     </div>
   );

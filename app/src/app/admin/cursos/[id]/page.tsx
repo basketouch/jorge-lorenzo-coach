@@ -38,7 +38,7 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
             </p>
           </div>
           <a
-            href={`/cursos/${curso.slug}`}
+            href={`/cursos/${encodeURIComponent(curso.slug)}?preview=1`}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -47,7 +47,7 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
               textDecoration: "none", whiteSpace: "nowrap",
             }}
           >
-            ↗ Ver curso
+            ↗ Previsualizar página
           </a>
           <span style={{
             fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 4,
