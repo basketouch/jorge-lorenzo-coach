@@ -22,13 +22,16 @@ create function public.register_paid_course(p_session_id text, p_user_id uuid, p
 returns boolean language plpgsql security invoker set search_path = '' as $$
 declare v_id integer; v_existing_user uuid; v_existing_course integer;
 begin
+  if p_session_id is null or p_session_id = '' or p_user_id is null or p_course_id is null then
+    raise exception 'Missing purchase identity';
+  end if;
   insert into public.compras(user_id,curso_id,stripe_session_id)
   values(p_user_id,p_course_id,p_session_id)
   on conflict(stripe_session_id) do nothing returning id into v_id;
   if v_id is null then
     select id,user_id,curso_id into strict v_id,v_existing_user,v_existing_course
     from public.compras where stripe_session_id=p_session_id;
-    if v_existing_user <> p_user_id or v_existing_course <> p_course_id then
+    if v_existing_user is distinct from p_user_id or v_existing_course is distinct from p_course_id then
       raise exception 'Conflicting purchase';
     end if;
     return exists(select 1 from public.course_purchase_events where session_id=p_session_id);
