@@ -137,12 +137,31 @@ export default function LoginForm({ activation = false }: { activation?: boolean
     );
   }
 
+  const opcionesAcceso = activation && (
+    <div role="group" aria-label="Acceso al curso" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {(["recovery", "login"] as const).map(opcion => (
+        <button key={opcion} type="button" aria-pressed={modo === opcion} disabled={loading}
+          onClick={() => { if (modo !== opcion) { setModo(opcion); setError(""); } }}
+          style={{
+            flex: "1 1 124px", minHeight: 48, padding: "8px 10px", borderRadius: 6,
+            fontSize: 14, lineHeight: 1.3, fontWeight: 600, cursor: "pointer",
+            background: modo === opcion ? "rgba(201,168,76,.1)" : "transparent",
+            color: modo === opcion ? "var(--oro)" : "var(--texto)",
+            border: "1px solid " + (modo === opcion ? "var(--oro)" : "var(--borde)"),
+          }}>
+          {opcion === "recovery" ? "Es mi primera compra" : "Ya tengo contraseña"}
+        </button>
+      ))}
+    </div>
+  );
+
   // Pantalla de recuperación
   if (modo === "recovery") {
     return (
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {opcionesAcceso}
         <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 4 }}>
-          {activation ? "Si es tu primera compra, introduce el correo utilizado al matricularte. Recibirás un enlace para establecer tu contraseña." : "Introduce tu email y solicita un enlace para restablecer tu contraseña."}
+          {activation ? "Introduce el correo que usaste al pagar. Te enviaremos un enlace para crear o recuperar tu contraseña. Ábrelo en este navegador." : "Introduce tu email y solicita un enlace para restablecer tu contraseña."}
         </p>
         <input
           type="email" placeholder="Email" value={email}
@@ -152,21 +171,22 @@ export default function LoginForm({ activation = false }: { activation?: boolean
         {error && <p style={{ color: "#e05c5c", fontSize: 14 }}>{error}</p>}
         <button type="submit" disabled={loading} className="btn-primary"
           style={{ width: "100%", border: "none", cursor: "pointer" }}>
-          {loading ? "..." : activation ? "Crear mi contraseña" : "Enviar enlace"}
+          {loading ? "..." : "Enviar enlace"}
         </button>
-        <button
+        {!activation && <button
           type="button"
           onClick={() => { setModo("login"); setError(""); }}
           style={{ background: "none", border: "none", color: "var(--texto-suave)", cursor: "pointer", fontSize: 14, textAlign: "center" }}
         >
           Ya tengo contraseña · Iniciar sesión
-        </button>
+        </button>}
       </form>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {opcionesAcceso}
       {esDesdeSkool && (
         <div style={{
           background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.35)",
@@ -263,6 +283,6 @@ export default function LoginForm({ activation = false }: { activation?: boolean
 const inputStyle: React.CSSProperties = {
   background: "var(--card)", border: "1px solid var(--borde)",
   borderRadius: 6, padding: "12px 16px",
-  color: "var(--texto)", fontSize: 15, fontFamily: "inherit",
+  color: "var(--texto)", fontSize: 16, fontFamily: "inherit",
   outline: "none", width: "100%", boxSizing: "border-box",
 };

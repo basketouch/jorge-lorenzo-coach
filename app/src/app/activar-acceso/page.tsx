@@ -18,8 +18,7 @@ export default async function ActivarAcceso() {
         <div style={{ width: "100%", maxWidth: 450 }}>
           <p className="section-label" style={{ textAlign: "center" }}>Área privada</p>
           <h2 style={{ textAlign: "center", marginBottom: 16 }}>Accede a tu curso</h2>
-          <p style={{ textAlign: "center", color: "var(--texto-suave)", marginBottom: 24 }}>Si ya tienes cuenta, inicia sesión con tu contraseña habitual.</p>
-          <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: 28 }}>
+          <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "clamp(16px, 5vw, 28px)" }}>
             <Suspense><LoginForm activation /></Suspense>
           </div>
           <p style={{ textAlign: "center", color: "var(--texto-suave)", fontSize: 13, marginTop: 20 }}>¿Necesitas ayuda? <a href="mailto:info@jorgelorenzo.coach" style={{ color: "var(--oro)" }}>info@jorgelorenzo.coach</a></p>

@@ -101,7 +101,7 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
               <p style={eyebrow}>{service.acceso === "alumnos" ? "Reserva para alumnos" : "Sesión individual"}</p>
               <h1 style={title}>{service.titulo}</h1>
               <p style={description}>{service.descripcion || "Elige el horario que mejor te encaje y reserva tu sesión."}</p>
-              <div style={duration}>{service.duracion_minutos} min <span>·</span> Madrid <span>·</span> {price || "Gratuita"}</div>
+              <div style={duration}>{service.duracion_minutos} min <span>·</span> Madrid <span>·</span> {price || (service.acceso === "alumnos" ? "Incluida en tu curso" : "Gratuita")}</div>
             </div>
             {topics.length > 0 && <div className={styles.serviceInfo}>
               <p className={styles.infoHeading}>{service.temas_titulo || "¿Qué podemos trabajar?"}</p>
@@ -155,7 +155,7 @@ export default function MentoringBooking({ service, usuario }: { service: Servic
             </section>
             {notice && <p role="status" style={{ color: notice.startsWith("Reserva confirmada") ? "#75dfa1" : "#ef9188", fontWeight: 700, lineHeight: 1.5 }}>{notice}</p>}
             <button disabled={saving || !selected || loading} style={{ ...confirm, opacity: saving || !selected || loading ? .55 : 1 }}>{saving ? (isPaid ? "Abriendo pago…" : "Confirmando…") : isPaid ? `Continuar al pago · ${price}` : "Confirmar reserva"}</button>
-            <p style={finePrint}>{isPaid ? "Pago seguro con Stripe. El horario queda retenido 30 minutos mientras completas el pago." : "No necesitas crear una cuenta. Tus datos se usan solo para gestionar esta sesión."}</p>
+            {(isPaid || (!usuario && service.acceso === "publico")) && <p style={finePrint}>{isPaid ? "Pago seguro con Stripe. El horario queda retenido 30 minutos mientras completas el pago." : "No necesitas crear una cuenta. Tus datos se usan solo para gestionar esta sesión."}</p>}
           </form>
         </section>
       </div>
@@ -173,6 +173,6 @@ const description: React.CSSProperties = { margin: 0, color: "#bbb7ae", lineHeig
 const duration: React.CSSProperties = { display: "inline-flex", gap: 7, alignItems: "center", marginTop: 22, padding: "8px 10px", border: "1px solid rgba(213,178,84,.35)", borderRadius: 6, color: "#e1bd52", fontWeight: 800, fontSize: 12 };
 const muted: React.CSSProperties = { margin: "10px 0 0", color: "#a7a39b", lineHeight: 1.55 };
 const label: React.CSSProperties = { display: "grid", gap: 7, color: "#a7a39b", fontSize: 10, fontWeight: 800, letterSpacing: 1.05 };
-const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", background: "#101114", border: "1px solid #383b40", borderRadius: 6, color: "#f4efe5", padding: "12px", font: "inherit", fontSize: 15, outline: "none" };
+const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", background: "#101114", border: "1px solid #383b40", borderRadius: 6, color: "#f4efe5", padding: "12px", font: "inherit", fontSize: 16, outline: "none" };
 const confirm: React.CSSProperties = { width: "100%", border: "1px solid #d5b254", borderRadius: 7, background: "#d5b254", color: "#151515", padding: "14px", font: "inherit", fontSize: 15, fontWeight: 800, cursor: "pointer" };
 const finePrint: React.CSSProperties = { margin: 0, color: "#88857f", fontSize: 11, lineHeight: 1.5, textAlign: "center" };

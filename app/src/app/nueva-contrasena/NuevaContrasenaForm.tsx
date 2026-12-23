@@ -111,6 +111,6 @@ export default function NuevaContrasenaForm() {
 const inputStyle: React.CSSProperties = {
   background: "var(--card)", border: "1px solid var(--borde)",
   borderRadius: 6, padding: "12px 16px",
-  color: "var(--texto)", fontSize: 15, fontFamily: "inherit",
+  color: "var(--texto)", fontSize: 16, fontFamily: "inherit",
   outline: "none", width: "100%", boxSizing: "border-box",
 };
