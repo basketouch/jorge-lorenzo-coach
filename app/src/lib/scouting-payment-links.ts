@@ -20,7 +20,9 @@ type Tramo = ReturnType<typeof tramos>[number];
 type Offer = { estado: "disponible"; precio: number; url: string } | { estado: "cerrado" | "agotado" };
 type StripeRestrictions = { restrictions?: { completed_sessions?: { limit?: number } } | null };
 
-async function checkedLink(stripe: Stripe, t: Tramo) {
+function cardOnly(link: Stripe.PaymentLink) { return link.payment_method_types?.length === 1 && link.payment_method_types[0] === "card"; }
+
+async function checkedLink(stripe: Stripe, t: Tramo, requireCard = true) {
   if (!t.linkId || !t.linkId.startsWith("plink_")) throw Error("Falta configurar enlace de scouting");
   const link = await stripe.paymentLinks.retrieve(t.linkId);
   const items = await stripe.paymentLinks.listLineItems(t.linkId, { limit: 2 });
@@ -29,7 +31,7 @@ async function checkedLink(stripe: Stripe, t: Tramo) {
   if (restriction !== t.limit || items.has_more || items.data.length !== 1 || item.quantity !== 1 ||
       item.price?.id !== t.priceId || item.price.unit_amount !== t.price || item.price.currency !== "eur" ||
       item.price.type !== "one_time" || (link.allow_promotion_codes ?? false) ||
-      link.payment_method_types?.length !== 1 || link.payment_method_types[0] !== "card" ||
+      (requireCard && !cardOnly(link)) ||
       !link.url.startsWith("https://buy.stripe.com/")) throw Error("Configuración del enlace de scouting incorrecta");
   return link;
 }
@@ -71,4 +73,38 @@ export async function verifyScoutingPayment(session: Stripe.Checkout.Session) {
   const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 2 });
   return !items.has_more && items.data.length === 1 && items.data[0].quantity === 1 &&
     items.data[0].price?.id === t.priceId;
+}
+
+// Herramienta privada del curso: consulta sin modificar Stripe; no devuelve claves ni datos personales.
+export async function inspectScoutingLinks() {
+  const stripe = getStripe();
+  const configured = tramos();
+  if (!configured[0].linkId || !configured[1].linkId || configured[0].linkId === configured[1].linkId) throw Error("Faltan enlaces diferentes");
+  return Promise.all(configured.map(async t => {
+    const link = await checkedLink(stripe,t,false);
+    return {
+      id: link.id, price:t.price, limit:t.limit, active:link.active, live:link.livemode,
+      methods:link.payment_method_types?.join(", ") || "Configuración dinámica",
+      cardOnly:cardOnly(link), paid:await paidCount(stripe,link.id),
+      invoice:link.invoice_creation?.enabled === true,
+      billing:link.billing_address_collection,
+      redirect:link.after_completion?.type === "redirect" ? link.after_completion.redirect?.url : null,
+    };
+  }));
+}
+
+// Invocada únicamente por una acción autenticada de administrador, con el curso aún en borrador.
+// Verificar ambos enlaces antes de tocar nada y preservar activo, precio, aforo y facturación.
+export async function configureScoutingCardOnly() {
+  const stripe = getStripe();
+  const configured = tramos();
+  if (!configured[0].linkId || !configured[1].linkId || configured[0].linkId === configured[1].linkId) throw Error("Faltan enlaces diferentes");
+  const links = await Promise.all(configured.map(t=>checkedLink(stripe,t,false)));
+  for (const link of links) {
+    if (await paidCount(stripe,link.id) !== 0) throw Error("Ya hay compras: revisar manualmente");
+  }
+  for (const link of links) {
+    if (!cardOnly(link)) await stripe.paymentLinks.update(link.id,{payment_method_types:["card"]});
+  }
+  await Promise.all(configured.map(t=>checkedLink(stripe,t,true)));
 }
