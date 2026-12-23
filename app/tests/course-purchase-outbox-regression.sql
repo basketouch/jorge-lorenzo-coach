@@ -41,6 +41,13 @@ begin
     raise exception 'expected missing identity not raised';
   exception when others then if sqlerrm<>'Missing purchase identity' then raise; end if;
   end;
+  -- Fallo entre compra y evento: ambas operaciones deben revertirse, no quedar una compra sin evento.
+  begin
+    perform public.register_paid_course('cs_live_atomic_failure',a,1,'{}'::jsonb,null);
+    raise exception 'expected outbox insert failure not raised';
+  exception when not_null_violation then null;
+  end;
+  if exists(select from public.compras where stripe_session_id='cs_live_atomic_failure') then raise exception 'purchase persisted without outbox'; end if;
   select count(*) into n from public.course_purchase_events;
   if n<>1 then raise exception 'unexpected events'; end if;
 end $$;
