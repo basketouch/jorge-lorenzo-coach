@@ -8,6 +8,7 @@ import NavBar from "@/components/NavBar";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { estadoCertificado, formatMinutos, MINUTOS_VIDEO_LABORATORIO } from "@/lib/certificado";
 import CertificadoPanel from "./CertificadoPanel";
+import { readCourseEdition } from "@/lib/curso-landing";
 
 export default async function PlayerIndex({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -90,6 +91,8 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
     }
   }
 
+  const edicion = readCourseEdition(curso.landing_config) || (slug === "laboratorio-2526" ? "Temporada 2025/26" : slug === "laboratorio-2627" ? "Temporada 2026/27" : "");
+  const etiquetaCurso = edicion ? `Curso · ${edicion}` : "Curso";
   const modulos = curso.modulos?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden);
   const primeraLeccion = modulos?.[0]?.lecciones_curso?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden)[0];
 
@@ -105,14 +108,14 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
               style={{ objectFit: "cover", objectPosition: "center 30%" }} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(10,10,10,0.2) 0%, rgba(10,10,10,0.85) 100%)" }} />
             <div className="curso-banner-overlay" style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "24px 32px" }}>
-              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>Curso · Temporada 2025/26</p>
+              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>{etiquetaCurso}</p>
               <h2 style={{ fontSize: "clamp(20px, 3vw, 32px)", marginBottom: 0 }}>{curso.titulo}</h2>
             </div>
           </div>
         )}
 
         <div className="container" style={{ paddingTop: 40 }}>
-          {!curso.portada_url && <h2 style={{ marginBottom: 8 }}>{curso.titulo}</h2>}
+          {!curso.portada_url && <><p className="section-label">{etiquetaCurso}</p><h2 style={{ marginBottom: 8 }}>{curso.titulo}</h2></>}
           {primeraLeccion && (
             <Link href={`/ver/${slug}/${primeraLeccion.id}`} className="btn-primary" style={{ display: "inline-block", marginBottom: 40 }}>
               Empezar →

@@ -23,7 +23,7 @@ export default async function PlayerLeccion({
   // Se comprueba el derecho de acceso antes de renderizar los datos privados.
   const { data: curso } = await createAdminClient()
     .from("cursos")
-    .select("id, titulo, activo, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, video_id, duracion, es_preview))")
+    .select("id, titulo, activo, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, duracion, es_preview))")
     .eq("slug", slug)
     .single();
 
@@ -37,7 +37,7 @@ export default async function PlayerLeccion({
     ) ?? [];
 
   const idx = todasLecciones.findIndex((l: { id: number }) => l.id === parseInt(leccionId));
-  const leccion = todasLecciones[idx] as unknown as { id: number; titulo: string; video_id?: string; duracion?: string; es_preview: boolean } | undefined;
+  const leccion = todasLecciones[idx] as unknown as { id: number; titulo: string; duracion?: string; es_preview: boolean } | undefined;
   if (!leccion) notFound();
   const moduloActual = curso.modulos?.find((modulo: { lecciones_curso: { id: number }[] }) =>
     modulo.lecciones_curso.some((lesson: { id: number }) => lesson.id === leccion.id)
@@ -69,6 +69,21 @@ export default async function PlayerLeccion({
     );
     modulosAccesibles = checks.filter((id): id is number => id !== null);
   }
+
+  // Solo se consulta el ID de vídeo de la lección autorizada, nunca los
+  // identificadores de otras lecciones o módulos.
+  const { data: videoLeccion } = await createAdminClient()
+    .from("lecciones_curso")
+    .select("video_id")
+    .eq("id", leccion.id)
+    .maybeSingle();
+  const videoId = videoLeccion?.video_id;
+  const sidebarModulos = (curso.modulos ?? []).map((modulo: { id: number; titulo: string; orden: number; lecciones_curso: { id: number; titulo: string; orden: number }[] }) => ({
+    id: modulo.id, titulo: modulo.titulo, orden: modulo.orden,
+    lecciones_curso: modulo.lecciones_curso.map(lesson => ({
+      id: lesson.id, titulo: lesson.titulo, orden: lesson.orden,
+    })),
+  }));
 
   const anterior = todasLecciones[idx - 1] as { id: number } | undefined;
   const siguiente = todasLecciones[idx + 1] as { id: number } | undefined;
@@ -153,9 +168,9 @@ export default async function PlayerLeccion({
           duration={directo!.duracion_minutos}
           earlyAccess={directo!.acceso_previo_minutos}
         />
-      ) : leccion.video_id ? (
+      ) : videoId ? (
         <VideoBunny
-          src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${leccion.video_id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
+          src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${videoId}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
           leccionId={leccion.id}
           completada={!!progreso?.completada}
           porcentajeInicial={visionado?.porcentaje_max ?? 0}
@@ -190,7 +205,7 @@ export default async function PlayerLeccion({
       header={<NavBarPlayer slug={slug} cursoTitulo={curso.titulo} />}
       sidebar={
         <SidebarModulos
-          modulos={curso.modulos ?? []}
+          modulos={sidebarModulos}
           slug={slug}
           leccionActivaId={leccion.id}
           completadasIds={[...completadasIds]}
