@@ -5,6 +5,8 @@ import { SCOUTING_ID, SCOUTING_SLUG, LIMITED_KIND, verifyPaidReservation, expire
 import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
+import { sendEmail } from "@/lib/send-email";
+import { correoCoach, parrafo, boton, esc } from "@/lib/email-shell";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
 import { buscarEntidad } from "@/lib/entidad-origen";
 
@@ -129,7 +131,7 @@ export async function POST(req: NextRequest) {
   // Cuenta nueva: enviar el email para crear la contraseña y entrar. Si el envío falla no se rechaza
   // el webhook (Stripe lo reintentaría y se duplicaría la compra); queda en el log y se puede reenviar
   // desde el panel de admin. El fallo queda anotado en la tabla email_envios.
-  if (usuarioNuevo) {
+  if (usuarioNuevo && !limited) {
     await sendAccessEmail(supabase, customerEmail, nombre, { idempotencyKey: `acceso-${sessionId}` }).catch((error) =>
       console.error("No se pudo enviar el email de acceso", customerEmail, error)
     );
@@ -172,12 +174,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 });
   }
 
-  const {error: compraError}=await supabase.from("compras").upsert(
+  const {data: compraNueva,error: compraError}=await supabase.from("compras").upsert(
     { user_id: userId, curso_id: curso.id, stripe_session_id: sessionId },
-    { onConflict: "stripe_session_id" }
-  );
+    { onConflict: "stripe_session_id", ...(limited?{ignoreDuplicates:true}:{}) }
+  ).select("id");
 
   if(compraError) {console.error("Error guardando compra",compraError);return NextResponse.json({error:"No se pudo registrar la compra"},{status:500});}
+  if(limited && compraNueva?.length) {
+    const title="Tu plaza en Scouting de baloncesto";
+    await sendEmail({
+      to:customerEmail,toName:nombre||undefined,subject:title,tipo:"acceso_compra",idempotencyKey:"scouting-acceso-"+sessionId,
+      html:correoCoach({title,motivo:"Recibes este mensaje porque has adquirido una plaza en el curso.",
+        bodyHtml:parrafo("Hola <strong>"+esc(nombre||"entrenador")+"</strong>,")+
+          parrafo("Tu plaza en el curso Scouting de baloncesto: del análisis al plan de partido está confirmada.")+
+          parrafo("Entra con el correo utilizado para la compra. Si todavía no tienes contraseña, solicita una desde «¿Olvidaste tu contraseña?».")+
+          boton("https://www.jorgelorenzo.coach/login","Acceder al curso")})
+    }).catch(e=>console.error("No se pudo enviar confirmación de scouting",e));
+  }
   await reportGrowthConversion(session).catch((error) => console.error("Error atribuyendo compra", error));
   // El Hub guarda quién compró y desde qué campaña (sin cambiar su consentimiento de email).
   await reportClientToHub({
