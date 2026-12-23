@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import LandingEditor from "./LandingEditor";
+import { resolveLanding } from "@/lib/curso-landing";
 
 interface ParaQuienItem { texto: string }
 interface TrabajamoItem { icono: string; texto: string }
@@ -8,6 +10,9 @@ interface VideoPreview { id: string; titulo: string }
 
 interface CursoData {
   id: number;
+  landing_config?: unknown;
+  totalModulos: number;
+  totalLecciones: number;
   slug: string;
   titulo: string;
   descripcion?: string | null;
@@ -33,7 +38,7 @@ interface CursoData {
 
 export default function CursoEditor({ curso }: { curso: CursoData }) {
   const [abierto, setAbierto] = useState(true);
-  const [tab, setTab] = useState<"info" | "venta" | "pagina">("info");
+  const [tab, setTab] = useState<"info" | "venta" | "pagina" | "landing">("info");
   const [guardando, setGuardando] = useState(false);
   const [ok, setOk] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +70,8 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
   const [fechaCierre, setFechaCierre] = useState(
     curso.fecha_cierre ? curso.fecha_cierre.slice(0, 16) : ""
   );
+
+  const [landing, setLanding] = useState(() => resolveLanding(curso));
 
   // --- Página ---
   const [descLarga, setDescLarga] = useState(curso.descripcion_larga ?? "");
@@ -115,7 +122,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
   async function guardar() {
     if (subiendoPortada) return;
     setGuardando(true); setOk(false); setError("");
-    const body: Record<string, unknown> = {
+    const body: Record<string, unknown> = tab === "landing" ? { landing_config: landing } : {
       // info
       titulo: titulo.trim(), slug: slug.trim(), descripcion: descripcion.trim() || null,
       portada_url: portada.trim() || null, activo,
@@ -179,7 +186,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
         <>
           {/* Tabs */}
           <div style={{ display: "flex", borderTop: "1px solid rgba(201,168,76,0.2)", borderBottom: "1px solid rgba(201,168,76,0.2)" }}>
-            {(["info", "venta", "pagina"] as const).map(t => (
+            {(["info", "venta", "pagina", "landing"] as const).map(t => (
               <button key={t} onClick={() => setTab(t)}
                 style={{
                   fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
@@ -187,7 +194,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
                   color: tab === t ? "var(--oro)" : "var(--texto-suave)",
                   borderBottom: tab === t ? "2px solid var(--oro)" : "2px solid transparent",
                 }}>
-                {t === "info" ? "⚙ Info" : t === "venta" ? "💳 Venta" : "📄 Página"}
+                {t === "info" ? "⚙ Info" : t === "venta" ? "💳 Venta" : t === "pagina" ? "📄 Contenido" : "✎ Ficha comercial"}
               </button>
             ))}
           </div>
@@ -376,6 +383,12 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
             </div>
           </div>
         )}
+
+        {tab === "landing" && <LandingEditor value={landing} onChange={setLanding}
+          datosAuto={[curso.totalModulos + " módulos", curso.totalLecciones + " lecciones", ...(duracion ? [duracion] : [])]}
+          tarjetasAuto={trabajamos.map(t => ({ titulo: t.texto, descripcion:"", etiqueta:"", icono:t.icono }))}
+          incluyeAuto={[`${curso.totalModulos} módulos · ${curso.totalLecciones} lecciones`, "Acceso permanente", "Vídeos en alta calidad", ...(curso.slug === "laboratorio-2526" ? ["Clase individual de 45 min con Jorge, por videollamada (sin coste)", "Certificado de formación completada: 24 h 09 min"] : [])]}
+        />}
 
         {/* Guardar */}
         <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center" }}>
