@@ -1,3 +1,4 @@
+import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import Footer from "@/components/Footer";
@@ -18,22 +19,31 @@ export default async function CuentaPage() {
   if (!user) redirect("/login");
 
   const admin = createAdminClient();
-  const [{ data: compras }, { data: perfil }, { data: accesoModulos }, { data: bdlAccess }, { count: bdlViews }] = await Promise.all([
+  const [{ data: compras }, { data: perfil }, { data: accesoModulos }] = await Promise.all([
     // La página ya ha verificado la sesión. Consultar desde el servidor evita que
     // una política antigua oculte los cursos que pertenecen al propio alumno.
     admin.from("compras").select("*, cursos(slug, titulo, portada_url)").eq("user_id", user.id),
     supabase.from("usuarios").select("nombre, apellido, is_admin").eq("id", user.id).single(),
-    admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url)").eq("user_id", user.id),
-    admin.from("bdl_user_access").select("access_level").eq("user_id", user.id).single(),
-    admin.from("bdl_user_drill_views").select("*", { count: "exact", head: true }).eq("user_id", user.id),
+    admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url, cursos(slug, titulo, portada_url))").eq("user_id", user.id),
   ]);
 
   // Móvil y aceptación de WhatsApp que ya tengamos de esta persona (si el Hub no responde, se muestra vacío).
   const whatsapp = await getWhatsappStatusFromHub(user.email!.toLowerCase());
 
-  const FREE_QUOTA = 5;
-  const drillLabAccess = bdlAccess?.access_level === "member" ? "member" : "free";
-  const drillViewsUsed = bdlViews ?? 0;
+  type Course = { slug: string; titulo: string; portada_url: string | null };
+  type Grant = { modulo_id: number; modulos: { id: number; titulo: string; portada_url: string | null; cursos: Course | null } | null };
+  const grants = (accesoModulos ?? []) as unknown as Grant[];
+  const courses = new Map<string, Course>();
+  for (const purchase of compras ?? []) {
+    const course = purchase.cursos as unknown as Course | null;
+    if (course) courses.set(course.slug, course);
+  }
+  // Agrupar las sesiones solo en la vista. El aula verifica cada permiso.
+  for (const grant of grants) {
+    const course = grant.modulos?.cursos;
+    if (course?.slug === SCOUTING_SLUG) courses.set(course.slug, course);
+  }
+  const individuales = grants.filter(g => g.modulos?.cursos?.slug !== SCOUTING_SLUG);
 
   const nombreDesdeRegistro = [user.user_metadata?.nombre, user.user_metadata?.apellido]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
@@ -47,6 +57,7 @@ export default async function CuentaPage() {
       <NavBar
         links={[
           { label: "Cursos", href: "/cursos" },
+          { label: "Drill Lab", href: "/drills" },
           ...(perfil?.is_admin ? [{ label: "Admin", href: "/admin" }] : []),
         ]}
         mostrarSalir
@@ -106,34 +117,18 @@ export default async function CuentaPage() {
         <div className="container">
           <p className="section-label">Mis cursos</p>
 
-          {((compras && compras.length > 0) || (accesoModulos && accesoModulos.length > 0)) ? (
+          {(courses.size > 0 || individuales.length > 0) ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 24 }}>
-              {/* Drill Lab */}
-              <Link href="/drills" style={{ textDecoration: "none" }}>
-                <div style={{ background: "var(--card)", border: drillLabAccess === "member" ? "1px solid var(--oro)" : "1px solid var(--borde)", borderRadius: 12, overflow: "hidden", cursor: "pointer" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://otsbpiukzftacmvmkajy.supabase.co/storage/v1/object/public/portadas/Drill%20Lab.png" alt="Biblioteca de Ejercicios" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
-                  <div style={{ padding: "20px 24px" }}>
-                    <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: drillLabAccess === "member" ? "var(--oro)" : "var(--texto-suave)", marginBottom: 6 }}>
-                      {drillLabAccess === "member" ? "Acceso completo" : `${FREE_QUOTA - Math.min(drillViewsUsed, FREE_QUOTA)} de ${FREE_QUOTA} ejercicios disponibles`}
-                    </p>
-                    <p style={{ fontSize: 17, fontWeight: 700, color: "var(--blanco)", marginBottom: 16 }}>Biblioteca de Ejercicios</p>
-                    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: drillLabAccess === "member" ? "var(--oro)" : "var(--card)", border: drillLabAccess === "member" ? "none" : "1px solid var(--borde)", color: drillLabAccess === "member" ? "var(--negro)" : "var(--texto)", padding: "9px 20px", borderRadius: 6, fontSize: 13, fontWeight: 700 }}>
-                      Abrir biblioteca →
-                    </div>
-                  </div>
-                </div>
-              </Link>
               {/* Cursos completos */}
-              {compras?.filter((c) => !!c.cursos).map((compra) => (
-                <Link key={compra.id} href={`/ver/${compra.cursos.slug}`} style={{ textDecoration: "none" }}>
+              {Array.from(courses.values()).map((course) => (
+                <Link key={course.slug} href={`/ver/${course.slug}`} style={{ textDecoration: "none" }}>
                   <div style={{
                     background: "var(--card)", border: "1px solid var(--borde)",
                     borderRadius: 12, overflow: "hidden", cursor: "pointer",
                   }}>
-                    {compra.cursos.portada_url ? (
+                    {course.portada_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={compra.cursos.portada_url} alt={compra.cursos.titulo}
+                      <img src={course.portada_url} alt={course.titulo}
                         style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
                     ) : (
                       <div style={{ width: "100%", aspectRatio: "16/9", background: "linear-gradient(135deg, rgba(201,168,76,0.15), rgba(201,168,76,0.05))", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -141,8 +136,8 @@ export default async function CuentaPage() {
                       </div>
                     )}
                     <div style={{ padding: "20px 24px" }}>
-                      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>Acceso completo</p>
-                      <p style={{ fontSize: 17, fontWeight: 700, color: "var(--blanco)", marginBottom: 16 }}>{compra.cursos.titulo}</p>
+                      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 6 }}>{course.slug === SCOUTING_SLUG ? "Aula privada" : "Acceso completo"}</p>
+                      <p style={{ fontSize: 17, fontWeight: 700, color: "var(--blanco)", marginBottom: 16 }}>{course.titulo}</p>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--oro)", color: "var(--negro)", padding: "9px 20px", borderRadius: 6, fontSize: 13, fontWeight: 700 }}>
                         Continuar →
                       </div>
@@ -152,7 +147,7 @@ export default async function CuentaPage() {
               ))}
 
               {/* Módulos individuales */}
-              {accesoModulos?.map((am) => {
+              {individuales.map((am) => {
                 const modulo = am.modulos as unknown as { id: number; titulo: string; portada_url?: string } | null;
                 if (!modulo) return null;
                 return (
@@ -181,22 +176,6 @@ export default async function CuentaPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 24 }}>
-              {/* Drill Lab — siempre visible aunque no haya cursos */}
-              <Link href="/drills" style={{ textDecoration: "none" }}>
-                <div style={{ background: "var(--card)", border: drillLabAccess === "member" ? "1px solid var(--oro)" : "1px solid var(--borde)", borderRadius: 12, overflow: "hidden", cursor: "pointer" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://otsbpiukzftacmvmkajy.supabase.co/storage/v1/object/public/portadas/Drill%20Lab.png" alt="Biblioteca de Ejercicios" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
-                  <div style={{ padding: "20px 24px" }}>
-                    <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: drillLabAccess === "member" ? "var(--oro)" : "var(--texto-suave)", marginBottom: 6 }}>
-                      {drillLabAccess === "member" ? "Acceso completo" : `${FREE_QUOTA - Math.min(drillViewsUsed, FREE_QUOTA)} de ${FREE_QUOTA} ejercicios disponibles`}
-                    </p>
-                    <p style={{ fontSize: 17, fontWeight: 700, color: "var(--blanco)", marginBottom: 16 }}>Biblioteca de Ejercicios</p>
-                    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: drillLabAccess === "member" ? "var(--oro)" : "var(--card)", border: drillLabAccess === "member" ? "none" : "1px solid var(--borde)", color: drillLabAccess === "member" ? "var(--negro)" : "var(--texto)", padding: "9px 20px", borderRadius: 6, fontSize: 13, fontWeight: 700 }}>
-                      Abrir biblioteca →
-                    </div>
-                  </div>
-                </div>
-              </Link>
               {/* Placeholder — sin cursos */}
               <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 12, padding: "40px 32px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start" }}>
                 <p style={{ fontSize: 18, fontWeight: 600, color: "var(--texto)", marginBottom: 8 }}>Sin cursos todavía.</p>

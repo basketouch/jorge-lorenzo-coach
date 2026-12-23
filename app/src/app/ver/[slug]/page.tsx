@@ -1,3 +1,5 @@
+import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
+import AulaScouting from "./AulaScouting";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase-server";
@@ -20,7 +22,7 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
   // La ficha pública puede estar inactiva; un comprador conserva su acceso.
   const { data: curso } = await createAdminClient()
     .from("cursos")
-    .select("*, modulos(id, titulo, orden, lecciones_curso(id, titulo, duracion, orden, es_preview))")
+    .select("*, modulos(id, titulo, portada_url, orden, lecciones_curso(id, titulo, duracion, orden, es_preview))")
     .eq("slug", slug)
     .single();
 
@@ -29,18 +31,17 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
   const { data: acceso } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
 
   // También dejamos pasar si tiene acceso a al menos un módulo del curso
-  let tieneAccesoModulo = false;
+  const permisos = new Set<number>();
   if (!acceso) {
     const { data: modAcceso } = await supabase
       .from("accesos_modulo")
       .select("modulo_id")
       .eq("user_id", user.id)
-      .in("modulo_id", (curso.modulos ?? []).map((m: { id: number }) => m.id))
-      .limit(1);
-    tieneAccesoModulo = !!(modAcceso && modAcceso.length > 0);
+      .in("modulo_id", (curso.modulos ?? []).map((m: { id: number }) => m.id));
+    for (const row of modAcceso ?? []) permisos.add(row.modulo_id);
   }
 
-  if (!acceso && !tieneAccesoModulo) redirect(`/cursos/${slug}`);
+  if (!acceso && !permisos.size) redirect(`/cursos/${slug}`);
 
   const { data: progresos } = await supabase
     .from("progreso")
@@ -94,6 +95,13 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
   const edicion = readCourseEdition(curso.landing_config) || (slug === "laboratorio-2526" ? "Temporada 2025/26" : slug === "laboratorio-2627" ? "Temporada 2026/27" : "");
   const etiquetaCurso = edicion ? `Curso · ${edicion}` : "Curso";
   const modulos = curso.modulos?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden);
+  if (slug === SCOUTING_SLUG) {
+    return <>
+      <NavBar logoHref="/cuenta" links={[{ label: "Mis cursos", href: "/cuenta" }]} />
+      <AulaScouting slug={slug} title={curso.titulo} edition={edicion}
+        modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
+    </>;
+  }
   const primeraLeccion = modulos?.[0]?.lecciones_curso?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden)[0];
 
   return (
