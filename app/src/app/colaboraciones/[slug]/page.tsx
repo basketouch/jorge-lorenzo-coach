@@ -1,3 +1,5 @@
+import CollaborationVideo from "@/components/CollaborationVideo";
+import { COLLAB_VIDEO_EXAMPLES } from "@/lib/collaboration-analytics";
 import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -16,10 +18,7 @@ import styles from "../../black-friday-laboratorio/page.module.css";
 const CURSO = "laboratorio-2526";
 const bunnyLibraryId = "667464";
 // Las dos lecciones completas de muestra (las mismas del Black Friday).
-const exampleVideos = [
-  { id: "1fb67132-41e2-44f4-b0ea-f527aa066a85", title: "Defensa Show · Defensa del bloqueo directo" },
-  { id: "d6446f73-61b6-4524-9464-e93f5187b13e", title: "Sistemas para tiradores · Sistemas de ataque" },
-];
+const exampleVideos = COLLAB_VIDEO_EXAMPLES;
 
 type Capitulo = { n: number; titulo: string; meta: string; videos: { titulo: string; charla: boolean }[] };
 const fotoScariolo = { src: "/fotos/jorge-scariolo-eurobasket-2022.webp", alt: "Jorge Lorenzo con Sergio Scariolo tras ganar el Eurobasket 2022", pie: "Con Sergio Scariolo · Eurobasket 2022 🥇" };
@@ -147,12 +146,11 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
             <>
               <p className={styles.videoLabel}>Un mensaje de Jorge para {corto}</p>
               <div className={styles.heroVideo} style={{ marginBottom: 28 }}>
-                <iframe
+                <CollaborationVideo
+                  videoId={entidad.videoPersonal.id}
                   src={`https://iframe.mediadelivery.net/embed/${bunnyLibraryId}/${entidad.videoPersonal.id}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
                   title={entidad.videoPersonal.titulo}
                   loading="eager"
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-                  allowFullScreen
                 />
               </div>
             </>
@@ -161,12 +159,11 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
           <div className={styles.heroVideos}>
             {exampleVideos.map((video, index) => (
               <div className={styles.heroVideo} key={video.id}>
-                <iframe
+                <CollaborationVideo
+                  videoId={video.id}
                   src={`https://iframe.mediadelivery.net/embed/${bunnyLibraryId}/${video.id}?autoplay=false&preload=${index === 0}&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
                   title={video.title}
                   loading={index === 0 ? "eager" : "lazy"}
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-                  allowFullScreen
                 />
               </div>
             ))}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { isInternalTest } from "@/lib/admin-test";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { SCOUTING_ID, SCOUTING_SLUG, isScoutingPrice } from "@/lib/scouting-payment-links";
@@ -66,7 +67,10 @@ export async function POST(req: NextRequest) {
     promotionCodeId = found.data[0].id;
   }
   // Compra desde la página de una entidad: se avisa en el pago de que la entidad puede recibir el informe de visionado.
-  if (entidad) finalMetadata.entidad = entidad.slug;
+  if (entidad) {
+    finalMetadata.entidad = entidad.slug;
+    if (await isInternalTest()) finalMetadata.internal_test = "true";
+  }
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [{ price: priceId, quantity: 1 }],

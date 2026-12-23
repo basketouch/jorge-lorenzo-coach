@@ -16,7 +16,7 @@ function anonymousId(): string | null {
   }
 }
 
-export function trackWeb(event: "page_viewed" | "cta_clicked", extra?: { cta_name?: string }) {
+export function trackWeb(event: "page_viewed" | "cta_clicked" | "video_progress", extra?: { cta_name?: string; video_id?: string; playback_id?: string; seconds?: number; percent?: number }) {
   if (typeof window === "undefined" || readConsent() !== "accepted") return;
   const anonymous_id = anonymousId();
   if (!anonymous_id) return;

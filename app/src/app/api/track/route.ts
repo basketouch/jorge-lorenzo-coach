@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { collaborationSlug, collaborationVideos } from "@/lib/collaboration-analytics";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { isInternalTest } from "@/lib/admin-test";
 
 // Reenvía al Hub las visitas y clics con el UTM guardado en la cookie `growth_attribution`.
 // El token de ingesta se queda en el servidor. Sin UTM de campaña no se registra nada.
-const EVENTS = ["page_viewed", "cta_clicked"];
+const EVENTS = ["page_viewed", "cta_clicked", "video_progress"];
 const CTA_NAMES = ["trial", "download"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(req: NextRequest) {
   const conversionsUrl = process.env.GROWTH_HUB_INGEST_URL;
   const token = process.env.GROWTH_HUB_INGEST_TOKEN;
-  if (!conversionsUrl || !token) return NextResponse.json({ ok: true, skipped: "sin configurar" });
 
   const body = await req.json().catch(() => null);
   if (!body || !EVENTS.includes(body.event_name) || typeof body.anonymous_id !== "string" || !UUID.test(body.anonymous_id)) {
@@ -24,7 +26,26 @@ export async function POST(req: NextRequest) {
   } catch {
     /* sin atribución */
   }
-  if (!attribution.utm_campaign) return NextResponse.json({ ok: true });
+  const entity = collaborationSlug(path);
+  if (entity) {
+    if (await isInternalTest()) return NextResponse.json({ ok: true, skipped: "prueba interna" });
+    const video = body.event_name === "video_progress";
+    if (video && (!collaborationVideos(entity.slug).some(v => v.id === body.video_id) ||
+      typeof body.playback_id !== "string" || !UUID.test(body.playback_id) ||
+      !Number.isInteger(body.seconds) || body.seconds < 0 || body.seconds > 86400 ||
+      !Number.isInteger(body.percent) || body.percent < 0 || body.percent > 100)) {
+      return NextResponse.json({ error: "Visionado no válido" }, { status: 400 });
+    }
+    const { error } = await createAdminClient().from("collaboration_analytics").insert({
+      entity: entity.slug, event_name: body.event_name, anonymous_id: body.anonymous_id,
+      campaign: typeof attribution.utm_content === "string" ? attribution.utm_content.slice(0,120) : "sin envío",
+      video_id: video ? body.video_id : null, playback_id: video ? body.playback_id : null,
+      seconds: video ? body.seconds : null, percent: video ? body.percent : null,
+    });
+    if (error) console.error("No se pudo registrar analítica de colaboración", error.code);
+    if (video) return NextResponse.json({ ok: !error }, { status: error ? 500 : 200 });
+  }
+  if (body.event_name === "video_progress" || !conversionsUrl || !token || !attribution.utm_campaign) return NextResponse.json({ ok: true });
 
   const url = conversionsUrl.replace(/\/conversions\/?$/, "/web-events");
   try {
