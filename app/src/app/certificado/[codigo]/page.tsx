@@ -24,7 +24,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
   const admin = createAdminClient();
   const { data: cert } = await admin
     .from("certificados")
-    .select("codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
+    .select("curso_id, codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
     .eq("codigo", codigo.toUpperCase())
     .maybeSingle();
   if (!cert) notFound();
@@ -40,7 +40,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
     );
   }
 
-  const t = textoCertificado(cert.minutos_video);
+  const t = textoCertificado(cert.minutos_video, cert.curso_id);
   const url = `${SITIO}/certificado/${cert.codigo}`;
   const qr = await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#1a1a1a", light: "#0000" } });
 
@@ -69,7 +69,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
             </div>
 
             <div className="cert-sello" style={{ position: "absolute", right: 30, top: 66, width: 58, height: 58, borderRadius: "50%", background: "#171717", border: "2px solid #C8A747", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
-              <svg width="38" height="38" viewBox="0 0 256 256" fill="none" strokeLinejoin="round" strokeLinecap="round">
+              {cert.curso_id === 6 ? <strong style={{color:"#d5b654"}}>JL</strong> : <svg width="38" height="38" viewBox="0 0 256 256" fill="none" strokeLinejoin="round" strokeLinecap="round">
                 <path d="M55 202Q76 197 93 205Q127 218 161 204Q181 197 201 203L210 220H46Z" fill="#C8A747" />
                 <path d="M98 28H158Q165 28 165 35Q165 42 155 42V91L218 210Q228 230 206 230H50Q28 230 38 210L101 91V42Q91 42 91 35Q91 28 98 28Z" stroke="#F6F5F0" strokeWidth="9" />
                 <path d="M155 62H137M155 79H142" stroke="#F6F5F0" strokeWidth="6" />
@@ -77,7 +77,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
                   <circle cx="128" cy="155" r="41" />
                   <path d="M87 155H169M128 114V196M99 126C118 139 118 171 99 184M157 126C138 139 138 171 157 184" />
                 </g>
-              </svg>
+              </svg>}
             </div>
 
             <div style={{ textAlign: "center", padding: "26px 36px 0" }}>
@@ -93,13 +93,13 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
                 {cert.nombre}
               </p>
               <p style={{ fontSize: "clamp(13px, 1.5vw, 16px)", lineHeight: 1.6, maxWidth: 640, margin: "16px auto 0", color: ink }}>
-                ha completado todos los vídeos de <strong style={{ fontWeight: 600 }}>{t.curso}</strong>, {t.descripcion}
+                {t.encabezado} <strong style={{ fontWeight: 600 }}>{t.curso}</strong>, {t.descripcion}
               </p>
             </div>
 
             <div className="cert-datos" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, margin: "22px 36px 0" }}>
               <div style={celda}><div style={etiqueta}>Duración total</div><div style={valor}>{t.totalLabel}</div></div>
-              <div style={celda}><div style={etiqueta}>Contenido</div><div style={valor}>52 vídeos · 9 capítulos</div></div>
+              <div style={celda}><div style={etiqueta}>Contenido</div><div style={valor}>{t.contenido}</div></div>
               <div style={celda}><div style={etiqueta}>Emitido el</div><div style={valor}>{fecha(cert.emitido_en)}</div></div>
             </div>
 

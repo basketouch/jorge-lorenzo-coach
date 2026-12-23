@@ -34,7 +34,7 @@ export default async function AulaScouting({ title, slug, edition, modules, noti
   // Hora del servidor en esta visita autenticada.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  return <main className="container" style={{paddingTop:120, paddingBottom:80, minHeight:"100vh"}}>
+  return <main className="container" style={{paddingTop:120, paddingBottom:32}}>
     <Link href="/cuenta" style={{color:"var(--texto-suave)"}}>← Mis cursos</Link>
     <p className="section-label" style={{marginTop:36}}>Aula privada · {edition || "1.ª edición"}</p>
     <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:16,marginBottom:36}}>
@@ -42,7 +42,7 @@ export default async function AulaScouting({ title, slug, edition, modules, noti
         <h1 style={{fontSize:"clamp(30px,4vw,54px)",lineHeight:1.12}}>{heading}</h1>
         <p style={{fontSize:21,color:"var(--texto-suave)",marginTop:8}}>{subtitle.join(": ").replace(/^del /,"Del ")}</p>
       </div>
-      <span>{modules.length === 3 ? "3 sesiones · 6 horas · 8 días" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
+      <span>{modules.length === 3 ? "3 directos en 8 días + 1 clase individual · 6 h 45 min" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
     </div>
     {modules.length===3 && <Disponibilidad notice={notice} now={now} />}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>

@@ -1,7 +1,5 @@
-// Certificado de formación completada de El Laboratorio del Entrenador.
-// Lo emite la web cuando el registro de visionado (tabla `progreso`) confirma que el alumno ha visto
-// todos los vídeos. Las horas de la sesión de cierre solo cuentan si Jorge ha marcado la reserva como «realizada».
-
+export const SESIONES_SCOUTING = [222, 223, 224];
+export const MINUTOS_SCOUTING = 360;
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Duración oficial del contenido en vídeo (catálogo académico): 23 h 24 min. Las lecciones no guardan su duración en la base de datos. */
@@ -70,7 +68,12 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
   const vistas = new Set(
     (progreso ?? []).filter((p) => (p.porcentaje_max ?? 0) >= UMBRAL_VISIONADO).map((p) => p.leccion_id),
   );
-  const leccionesVistas = leccionIds.filter((id) => vistas.has(id)).length;
+  const requeridas = cursoId === 6 ? SESIONES_SCOUTING : leccionIds;
+  if (cursoId === 6) {
+    const { data } = await admin.from("scouting_asistencia").select("leccion_id").eq("user_id", userId);
+    for (const row of data ?? []) vistas.add(row.leccion_id);
+  }
+  const leccionesVistas = requeridas.filter((id) => vistas.has(id)).length;
 
   let minutosSesion = 0;
   let reservaPendiente: EstadoCertificado["reservaPendiente"] = null;
@@ -90,9 +93,9 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
   }
 
   return {
-    leccionesTotal: leccionIds.length,
+    leccionesTotal: requeridas.length,
     leccionesVistas,
-    elegible: leccionIds.length > 0 && leccionesVistas === leccionIds.length,
+    elegible: requeridas.length > 0 && leccionesVistas === requeridas.length,
     sesion: servicio ? { servicioSlug: servicio.slug, titulo: servicio.titulo, duracionMinutos: servicio.duracion_minutos } : null,
     minutosSesion,
     reservaPendiente,
@@ -103,9 +106,20 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
 }
 
 /** Texto del certificado: lo comparten la página pública y el PDF para que digan siempre lo mismo. */
-export function textoCertificado(minutosVideo: number) {
+export function textoCertificado(minutosVideo: number, cursoId?: number) {
+  if (cursoId === 6) return {
+    curso: "Scouting de baloncesto: del análisis al plan de partido",
+    encabezado: "ha completado las tres sesiones de",
+    descripcion: "primera edición. El programa incluye una clase individual a elegir.",
+    contenido: "3 sesiones + 1 individual",
+    totalLabel: formatMinutos(MINUTOS_SCOUTING + MINUTOS_CLASE_CIERRE),
+    modalidad: "online en directo y grabaciones",
+    clase: "45 min por videollamada con Jorge Lorenzo",
+    emite: "Jorge Lorenzo · jorgelorenzo.coach",
+  };
   const total = minutosVideo + MINUTOS_CLASE_CIERRE;
   return {
+    encabezado: "ha completado todos los vídeos de", contenido: "52 vídeos · 9 capítulos",
     curso: "El Laboratorio del Entrenador 25/26",
     descripcion: "formación online de baloncesto sobre defensa, ataque, planificación de entrenamientos y scouting.",
     totalLabel: formatMinutos(total),

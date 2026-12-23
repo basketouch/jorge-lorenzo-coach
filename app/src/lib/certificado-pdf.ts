@@ -15,6 +15,7 @@ const PAPEL = rgb(0.984, 0.973, 0.945);
 const BANDA = rgb(0.09, 0.09, 0.09); // negro carbón #171717
 
 export type DatosCertificado = {
+  cursoId?: number;
   nombre: string;
   codigo: string;
   minutosVideo: number;
@@ -101,7 +102,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   const serifCursiva = await pdf.embedFont(StandardFonts.TimesRomanItalic);
   const sans = await pdf.embedFont(StandardFonts.Helvetica);
   const sansNegrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const t = textoCertificado(d.minutosVideo);
+  const t = textoCertificado(d.minutosVideo, d.cursoId);
 
   const texto = (s: string, x: number, y: number, font: PDFFont, size: number, color = TINTA) =>
     page.drawText(limpiar(s, font), { x, y, font, size, color });
@@ -127,7 +128,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   derecha(t.curso.toUpperCase(), W - 54, 541, sansNegrita, 9, ORO_CLARO);
 
   // Mosca corporativa (arriba a la derecha)
-  dibujarMosca(page, W - 92, 470, 28);
+  if (d.cursoId !== 6) dibujarMosca(page, W - 92, 470, 28);
 
   // Título
   textoCentrado("CERTIFICADO", 492, sansNegrita, 11, ORO);
@@ -147,7 +148,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   page.drawLine({ start: { x: W / 2 - anchoNombre / 2 - 20, y: 358 }, end: { x: W / 2 + anchoNombre / 2 + 20, y: 358 }, thickness: 0.8, color: ORO });
 
   // Descripción
-  const parrafo = `ha completado todos los vídeos de ${t.curso}, ${t.descripcion}`;
+  const parrafo = `${t.encabezado} ${t.curso}, ${t.descripcion}`;
   const lineas = partirLineas(parrafo, sans, 13, 560);
   lineas.forEach((l, i) => textoCentrado(l, 332 - i * 18, sans, 13));
 
@@ -158,7 +159,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   const fecha = new Date(d.emitidoEn).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
   const datos: [string, string][] = [
     ["DURACIÓN TOTAL", t.totalLabel],
-    ["CONTENIDO", "52 vídeos · 9 capítulos"],
+    ["CONTENIDO", t.contenido],
     ["EMITIDO EL", fecha],
   ];
   datos.forEach(([etiqueta, valor], i) => {

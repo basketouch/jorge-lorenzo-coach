@@ -1,6 +1,7 @@
+import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { estadoCertificado, MINUTOS_VIDEO_LABORATORIO, UMBRAL_VISIONADO } from "@/lib/certificado";
+import { estadoCertificado, MINUTOS_SCOUTING, MINUTOS_VIDEO_LABORATORIO, UMBRAL_VISIONADO } from "@/lib/certificado";
 import { NextRequest, NextResponse } from "next/server";
 
 const CURSO_SLUG = "laboratorio-2526";
@@ -11,14 +12,14 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Inicia sesión para pedir tu certificado." }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { nombre?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { nombre?: unknown; scouting?: boolean };
   const nombre = typeof body.nombre === "string" ? body.nombre.replace(/\s+/g, " ").trim() : "";
   if (nombre.length < 2 || nombre.length > 120) {
     return NextResponse.json({ error: "Escribe tu nombre completo tal como quieres que figure en el certificado." }, { status: 400 });
   }
 
   const admin = createAdminClient();
-  const { data: curso } = await admin.from("cursos").select("id").eq("slug", CURSO_SLUG).maybeSingle();
+  const { data: curso } = await admin.from("cursos").select("id").eq("slug", body.scouting === true ? SCOUTING_SLUG : CURSO_SLUG).maybeSingle();
   if (!curso) return NextResponse.json({ error: "Curso no encontrado." }, { status: 404 });
 
   const { data: acceso } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
   const estado = await estadoCertificado(admin, user.id, curso.id);
   if (!estado.elegible) {
     return NextResponse.json(
-      { error: `Aún no puedes pedirlo: llevas ${estado.leccionesVistas} de ${estado.leccionesTotal} vídeos vistos (se cuentan los vídeos vistos al menos al ${UMBRAL_VISIONADO} %).` },
+      { error: curso.id === 6 ? "Completa las tres sesiones en directo o mediante las grabaciones." : `Aún no puedes pedirlo: llevas ${estado.leccionesVistas} de ${estado.leccionesTotal} vídeos vistos (se cuentan los vídeos vistos al menos al ${UMBRAL_VISIONADO} %).` },
       { status: 409 },
     );
   }
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
         user_id: user.id,
         curso_id: curso.id,
         nombre,
-        minutos_video: MINUTOS_VIDEO_LABORATORIO,
+        minutos_video: curso.id === 6 ? MINUTOS_SCOUTING : MINUTOS_VIDEO_LABORATORIO,
         minutos_sesion: estado.minutosSesion,
         umbral_visionado: UMBRAL_VISIONADO,
         actualizado_en: ahora,

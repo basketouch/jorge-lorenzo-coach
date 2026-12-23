@@ -70,6 +70,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       mensaje: body.mensaje?.trim().slice(0, 1_000) || null,
     }).select("id, fecha_inicio, fecha_fin").single();
     if (insertError) {
+      if (service.curso_id === 6 && insertError.code === "23505") return NextResponse.json({ error: "Ya tienes una clase de Scouting reservada o realizada." }, { status: 409 });
       if (insertError.code === "23P01") return NextResponse.json({ error: "Ese horario acaba de reservarse. Elige otro." }, { status: 409 });
       throw insertError;
     }
