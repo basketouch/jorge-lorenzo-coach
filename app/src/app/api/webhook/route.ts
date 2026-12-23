@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { SCOUTING_ID, SCOUTING_SLUG, LIMITED_KIND, verifyPaidReservation, expireReservation } from "@/lib/scouting-capacity";
 import crypto from "crypto";
 import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
+  if(event.type==="checkout.session.expired") {
+    const expired=event.data.object as Stripe.Checkout.Session;
+    if(expired.metadata?.kind===LIMITED_KIND) {
+      try { await expireReservation(expired); } catch(e) {console.error("Error liberando plaza",e);return NextResponse.json({error:"No se pudo liberar la plaza."},{status:500});}
+    }
+    return NextResponse.json({ok:true});
+  }
   if (event.type !== "checkout.session.completed") {
     return NextResponse.json({ ok: true });
   }
@@ -53,6 +61,12 @@ export async function POST(req: NextRequest) {
   const metadata = session.metadata ?? {};
   const productSlug = metadata.slug ?? null;
   const moduloId = metadata.modulo_id ? parseInt(metadata.modulo_id) : null;
+  const limited=metadata.kind===LIMITED_KIND;
+  if(limited || productSlug===SCOUTING_SLUG) {
+    if(!limited || moduloId || !customerEmail) return NextResponse.json({error:"Reserva de scouting requerida"},{status:400});
+    try { if(!await verifyPaidReservation(session)) return NextResponse.json({error:"Pago o reserva de scouting no válidos"},{status:409}); }
+    catch(e){console.error("Error confirmando plaza de scouting",e);return NextResponse.json({error:"No se pudo confirmar la plaza"},{status:500});}
+  }
 
   // Mentorías: el hueco queda definitivamente confirmado solo después de que Stripe confirme el pago.
   if (metadata.kind === "mentoria" && metadata.mentoria_reserva_id) {
@@ -83,6 +97,9 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = createAdminClient();
+  // Defence in depth: no protected course/module access through legacy metadata, even if a slug has changed.
+  if(!limited && productSlug) {const {data,error}=await supabase.from("cursos").select("id").eq("slug",productSlug).maybeSingle();if(error)return NextResponse.json({error:"No se pudo validar el curso"},{status:500});if(data?.id===SCOUTING_ID)return NextResponse.json({error:"Reserva de scouting requerida"},{status:400});}
+  if(moduloId){const {data,error}=await supabase.from("modulos").select("curso_id").eq("id",moduloId).maybeSingle();if(error)return NextResponse.json({error:"No se pudo validar el módulo"},{status:500});if(data?.curso_id===SCOUTING_ID)return NextResponse.json({error:"Módulo no disponible por separado"},{status:400});}
 
   const [nombre = "", ...apellidoParts] = customerName.trim().split(" ");
   const apellido = apellidoParts.join(" ");
@@ -155,11 +172,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 });
   }
 
-  await supabase.from("compras").upsert(
+  const {error: compraError}=await supabase.from("compras").upsert(
     { user_id: userId, curso_id: curso.id, stripe_session_id: sessionId },
     { onConflict: "stripe_session_id" }
   );
 
+  if(compraError) {console.error("Error guardando compra",compraError);return NextResponse.json({error:"No se pudo registrar la compra"},{status:500});}
   await reportGrowthConversion(session).catch((error) => console.error("Error atribuyendo compra", error));
   // El Hub guarda quién compró y desde qué campaña (sin cambiar su consentimiento de email).
   await reportClientToHub({
