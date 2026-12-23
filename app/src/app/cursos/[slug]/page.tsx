@@ -78,6 +78,19 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
     skoolMoneda === "€" ? `${formatPrecio(centavos)}€` : `${skoolMoneda}${formatPrecio(centavos)}`;
   const tieneSkool = !!(skoolPrecio && skoolUrl);
   const esGratuito = webPrecio === 0;
+  const esScouting = slug === "scouting-del-analisis-al-plan-de-partido";
+  const mostrarPrecio = previsualizacion || (enVentaReal && Boolean(curso.stripe_price_id));
+  const sesionesScouting = [
+    { titulo: "Qué analizar", descripcion: "Identifica lo que realmente importa del rival: ataque, defensa y jugadores.", etiqueta: "Metodología" },
+    { titulo: "Cómo analizar", descripcion: "Organiza el vídeo, etiqueta acciones y detecta patrones con partidos reales.", etiqueta: "Vídeo y análisis" },
+    { titulo: "Cómo aplicarlo", descripcion: "Convierte tus conclusiones en decisiones, comunicación y un plan de partido.", etiqueta: "Plan de partido" },
+  ];
+  const preguntasScouting = [
+    { q: "¿Necesito CutSports?", a: "No. Lo utilizaremos para las demostraciones, pero la metodología es aplicable con cualquier herramienta de análisis de vídeo." },
+    { q: "¿Y si no puedo asistir en directo?", a: "Tendrás acceso permanente a las grabaciones desde tu cuenta en esta web." },
+    { q: "¿Qué material recibiré?", a: "Además de las tres sesiones, documentación de trabajo para aplicar la metodología a otros rivales." },
+    { q: "¿A quién va dirigido?", a: "A entrenadores principales, ayudantes y analistas de cualquier categoría que quieran mejorar su preparación de partidos." },
+  ];
 
   const paraQuien: { texto: string }[] = curso.para_quien ?? [];
   const trabajamos: { icono: string; texto: string }[] = curso.lo_que_trabajamos ?? [];
@@ -90,7 +103,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
 
       {/* HERO */}
       <div style={{ paddingTop: 64, background: "var(--oscuro)", borderBottom: "1px solid var(--borde)" }}>
-        <div className="container" style={{ maxWidth: 1140, paddingTop: 60, paddingBottom: 60 }}>
+        <div className="container" style={{ maxWidth: 1140, paddingTop: esScouting ? 30 : 60, paddingBottom: esScouting ? 36 : 60 }}>
           <a href="/cursos" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
             ← Todos los cursos
           </a>
@@ -102,6 +115,39 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
               <a href={`/admin/cursos/${curso.id}`} style={{ color: "var(--oro)", fontSize: 13 }}>Volver al editor</a>
             </div>
           )}
+          {esScouting ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 400px), 1fr))", gap: 32, alignItems: "center" }}>
+              <div>
+                <p className="section-label" style={{ marginBottom: 12 }}>Formación práctica · Nivel 1</p>
+                <h1 style={{ fontSize: "clamp(34px, 4vw, 55px)", lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", color: "var(--blanco)", marginBottom: 18 }}>Scouting de baloncesto<span style={{ display: "block", color: "var(--oro)", fontSize: "0.66em", marginTop: 8 }}>Del análisis al plan de partido</span></h1>
+                <p style={{ fontSize: 17, color: "var(--texto)", lineHeight: 1.6, maxWidth: 480, marginBottom: 20 }}>Prepárate para competir mejor. Aprende a transformar el análisis del rival en decisiones útiles para tu equipo.</p>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 22 }}>
+                  {["3 sesiones online en directo", "6 horas", "30 plazas máximo"].map(item => (
+                    <span key={item} style={{ border: "1px solid rgba(201,168,76,.35)", borderRadius: 5, padding: "5px 10px", fontSize: 12, color: "var(--oro-claro)" }}>{item}</span>
+                  ))}
+                </div>
+                {mostrarPrecio && !tieneAcceso && (
+                  <div style={{ marginBottom: 15 }}>
+                    {previsualizacion && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>PREVENTA · PRIMERAS 10 PLAZAS</p>}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
+                      {webPrecioOrig && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ precio ordinario</span>}
+                    </div>
+                  </div>
+                )}
+                <a href={mostrarPrecio || tieneAcceso ? "#inscripcion" : "#programa"} className="btn-primary" style={{ padding: "12px 22px", fontSize: 13 }}>{tieneAcceso ? "Continuar curso" : mostrarPrecio ? "Ver inscripción" : "Ver programa"} →</a>
+              </div>
+              {curso.portada_url ? (
+                <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 12, overflow: "hidden", border: "1px solid rgba(201,168,76,.27)", boxShadow: "0 14px 40px rgba(0,0,0,.32)" }}>
+                  <Image src={curso.portada_url} alt={curso.titulo} fill priority sizes="(max-width: 860px) 100vw, 540px" style={{ objectFit: "contain", background: "#080808" }} />
+                </div>
+              ) : (
+                <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 12, overflow: "hidden" }}>
+                  <Image src="/fotos/Mundial Oro 19.jpg" alt="Jorge Lorenzo con el trofeo del Mundial 2019" fill sizes="(max-width: 860px) 100vw, 540px" style={{ objectFit: "cover" }} />
+                </div>
+              )}
+            </div>
+          ) : (<>
           <p className="section-label">Curso</p>
           <h2 style={{ fontSize: "clamp(28px, 5vw, 52px)", maxWidth: 700, marginBottom: 20 }}>{curso.titulo}</h2>
           {(curso.descripcion_larga || curso.descripcion) && (
@@ -123,18 +169,56 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
             ))}
           </div>
           {curso.slug === "laboratorio-2526" && <ClaseIndividualAviso style={{ marginTop: 28, maxWidth: 620 }} />}
+          </>)}
         </div>
       </div>
 
+      {esScouting && (
+        <div style={{ background: "var(--negro)", borderBottom: "1px solid var(--borde)" }}>
+          <div className="container" id="programa" style={{ maxWidth: 1140, paddingTop: 34, paddingBottom: 36, scrollMarginTop: 90 }}>
+            <h2 style={{ fontSize: "clamp(24px, 3vw, 34px)", marginBottom: 22 }}>Tres sesiones. Un proceso completo.</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 245px), 1fr))", gap: 14 }}>
+              {sesionesScouting.map((sesion, i) => (
+                <article key={sesion.titulo} style={{ background: "var(--card)", border: "1px solid var(--borde)", borderTop: "3px solid var(--oro)", borderRadius: 8, padding: "20px 22px" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
+                    <span style={{ color: "var(--oro)", fontSize: 12, fontWeight: 700 }}>SESIÓN {i+1} · 2 H</span>
+                    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="var(--oro)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      {i === 0 ? <><circle cx="13" cy="13" r="8"/><path d="m19 19 8 8M9 13h8M13 9v8"/></> : i === 1 ? <><rect x="3" y="6" width="26" height="20" rx="3"/><path d="m13 11 8 5-8 5zM3 9h26"/></> : <><rect x="3" y="3" width="26" height="26" rx="2"/><path d="M16 3v26M3 11h7v10H3M29 11h-7v10h7"/><circle cx="16" cy="16" r="4"/></>}
+                    </svg>
+                  </div>
+                  <h3 style={{ fontSize: 23, color: "var(--blanco)", fontWeight: 750, lineHeight: 1.2, marginBottom: 8 }}>{sesion.titulo}</h3>
+                  <p style={{ fontSize: 14, color: "var(--texto-suave)", lineHeight: 1.5 }}>{sesion.descripcion}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* CONTENIDO */}
-      <section style={{ paddingTop: 60, paddingBottom: 120 }}>
+      <section style={{ paddingTop: esScouting ? 36 : 60, paddingBottom: esScouting ? 56 : 120 }}>
         <div className="container" style={{ maxWidth: 1140 }}>
           <div className="curso-grid" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 64, alignItems: "start" }}>
 
             {/* IZQUIERDA */}
             <div>
+              {esScouting && (
+                <div style={{ marginBottom: 34 }}>
+                  <p className="section-label" style={{ marginBottom: 8 }}>Con Jorge Lorenzo</p>
+                  <h2 style={{ fontSize: "clamp(24px, 3vw, 34px)", marginBottom: 16 }}>Experiencia de élite, aplicable a tu equipo.</h2>
+                  <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 10, overflow: "hidden", marginBottom: 16, background: "var(--card)" }}>
+                    <Image src="/fotos/Mundial Oro 19.jpg" alt="Jorge Lorenzo, campeón del mundo con la Selección Española en 2019" fill sizes="(max-width: 860px) 100vw, 650px" style={{ objectFit: "cover", objectPosition: "center" }} />
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
+                    {["Campeón del Mundo · 2019", "Campeón de Europa · 2022"].map(item => (
+                      <span key={item} style={{ color: "var(--oro-claro)", fontSize: 14, fontWeight: 700 }}>✦ {item}</span>
+                    ))}
+                  </div>
+                  <p style={{ color: "var(--texto-suave)", fontSize: 14, lineHeight: 1.6, marginTop: 10 }}>Entrenador asistente de la Selección Española absoluta durante ambas conquistas.</p>
+                </div>
+              )}
               {/* Para quién es */}
-              {paraQuien.length > 0 && (
+              {!esScouting && paraQuien.length > 0 && (
                 <div style={{ marginBottom: 48 }}>
                   <p className="section-label">¿Para quién es?</p>
                   <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 12 }}>
@@ -149,7 +233,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
               )}
 
               {/* Lo que trabajamos */}
-              {trabajamos.length > 0 && (
+              {!esScouting && trabajamos.length > 0 && (
                 <div style={{ marginBottom: 48 }}>
                   <p className="section-label">Lo que trabajamos</p>
                   <div className="trabajamos-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -192,7 +276,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
 
               {/* Temario */}
               <div>
-                <p className="section-label">Temario completo</p>
+                <p className="section-label">{esScouting ? "Detalle de las sesiones" : "Temario completo"}</p>
                 {slug === "laboratorio-2526" && (
                   <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 20, lineHeight: 1.6 }}>
                     ¿Quieres más detalle? <a href={`/cursos/${slug}/temario`} style={{ color: "var(--oro)" }}>Ver el temario detallado</a>, con el resumen y los objetivos de cada vídeo.
@@ -203,14 +287,16 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
             </div>
 
             {/* DERECHA — Card */}
-            <div className="curso-sidebar" style={{ position: "sticky", top: 100 }}>
+            <div id="inscripcion" className="curso-sidebar" style={{ position: "sticky", top: 100, scrollMarginTop: 100 }}>
               <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 12, padding: 28, boxShadow: "0 4px 24px rgba(0,0,0,0.3)" }}>
-                {curso.portada_url && (
+                {!esScouting && curso.portada_url && (
                   <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: 8, overflow: "hidden", marginBottom: 20 }}>
                     <Image src={curso.portada_url} alt={curso.titulo} fill priority style={{ objectFit: "cover" }} />
                   </div>
                 )}
 
+                {esScouting && <h2 style={{ fontSize: 25, marginBottom: 18 }}>Tu plaza en el curso</h2>}
+                {esScouting && previsualizacion && <p style={{ color: "var(--oro)", fontSize: 13, marginBottom: 12 }}>Preventa: 10 plazas · Después, 20 plazas a 120€</p>}
                 {/* Cuenta atrás — solo cuando la venta está activa y hay fecha de cierre */}
                 {enVentaReal && curso.fecha_cierre && !cierrePasado && (
                   <CuentaAtras fechaCierre={curso.fecha_cierre} />
@@ -312,16 +398,16 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                           <p style={{ fontSize: 11, color: "var(--texto-suave)", marginTop: 3 }}>Acceso directo · Pago único</p>
                         </div>
                         {previsualizacion ? (
-                          <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, padding: "10px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--texto)", background: "transparent", cursor: "not-allowed", width: "100%" }}>
-                            Comprar — {formatPrecio(webPrecio)}€ →
+                          <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: esScouting ? 800 : 400, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: esScouting ? "var(--negro)" : "var(--texto)", background: esScouting ? "var(--oro)" : "transparent", cursor: "not-allowed", width: "100%" }}>
+                            {esScouting ? "Reservar mi plaza" : "Comprar"} — {formatPrecio(webPrecio)}€ →
                           </button>
                         ) : (
                           <StripeCheckoutButton
                             priceId={curso.stripe_price_id}
                             metadata={{ slug: curso.slug }}
-                            style={{ display: "block", textAlign: "center", fontSize: 13, padding: "10px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--texto)", background: "transparent", cursor: "pointer", width: "100%" }}
+                            style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: esScouting ? 800 : 400, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: esScouting ? "var(--negro)" : "var(--texto)", background: esScouting ? "var(--oro)" : "transparent", cursor: "pointer", width: "100%" }}
                           >
-                            Comprar — {formatPrecio(webPrecio)}€ →
+                            {esScouting ? "Reservar mi plaza" : "Comprar"} — {formatPrecio(webPrecio)}€ →
                           </StripeCheckoutButton>
                         )}
                       </div>
@@ -332,9 +418,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 {/* Incluye */}
                 <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 10, borderTop: "1px solid var(--borde)", paddingTop: 20 }}>
                   {[
-                    `${modulos.length} módulos · ${totalLecciones} lecciones`,
-                    "Acceso permanente",
-                    "Vídeos en alta calidad",
+                    ...(esScouting ? ["3 clases online de 2 horas", "Grabaciones con acceso permanente", "Documentación de trabajo", "Partidos reales de la Liga U22", "Sin software obligatorio"] : [`${modulos.length} módulos · ${totalLecciones} lecciones`, "Acceso permanente", "Vídeos en alta calidad"]),
                     ...(curso.slug === "laboratorio-2526"
                       ? ["Clase individual de 45 min con Jorge, por videollamada (sin coste)", "Certificado de formación completada: 24 h 09 min"]
                       : []),
@@ -352,11 +436,16 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
       </section>
 
       {/* Q&A */}
-      <section style={{ paddingTop: 80, paddingBottom: 100, borderTop: "1px solid var(--borde)" }}>
+      <section style={{ paddingTop: esScouting ? 42 : 80, paddingBottom: esScouting ? 64 : 100, borderTop: "1px solid var(--borde)" }}>
         <div className="container" style={{ maxWidth: 720 }}>
           <p className="section-label" style={{ marginBottom: 8 }}>Preguntas frecuentes</p>
           <h2 style={{ fontSize: "clamp(24px, 3.5vw, 36px)", marginBottom: 48 }}>Lo que más nos preguntan.</h2>
-          <FaqAccordion />
+          {esScouting ? preguntasScouting.map(({q,a}) => (
+            <details key={q} style={{ borderBottom: "1px solid var(--borde)", padding: "17px 0" }}>
+              <summary style={{ cursor: "pointer", color: "var(--blanco)", fontWeight: 600, fontSize: 15 }}>{q}</summary>
+              <p style={{ fontSize: 14, color: "var(--texto-suave)", lineHeight: 1.65, paddingTop: 12 }}>{a}</p>
+            </details>
+          )) : <FaqAccordion />}
 
           <div style={{ marginTop: 56, padding: "28px 32px", background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.2)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
             <div>
