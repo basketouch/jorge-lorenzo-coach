@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {reportCourseToHub, reportClientToHub} from "../src/lib/hub-client-event.ts";
+const input={email:"no-send@example.invalid",firstName:"Test",stripeSessionId:"cs_live_fixture",productSlug:"course",amountMinor:9999,currency:"eur",attribution:{utm_source:"fixture"},confirmedCourse:{title:"Test",livemode:true}};
+test("Hub ACK is explicit, durable event ID and course metadata unchanged",async t=>{
+  process.env.HUB_CONTACT_EVENTS_URL="https://example.invalid";
+  process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET="fixture";
+  let body;
+  let reply={course_welcome_queued:true,course_welcome_status:"queued"};
+  t.mock.method(globalThis,"fetch",async (_url,opts)=>{
+    body=JSON.parse(opts.body);
+    return new Response(JSON.stringify(reply),{status:200});
+  });
+  assert.equal(await reportCourseToHub(input),"queued");
+  assert.equal(body.event_id,"stripe:cs_live_fixture:client");
+  assert.equal(body.source,"laboratorio_compra");
+  assert.equal(body.lifecycle,"client");
+  assert.equal(body.payload.purchase_kind,"course");
+  assert.equal(body.payload.payment_status,"paid");
+  assert.equal(body.payload.livemode,true);
+  assert.equal(body.payload.currency,"EUR");
+  assert.equal(body.payload.utm_source,"fixture");
+  reply={course_welcome_queued:false,course_welcome_status:"disabled"};
+  assert.equal(await reportCourseToHub(input),"disabled");
+  reply={ok:true};
+  assert.equal(await reportCourseToHub(input),"failed");
+  assert.equal(await reportClientToHub(input),"saved");
+  reply={course_welcome_status:"queued",course_welcome_queued:false};
+  assert.equal(await reportCourseToHub(input),"failed");
+});

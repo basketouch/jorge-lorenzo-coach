@@ -4,7 +4,7 @@
 // Es un evento de ciclo de vida: no cambia el consentimiento de email que la persona ya tuviera.
 // Nunca debe romper el cobro: quien lo llama captura el error.
 
-export async function reportClientToHub(input: {
+export type ClientEvent = {
   email: string;
   firstName: string;
   lastName?: string;
@@ -14,10 +14,12 @@ export async function reportClientToHub(input: {
   currency: string | null;
   attribution: Record<string, string | undefined>;
   confirmedCourse?: { title: string; livemode: boolean };
-}): Promise<"saved" | "unconfigured" | "failed"> {
+};
+
+async function postClient(input: ClientEvent): Promise<Response | null> {
   const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
   const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
-  if (!endpoint || !secret) return "unconfigured";
+  if (!endpoint || !secret) return null;
   try {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -46,10 +48,25 @@ export async function reportClientToHub(input: {
       }),
       signal: AbortSignal.timeout(5_000),
     });
-    if (!response.ok) console.error("Hub no registró al cliente:", response.status, await response.text());
-    return response.ok ? "saved" : "failed";
-  } catch (error) {
-    console.error("Error registrando al cliente en el Hub:", error);
-    return "failed";
+    if (!response.ok) console.error("Hub no registró al cliente:", response.status);
+    return response;
+  } catch {
+    console.error("Error registrando al cliente en el Hub");
+    return null;
   }
+}
+
+export async function reportClientToHub(input: ClientEvent): Promise<"saved" | "unconfigured" | "failed"> {
+  if (!process.env.HUB_CONTACT_EVENTS_URL || !process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET) return "unconfigured";
+  return (await postClient(input))?.ok ? "saved" : "failed";
+}
+
+// Aceptar solo el acuse explícito del Hub nuevo, nunca un 200 ambiguo.
+export async function reportCourseToHub(input: ClientEvent): Promise<"queued" | "disabled" | "failed"> {
+  const response = await postClient(input);
+  if (!response?.ok) return "failed";
+  const data = await response.json().catch(() => null);
+  if (data?.course_welcome_status === "queued" && data.course_welcome_queued === true) return "queued";
+  if (data?.course_welcome_status === "disabled" && data.course_welcome_queued === false) return "disabled";
+  return "failed";
 }
