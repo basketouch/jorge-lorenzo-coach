@@ -63,6 +63,9 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
 
       <CursoEditor curso={{
         id: curso.id,
+        landing_config: curso.landing_config,
+        totalModulos: modulos.length,
+        totalLecciones: modulos.reduce((acc: number, m: { lecciones_curso?: unknown[] }) => acc + (m.lecciones_curso?.length ?? 0), 0),
         slug: curso.slug,
         titulo: curso.titulo,
         descripcion: curso.descripcion,
