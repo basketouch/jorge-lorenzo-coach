@@ -40,7 +40,7 @@ export default async function AulaScouting({ title, slug, edition, modules }: {
         <h1 style={{fontSize:"clamp(30px,4vw,54px)",lineHeight:1.12}}>{heading}</h1>
         <p style={{fontSize:21,color:"var(--texto-suave)",marginTop:8}}>{subtitle.join(": ").replace(/^del /,"Del ")}</p>
       </div>
-      <span>{modules.length === 3 ? "3 sesiones · 6 horas" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
+      <span>{modules.length === 3 ? "3 sesiones · 6 horas · 8 días" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
       {modules.map(m => {
@@ -50,7 +50,7 @@ export default async function AulaScouting({ title, slug, edition, modules }: {
           <div style={{position:"relative",aspectRatio:"1100/688"}}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover} alt={m.portada_url ? "" : product} style={{width:"100%",height:"100%",position:"absolute",objectFit:"cover"}} />
-            <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.8))",color:"#f0c44f",fontSize:36,fontWeight:900,fontStyle:"italic"}}>DÍA {m.orden}</strong>
+            <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.8))",color:"#f0c44f",fontSize:"clamp(24px, 3vw, 32px)",fontWeight:900,fontStyle:"italic"}}>SESIÓN {m.orden}</strong>
           </div>
           <div style={{padding:22,display:"flex",flexDirection:"column",gap:14,flex:1}}>
             <span style={{color:"var(--oro)"}}>{m.lecciones_curso[0]?.duracion?.replace(/^2 h$/, "2 horas")}{product && ` · ${product}`}</span>
