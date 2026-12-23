@@ -1,4 +1,4 @@
-import { franjas, tramo, resumen, cierre } from "@/lib/scouting-horas";
+import { calendario, franjas, tramo, resumen, cierre } from "@/lib/scouting-horas";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { requireAdmin } from "@/lib/admin-guard";
@@ -93,6 +93,15 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const tarjetas = (landing.tarjetas ?? temas.map((t: { texto: string; icono: string }) => ({ titulo: t.texto, descripcion: "", etiqueta: "", icono: t.icono }))).filter(t => t.titulo.trim() || t.descripcion.trim());
   const incluye = (landing.incluye ?? [`${modulos.length} módulos · ${totalLecciones} lecciones`, "Acceso permanente", "Vídeos en alta calidad", ...(slug === "laboratorio-2526" ? ["Clase individual de 45 min con Jorge, por videollamada (sin coste)", "Certificado de formación completada: 24 h 09 min"] : [])]).filter(x => x.trim());
   const finalHours = esScouting ? (await adminDb.from("scouting_horario").select("horas").eq("curso_id",6).maybeSingle()).data?.horas : null;
+  const etiqueta = esScouting
+    ? new Intl.ListFormat("es-ES").format(calendario.map(({ fecha }, i) =>
+        new Date(fecha).toLocaleDateString("es-ES", {
+          timeZone: "UTC", day: "numeric",
+          ...(i === calendario.length - 1 || fecha.slice(0, 7) !== calendario[i + 1].fecha.slice(0, 7)
+            ? { month: "long" as const, year: "numeric" as const } : {}),
+        })
+      ))
+    : L.kicker;
   const consultando = esScouting && new Date().getTime() < cierre;
   const preguntas = landing.preguntas.filter(p => p.q.trim() && p.a.trim()).map(p =>
     esScouting && p.q === "¿Cuándo son las sesiones en directo?" ? {...p, a: finalHours
@@ -123,9 +132,9 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 400px), 1fr))", gap: 32, alignItems: "center" }}>
               <div>
-                {(L.kicker || L.edicion) && (
+                {(etiqueta || L.edicion) && (
                   <div className="course-heading-meta">
-                    {L.kicker && <p className="section-label" style={{ margin: 0 }}>{L.kicker}</p>}
+                    {etiqueta && <p className="section-label" style={{ margin: 0 }}>{etiqueta}</p>}
                     <CourseEditionLabel edition={L.edicion} />
                   </div>
                 )}
@@ -372,10 +381,10 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                         </div>
                         {previsualizacion ? (
                           <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: 800, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--negro)", background: "var(--oro)", cursor: "not-allowed", width: "100%" }}>
-                            {L.btnComprar} — {formatPrecio(webPrecio)}€ →
+                            {L.btnComprar}{!esScouting && ` — ${formatPrecio(webPrecio)}€`} →
                           </button>
                         ) : esScouting ? (
-                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px"}} href={`/api/checkout/scouting?price=${webPrecio}`}>{L.btnComprar} — {formatPrecio(webPrecio)}€ →</a>
+                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px 4px",fontSize:13}} href={`/api/checkout/scouting?price=${webPrecio}`}>{L.btnComprar} →</a>
                         ) : (
                           <StripeCheckoutButton
                             priceId={curso.stripe_price_id}

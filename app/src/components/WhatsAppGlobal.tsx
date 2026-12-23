@@ -8,6 +8,9 @@ import WhatsAppFlotante from "./WhatsAppFlotante";
 const SIN_BOTON = ["/admin", "/login", "/nueva-contrasena", "/cuenta", "/gracias", "/video", "/whatsapp", "/english", "/colaboraciones", "/certificado", "/bio", "/drills/activar"];
 
 function mensajeSegunRuta(ruta: string): string {
+  if (ruta.replace(/\/$/, "") === "/cursos/scouting-del-analisis-al-plan-de-partido") {
+    return "Hola Jorge, tengo una duda sobre el curso de Scouting de baloncesto";
+  }
   if (ruta.startsWith("/black-friday-laboratorio") || ruta.startsWith("/el-laboratorio") || ruta.startsWith("/cursos")) {
     return "Hola Jorge, tengo una duda sobre el Laboratorio del Entrenador";
   }

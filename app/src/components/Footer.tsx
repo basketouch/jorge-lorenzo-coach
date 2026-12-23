@@ -2,12 +2,12 @@ import CookieSettingsLink from "@/components/CookieSettingsLink";
 
 export default function Footer() {
   return (
-    <footer style={{ borderTop: "1px solid var(--borde)", padding: "32px 0" }}>
+    <footer style={{ borderTop: "1px solid var(--borde)", padding: "32px 0 90px" }}>
       <div className="container" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>
           © {new Date().getFullYear()} Jorge Lorenzo
         </p>
-        <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", minWidth: 0, gap: "14px 20px", alignItems: "center" }}>
           <a
             href="mailto:info@jorgelorenzo.coach"
             style={{ fontSize: 13, color: "var(--texto-suave)", textDecoration: "none", borderBottom: "1px solid var(--borde)", paddingBottom: 1 }}
