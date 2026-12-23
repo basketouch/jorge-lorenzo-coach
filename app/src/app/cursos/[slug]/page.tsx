@@ -121,10 +121,11 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 </div>}
                 {mostrarPrecio && !tieneAcceso && (
                   <div style={{ marginBottom: 15 }}>
+                    {tieneSkool && <p style={{ fontSize:12,color:"var(--texto-suave)" }}>{L.pagoDetalle}</p>}
                     {previsualizacion && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
                     <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
-                      {webPrecioOrig && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
+                      {webPrecioOrig != null && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
                     </div>
                   </div>
                 )}
@@ -301,7 +302,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                             <span style={{ fontSize: 38, fontWeight: 900, color: "var(--oro)", lineHeight: 1 }}>
                               {formatSkoolPrecio(skoolPrecio!)}
                             </span>
-                            {skoolPrecioOrig && skoolPrecioOrig > (skoolPrecio ?? 0) && (
+                            {skoolPrecioOrig != null && skoolPrecioOrig > (skoolPrecio ?? 0) && (
                               <span style={{ fontSize: 13, color: "var(--texto-suave)", textDecoration: "line-through" }}>
                                 {formatSkoolPrecio(skoolPrecioOrig)}
                               </span>
@@ -336,7 +337,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                             <span style={{ fontSize: 26, fontWeight: 900, color: "var(--blanco)", lineHeight: 1 }}>
                               {formatPrecio(webPrecio)}€
                             </span>
-                            {webPrecioOrig && webPrecioOrig > webPrecio && (
+                            {webPrecioOrig != null && webPrecioOrig > webPrecio && (
                               <span style={{ fontSize: 13, color: "var(--texto-suave)", textDecoration: "line-through" }}>
                                 {formatPrecio(webPrecioOrig)}€
                               </span>
