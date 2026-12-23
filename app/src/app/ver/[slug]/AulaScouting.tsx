@@ -44,15 +44,16 @@ export default async function AulaScouting({ title, slug, edition, modules }: {
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
       {modules.map(m => {
-        const cover = m.portada_url || "/scouting/dia-" + m.orden + ".webp";
+        const product = m.orden === 2 ? "CutSports" : m.orden === 3 ? "DrawSports" : "";
+        const cover = m.portada_url || "/scouting/dia-" + m.orden + ".webp" + (product ? "?v=2" : "");
         return <article key={m.id} style={{display:"flex",flexDirection:"column",borderRadius:14,overflow:"hidden",background:"var(--card)",border:"1px solid var(--borde)"}}>
-          <div style={{position:"relative",aspectRatio:"16/9"}}>
+          <div style={{position:"relative",aspectRatio:"1100/688"}}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt="" style={{width:"100%",height:"100%",position:"absolute",objectFit:"cover"}} />
+            <img src={cover} alt={m.portada_url ? "" : product} style={{width:"100%",height:"100%",position:"absolute",objectFit:"cover"}} />
             <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.8))",color:"#f0c44f",fontSize:36,fontWeight:900,fontStyle:"italic"}}>DÍA {m.orden}</strong>
           </div>
           <div style={{padding:22,display:"flex",flexDirection:"column",gap:14,flex:1}}>
-            <span style={{color:"var(--oro)"}}>{m.lecciones_curso[0]?.duracion?.replace(/^2 h$/, "2 horas")}</span>
+            <span style={{color:"var(--oro)"}}>{m.lecciones_curso[0]?.duracion?.replace(/^2 h$/, "2 horas")}{product && ` · ${product}`}</span>
             <h2 style={{fontSize:21,lineHeight:1.3,marginBottom:10}}>{m.titulo.replace(/^Sesión\s+\d+\s*·\s*/i,"")}</h2>
             <div style={{marginTop:"auto"}}>
               {[...m.lecciones_curso].sort((a,b)=>a.orden-b.orden).map(l => {
