@@ -58,23 +58,12 @@ export default async function GraciasPage({ searchParams }: { searchParams: Prom
             {pago?.accessReady ? "El acceso a tu curso ya está registrado." : pago ? "El pago está confirmado. Si has comprado una formación, el acceso se registrará tras la validación del pago." : "No podemos confirmar el pago desde esta página. Si ya lo has realizado, revisa el justificante de Stripe o vuelve a intentarlo en unos instantes."}
           </p>
 
-          <div style={{ textAlign: "left", background: "var(--oscuro)", border: "1px solid var(--borde)", borderRadius: 12, padding: "24px 24px 8px", marginBottom: 24 }}>
-            <p style={{ fontWeight: 700, marginBottom: 12 }}>Qué hacer ahora</p>
-            <ol style={{ paddingLeft: 20, lineHeight: 1.7, color: "var(--texto-suave)", marginBottom: 16 }}>
-              <li>Si ya tenías cuenta, accede con tu correo y contraseña.</li>
-              <li>Si es tu primera compra, usa «¿Olvidaste tu contraseña?» con el mismo correo del pago.</li>
-              <li>Cuando esté disponible la confirmación de tu formación, comprueba también las carpetas de spam y promociones.</li>
-            </ol>
-          </div>
-
-          <div style={{ textAlign: "left", background: "var(--oscuro)", border: "1px solid var(--borde)", borderRadius: 12, padding: "24px 24px 20px", marginBottom: 32 }}>
-            <p style={{ fontWeight: 700, marginBottom: 8 }}>Accede con tu cuenta</p>
-            <p style={{ color: "var(--texto-suave)", lineHeight: 1.6, marginBottom: 12 }}>
-              Entra en el acceso, pulsa <strong style={{ color: "var(--texto)" }}>«¿Olvidaste tu contraseña?»</strong> y pon el mismo
-              email con el que has pagado. Podrás solicitar un enlace para crear tu contraseña. Si ya tenías cuenta, inicia sesión con tu
-              contraseña de siempre.
+          <div style={{ textAlign: "left", background: "var(--oscuro)", border: "1px solid var(--borde)", borderRadius: 12, padding: 24, marginBottom: 32 }}>
+            <p style={{ fontWeight: 700, marginBottom: 8 }}>Tu área privada</p>
+            <p style={{ color: "var(--texto-suave)", lineHeight: 1.6, marginBottom: 16 }}>
+              Si ya tienes cuenta, inicia sesión. Si es tu primera compra, podrás establecer tu contraseña con el correo que utilizaste al pagar.
             </p>
-            <Link href="/login" className="btn-primary" style={{ display: "inline-block" }}>Ir al acceso →</Link>
+            <Link href="/activar-acceso" className="btn-primary" style={{ display: "inline-block" }}>Acceder al curso →</Link>
           </div>
 
           <p style={{ color: "var(--texto-suave)", fontSize: 14 }}>

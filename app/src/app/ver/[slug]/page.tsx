@@ -16,7 +16,8 @@ export default async function PlayerIndex({ params }: { params: Promise<{ slug: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=/ver/${slug}`);
 
-  const { data: curso } = await supabase
+  // La ficha pública puede estar inactiva; un comprador conserva su acceso.
+  const { data: curso } = await createAdminClient()
     .from("cursos")
     .select("*, modulos(id, titulo, orden, lecciones_curso(id, titulo, duracion, orden, es_preview))")
     .eq("slug", slug)

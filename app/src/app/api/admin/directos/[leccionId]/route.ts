@@ -19,7 +19,7 @@ function parseId(value: string) {
 }
 
 function schedulePatch(body: Record<string, unknown>) {
-  const startsAt = typeof body.fecha_inicio === "string" ? new Date(body.fecha_inicio) : null;
+  const startsAt = typeof body.fecha_inicio === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(body.fecha_inicio) ? new Date(body.fecha_inicio) : null;
   const duration = Number(body.duracion_minutos);
   const earlyAccess = Number(body.acceso_previo_minutos);
   const estado = body.estado;

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminDirectos() {
   const { admin } = await requireAdmin();
-  const [{ data: courses }, { data: modules }, { data: lessons }, { data: schedules }, { data: openRooms }] = await Promise.all([
+  const [{ data: courses }, { data: modules }, { data: lessons }, { data: schedules, error: schedulesError }, { data: openRooms }] = await Promise.all([
     admin.from("cursos").select("id, titulo, slug").order("titulo"),
     admin.from("modulos").select("id, curso_id, titulo, orden").order("orden"),
     admin.from("lecciones_curso").select("id, modulo_id, titulo, orden").order("orden"),
@@ -27,5 +27,5 @@ export default async function AdminDirectos() {
     return lesson ? [{ ...schedule, lesson }] : [];
   });
 
-  return <DirectosManager lessons={directLessons} initialClasses={liveClasses} initialOpenRooms={(openRooms ?? []) as OpenRoom[]} />;
+  return <DirectosManager lessons={directLessons} initialClasses={liveClasses} initialOpenRooms={(openRooms ?? []) as OpenRoom[]} scheduleReady={!schedulesError} dailyConfigured={process.env.DAILY_CLASSROOM_ENABLED === "true" && Boolean(process.env.DAILY_API_KEY)} />;
 }

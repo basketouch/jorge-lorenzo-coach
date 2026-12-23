@@ -4,10 +4,11 @@ import { useState } from "react";
 import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
-export default function LoginForm() {
+export default function LoginForm({ activation = false }: { activation?: boolean } = {}) {
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/cuenta";
+  const redirect = activation ? "/cuenta" : safeReturnPath(searchParams.get("redirect"));
   const esDesdeSkool = redirect.includes("/drills/activar");
 
   const [email, setEmail] = useState("");
@@ -15,8 +16,8 @@ export default function LoginForm() {
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
   const [aceptaMarketing, setAceptaMarketing] = useState(false);
-  const [modo, setModo] = useState<"login" | "registro" | "recovery">(esDesdeSkool ? "registro" : "login");
-  const [error, setError] = useState("");
+  const [modo, setModo] = useState<"login" | "registro" | "recovery">(activation ? "recovery" : esDesdeSkool ? "registro" : "login");
+  const [error, setError] = useState(searchParams.get("error") === "link_invalido" ? "El enlace ha caducado o no se ha abierto en el navegador en el que se solicitó. Solicita uno nuevo." : "");
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [verPassword, setVerPassword] = useState(false);
@@ -29,7 +30,7 @@ export default function LoginForm() {
     setLoading(true);
 
     if (modo === "recovery") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/auth/callback?next=/nueva-contrasena`,
       });
       if (error) { setError("No hemos podido enviar el email. Comprueba la dirección."); setLoading(false); return; }
@@ -118,17 +119,18 @@ export default function LoginForm() {
         <h2 style={{ marginTop: 16, marginBottom: 12 }}>Revisa tu email</h2>
         <p style={{ color: "var(--texto-suave)" }}>
           {modo === "recovery"
-            ? <>Te hemos enviado un enlace para restablecer tu contraseña a <strong style={{ color: "var(--texto)" }}>{email}</strong>.</>
+            ? <>Si existe una cuenta con ese correo, recibirás un enlace para establecer o restablecer tu contraseña en <strong style={{ color: "var(--texto)" }}>{email}</strong>.</>
             : <>Te hemos enviado un enlace de confirmación a <strong style={{ color: "var(--texto)" }}>{email}</strong>.</>
           }
         </p>
+        {modo === "recovery" && <p style={{ color: "var(--texto-suave)", marginTop: 12, fontSize: 14 }}>Abre el enlace en este mismo navegador y dispositivo. Si no lo recibes, revisa spam o solicita otro.</p>}
         {modo === "recovery" && (
           <button
             type="button"
             onClick={() => { setModo("login"); setEnviado(false); setError(""); }}
             style={{ marginTop: 24, background: "none", border: "none", color: "var(--oro)", cursor: "pointer", fontSize: 14, fontWeight: 600 }}
           >
-            ← Volver al login
+            Ya tengo contraseña · Iniciar sesión
           </button>
         )}
       </div>
@@ -140,7 +142,7 @@ export default function LoginForm() {
     return (
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 4 }}>
-          Introduce tu email y te enviamos un enlace para restablecer tu contraseña.
+          {activation ? "Si es tu primera compra, introduce el correo utilizado al matricularte. Recibirás un enlace para establecer tu contraseña." : "Introduce tu email y solicita un enlace para restablecer tu contraseña."}
         </p>
         <input
           type="email" placeholder="Email" value={email}
@@ -150,14 +152,14 @@ export default function LoginForm() {
         {error && <p style={{ color: "#e05c5c", fontSize: 14 }}>{error}</p>}
         <button type="submit" disabled={loading} className="btn-primary"
           style={{ width: "100%", border: "none", cursor: "pointer" }}>
-          {loading ? "..." : "Enviar enlace"}
+          {loading ? "..." : activation ? "Crear mi contraseña" : "Enviar enlace"}
         </button>
         <button
           type="button"
           onClick={() => { setModo("login"); setError(""); }}
           style={{ background: "none", border: "none", color: "var(--texto-suave)", cursor: "pointer", fontSize: 14, textAlign: "center" }}
         >
-          ← Volver al login
+          Ya tengo contraseña · Iniciar sesión
         </button>
       </form>
     );
@@ -235,7 +237,7 @@ export default function LoginForm() {
             onClick={() => { setModo("recovery"); setError(""); }}
             style={{ background: "none", border: "none", color: "var(--texto-suave)", cursor: "pointer", fontSize: 13 }}
           >
-            ¿Olvidaste tu contraseña?
+            {activation ? "Crear o recuperar mi contraseña" : "¿Olvidaste tu contraseña?"}
           </button>
         </div>
       )}
@@ -247,13 +249,13 @@ export default function LoginForm() {
         {loading ? "..." : modo === "login" ? "Entrar" : "Crear cuenta"}
       </button>
 
-      <p style={{ textAlign: "center", fontSize: 14, color: "var(--texto-suave)" }}>
+      {!activation && <p style={{ textAlign: "center", fontSize: 14, color: "var(--texto-suave)" }}>
         {modo === "login" ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
         <button type="button" onClick={() => { setModo(modo === "login" ? "registro" : "login"); setError(""); }}
           style={{ background: "none", border: "none", color: "var(--oro)", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
           {modo === "login" ? "Regístrate" : "Inicia sesión"}
         </button>
-      </p>
+      </p>}
     </form>
   );
 }

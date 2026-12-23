@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase-browser";
 
 /**
@@ -34,7 +34,6 @@ export default function NuevaContrasenaForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
-  const router = useRouter();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +59,7 @@ export default function NuevaContrasenaForm() {
     }
 
     setOk(true);
-    setTimeout(() => router.push("/login"), 2500);
+
   }
 
   if (ok) {
@@ -68,7 +67,8 @@ export default function NuevaContrasenaForm() {
       <div style={{ textAlign: "center", padding: "48px 0" }}>
         <p style={{ fontSize: 40 }}>✅</p>
         <h2 style={{ marginTop: 16, marginBottom: 8 }}>Contraseña actualizada</h2>
-        <p style={{ color: "var(--texto-suave)" }}>Redirigiendo al login...</p>
+        <p style={{ color: "var(--texto-suave)", marginBottom: 24 }}>Ya puedes entrar con tu nueva contraseña.</p>
+        <Link className="btn-primary" href="/login">Iniciar sesión</Link>
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default function NuevaContrasenaForm() {
         required
         style={inputStyle}
       />
-      {error && <p style={{ color: "#e05c5c", fontSize: 14 }}>{error}</p>}
+      {error && <p style={{ color: "#e05c5c", fontSize: 14 }}>{error} <Link href="/activar-acceso" style={{ color: "var(--oro)" }}>Solicitar otro enlace</Link></p>}
       <button
         type="submit"
         disabled={loading}

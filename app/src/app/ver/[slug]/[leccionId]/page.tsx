@@ -20,9 +20,10 @@ export default async function PlayerLeccion({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=/ver/${slug}/${leccionId}`);
 
-  const { data: curso } = await supabase
+  // Se comprueba el derecho de acceso antes de renderizar los datos privados.
+  const { data: curso } = await createAdminClient()
     .from("cursos")
-    .select("id, titulo, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, video_id, duracion, es_preview))")
+    .select("id, titulo, activo, modulos(id, titulo, orden, lecciones_curso(id, titulo, orden, video_id, duracion, es_preview))")
     .eq("slug", slug)
     .single();
 
@@ -48,7 +49,7 @@ export default async function PlayerLeccion({
   let modulosAccesibles: number[] = [];
   let tieneAccesoModulo = false;
 
-  if (!acceso && !leccion.es_preview) {
+  if (!acceso && !(curso.activo && leccion.es_preview)) {
     const moduloDeLeccion = curso.modulos?.find((m: { lecciones_curso: { id: number }[] }) =>
       m.lecciones_curso.some((l) => l.id === parseInt(leccionId))
     );
