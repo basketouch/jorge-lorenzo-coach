@@ -11,6 +11,7 @@ import SiteNav from "@/components/SiteNav";
 import CuentaAtras from "./CuentaAtras";
 import StripeCheckoutButton from "@/components/StripeCheckoutButton";
 import { formatPrecio } from "@/lib/format-price";
+import { SCOUTING_ID, SCOUTING_SLUG, scoutingOffer } from "@/lib/scouting-payment-links";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,9 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const enVenta = previsualizacion || enVentaReal;
 
   // Precios: usar campos específicos si existen, si no caer a precio base
-  const webPrecio = curso.web_precio ?? curso.precio;
+  const esScouting = curso.id === SCOUTING_ID || slug === SCOUTING_SLUG;
+  const ofertaScouting = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer() : null;
+  const webPrecio = ofertaScouting?.estado === "disponible" ? ofertaScouting.precio : (curso.web_precio ?? curso.precio);
   const webPrecioOrig = curso.web_precio_original ?? null;
   const skoolPrecio = curso.skool_precio ?? null;
   const skoolPrecioOrig = curso.skool_precio_original ?? null;
@@ -75,12 +78,12 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const skoolMoneda = curso.skool_moneda ?? "€";
   const formatSkoolPrecio = (centavos: number) =>
     skoolMoneda === "€" ? `${formatPrecio(centavos)}€` : `${skoolMoneda}${formatPrecio(centavos)}`;
-  const tieneSkool = !!(skoolPrecio && skoolUrl);
-  const esGratuito = webPrecio === 0;
+  const tieneSkool = !esScouting && !!(skoolPrecio && skoolUrl);
+  const esGratuito = !esScouting && webPrecio === 0;
   const landing = resolveLanding(curso);
   const L = landing.labels;
-  const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && Boolean(curso.stripe_price_id)));
-  const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && tieneSkool);
+  const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))));
+  const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && (tieneSkool || esScouting));
   const [tituloPrincipal, ...partesSubtitulo] = curso.titulo.split(": ");
   const subtitulo = partesSubtitulo.join(": ");
   const datos = (landing.datos ?? [`${modulos.length} módulos`, `${totalLecciones} lecciones`, ...(curso.duracion_texto ? [curso.duracion_texto] : [])]).filter(x => x.trim());
@@ -122,7 +125,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 {mostrarPrecio && !tieneAcceso && (
                   <div style={{ marginBottom: 15 }}>
                     {tieneSkool && <p style={{ fontSize:12,color:"var(--texto-suave)" }}>{L.pagoDetalle}</p>}
-                    {previsualizacion && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
+                    {(previsualizacion || (esScouting && ofertaScouting?.estado === "disponible" && ofertaScouting.precio === 9999)) && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
                     <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
                       {webPrecioOrig != null && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
@@ -263,6 +266,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                       {L.btnGratis} →
                     </a>
                   )
+                ) : esScouting && !previsualizacion && enVentaReal && ofertaScouting?.estado !== "disponible" ? (
+                  <div style={{marginBottom:20,padding:16,border:"1px solid var(--borde)",borderRadius:8,textAlign:"center",color:"var(--texto-suave)"}} role="status">{ofertaScouting?.estado === "agotado" ? "Plazas agotadas" : "Inscripciones temporalmente no disponibles. Vuelve a consultar más tarde."}</div>
                 ) : !enVenta ? (
                   /* Curso no en venta → Próximamente */
                   <div style={{ marginBottom: 20, textAlign: "center", padding: "24px 16px", background: "rgba(201,168,76,0.04)", border: "1px solid rgba(201,168,76,0.15)", borderRadius: 10 }}>
@@ -330,7 +335,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                     )}
 
                     {/* Compra directa */}
-                    {(previsualizacion || curso.stripe_price_id) && (
+                    {(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
                       <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "16px 20px", marginBottom: 10 }}>
                         <div style={{ marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -349,6 +354,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                           <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: 800, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--negro)", background: "var(--oro)", cursor: "not-allowed", width: "100%" }}>
                             {L.btnComprar} — {formatPrecio(webPrecio)}€ →
                           </button>
+                        ) : esScouting ? (
+                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px"}} href={`/api/checkout/scouting?price=${webPrecio}`}>{L.btnComprar} — {formatPrecio(webPrecio)}€ →</a>
                         ) : (
                           <StripeCheckoutButton
                             priceId={curso.stripe_price_id}

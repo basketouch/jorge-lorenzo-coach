@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase-server";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { SCOUTING_ID, SCOUTING_SLUG, isScoutingPrice } from "@/lib/scouting-payment-links";
 import { avisoEntidad, buscarEntidad } from "@/lib/entidad-origen";
 import { BF_PROMO_CODE, isBlackFridayOfferOpen } from "@/lib/black-friday";
 
@@ -10,7 +12,7 @@ export async function POST(req: NextRequest) {
   try {
   const { priceId, metadata, promotionCode } = await req.json();
 
-  if (!priceId) {
+  if (typeof priceId !== "string" || !/^price_[A-Za-z0-9]+$/.test(priceId)) {
     return NextResponse.json({ error: "priceId requerido" }, { status: 400 });
   }
 
@@ -22,9 +24,36 @@ export async function POST(req: NextRequest) {
     if (user?.email) customerEmail = user.email;
   } catch { /* anónimo */ }
 
-  const origin = req.headers.get("origin") ?? "https://www.jorgelorenzo.coach";
+  const origin = process.env.VERCEL_ENV === "preview" ? req.nextUrl.origin : "https://www.jorgelorenzo.coach";
   let attribution: Record<string, string> = {};
   try { attribution = JSON.parse(decodeURIComponent(req.cookies.get("growth_attribution")?.value || "")); } catch {}
+
+  const finalMetadata: Record<string,string> = {};
+  for (const key of ["utm_source","utm_medium","utm_campaign","utm_content"]) {
+    if (typeof attribution?.[key] === "string") finalMetadata[key] = attribution[key].slice(0,500);
+  }
+  if (isScoutingPrice(priceId) || metadata?.slug === SCOUTING_SLUG) return NextResponse.json({error:"Usa la ficha de inscripción de scouting."},{status:400});
+  const admin = createAdminClient();
+  const entidad = buscarEntidad(metadata?.entidad);
+  const ahora = Date.now();
+  if (metadata?.modulo_id != null) {
+    const id = Number(metadata.modulo_id);
+    if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({error:"Módulo inválido"},{status:400});
+    const {data,error} = await admin.from("modulos").select("curso_id,stripe_price_id,fecha_apertura,fecha_cierre_venta,cursos!inner(activo)").eq("id",id).eq("cursos.activo",true).maybeSingle();
+    if (error) return NextResponse.json({error:"No se pudo validar el módulo."},{status:500});
+    if (!data || data.curso_id === SCOUTING_ID || data.stripe_price_id !== priceId || !data.fecha_apertura || Date.parse(data.fecha_apertura)>ahora || (data.fecha_cierre_venta && Date.parse(data.fecha_cierre_venta)<=ahora))
+      return NextResponse.json({error:"Módulo o precio inválido"},{status:400});
+    finalMetadata.modulo_id = String(id);
+  } else {
+    if (typeof metadata?.slug !== "string") return NextResponse.json({error:"Curso obligatorio"},{status:400});
+    const {data,error} = await admin.from("cursos").select("id,slug,stripe_price_id,activo,en_venta,fecha_apertura,fecha_cierre").eq("slug",metadata.slug).maybeSingle();
+    if (error) return NextResponse.json({error:"No se pudo validar el curso"},{status:500});
+    if (!data || data.id === SCOUTING_ID || data.stripe_price_id !== priceId) return NextResponse.json({error:"Curso o precio inválido"},{status:400});
+    const special = data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));
+    const abierto = data.activo && (data.en_venta || (data.fecha_apertura && Date.parse(data.fecha_apertura)<=ahora)) && (!data.fecha_cierre || Date.parse(data.fecha_cierre)>ahora);
+    if (!special && !abierto) return NextResponse.json({error:"Curso no disponible para compra"},{status:400});
+    finalMetadata.slug = data.slug;
+  }
 
   if (promotionCode === BF_PROMO_CODE && !isBlackFridayOfferOpen()) {
     return NextResponse.json({ error: "La oferta de Black Friday no está disponible." }, { status: 400 });
@@ -37,12 +66,12 @@ export async function POST(req: NextRequest) {
     promotionCodeId = found.data[0].id;
   }
   // Compra desde la página de una entidad: se avisa en el pago de que la entidad puede recibir el informe de visionado.
-  const entidad = buscarEntidad(metadata?.entidad);
+  if (entidad) finalMetadata.entidad = entidad.slug;
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [{ price: priceId, quantity: 1 }],
     customer_email: customerEmail,
-    metadata: { ...(metadata ?? {}), ...attribution },
+    metadata: finalMetadata,
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
     ...(entidad && !entidad.sinNotaHoras ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
     automatic_tax: { enabled: true },
