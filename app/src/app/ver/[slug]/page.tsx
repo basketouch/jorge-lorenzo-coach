@@ -49,10 +49,20 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
     .eq("user_id", user.id);
 
   const scouting = slug === SCOUTING_SLUG;
+  let individual: import("./AulaScouting").ClaseIndividual | undefined;
   let certificadoPanel: ReactNode = null;
   if ((slug === "laboratorio-2526" || scouting) && acceso) {
     const admin = createAdminClient();
     const estado = await estadoCertificado(admin, user.id, curso.id);
+    if (scouting && estado.sesion) {
+      individual = {
+        slug: estado.sesion.servicioSlug,
+        minutos: estado.sesion.duracionMinutos,
+        realizada: estado.minutosSesion > 0,
+        fecha: estado.reservaPendiente?.fechaInicio,
+        portada: curso.portada_url,
+      };
+    }
     // Si ya hay certificado y la sesión se ha realizado después, se actualizan las horas.
     if (estado.certificado && !estado.certificado.revocado && estado.certificado.minutosSesion !== estado.minutosSesion) {
       await admin
@@ -99,7 +109,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
   if (slug === SCOUTING_SLUG) {
     return <>
       <NavBar logoHref="/cuenta" links={[{ label: "Mis cursos", href: "/cuenta" }]} />
-      <AulaScouting notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
+      <AulaScouting individual={individual} notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
       <div className="container" style={{paddingBottom:80}}>
         {certificadoPanel}
