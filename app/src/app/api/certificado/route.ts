@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
   if (!acceso) return NextResponse.json({ error: "El certificado es para quienes tienen el curso completo." }, { status: 403 });
 
   const estado = await estadoCertificado(admin, user.id, curso.id);
+  if (!estado.abierto) return NextResponse.json({error:"El certificado se habilita al finalizar el último directo."},{status:409});
   if (!estado.elegible) {
     return NextResponse.json(
       { error: curso.id === 6 ? "Completa las tres sesiones en directo o mediante las grabaciones." : `Aún no puedes pedirlo: llevas ${estado.leccionesVistas} de ${estado.leccionesTotal} vídeos vistos (se cuentan los vídeos vistos al menos al ${UMBRAL_VISIONADO} %).` },

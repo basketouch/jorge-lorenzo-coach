@@ -1,4 +1,5 @@
-export const SESIONES_SCOUTING = [222, 223, 224];
+import { SESIONES_SCOUTING, seguimiento } from "./scouting-seguimiento";
+export { SESIONES_SCOUTING };
 export const MINUTOS_SCOUTING = 360;
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -15,6 +16,7 @@ export type EstadoCertificado = {
   leccionesTotal: number;
   leccionesVistas: number;
   elegible: boolean;
+  abierto:boolean;
   /** Servicio gratuito para alumnos que completa las horas (si existe y está activo). */
   sesion: SesionCierre | null;
   /** Minutos de sesión de cierre ya realizada (reserva marcada como «realizada»). */
@@ -69,9 +71,12 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
     (progreso ?? []).filter((p) => (p.porcentaje_max ?? 0) >= UMBRAL_VISIONADO).map((p) => p.leccion_id),
   );
   const requeridas = cursoId === 6 ? SESIONES_SCOUTING : leccionIds;
+  let abierto=true;
   if (cursoId === 6) {
-    const { data } = await admin.from("scouting_asistencia").select("leccion_id").eq("user_id", userId);
-    for (const row of data ?? []) vistas.add(row.leccion_id);
+    vistas.clear();
+    const control=await seguimiento(admin,[userId]);
+    abierto=control.abierto;
+    for(const id of requeridas) if(control.estado(userId,id).completa) vistas.add(id);
   }
   const leccionesVistas = requeridas.filter((id) => vistas.has(id)).length;
 
@@ -95,7 +100,8 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
   return {
     leccionesTotal: requeridas.length,
     leccionesVistas,
-    elegible: requeridas.length > 0 && leccionesVistas === requeridas.length,
+    abierto,
+    elegible: abierto && requeridas.length > 0 && leccionesVistas === requeridas.length,
     sesion: servicio ? { portada: servicio.imagen_url, servicioSlug: servicio.slug, titulo: servicio.titulo, duracionMinutos: servicio.duracion_minutos } : null,
     minutosSesion,
     reservaPendiente,

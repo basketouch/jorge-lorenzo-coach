@@ -79,7 +79,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
     const conSesion = formatMinutos(base + (scouting ? 45 : duracionSesion));
     if (!estado.certificado?.revocado) {
       certificadoPanel = (
-        <CertificadoPanel scouting={scouting}
+        <CertificadoPanel scouting={scouting} abierto={estado.abierto}
           leccionesTotal={estado.leccionesTotal}
           leccionesVistas={estado.leccionesVistas}
           elegible={estado.elegible}

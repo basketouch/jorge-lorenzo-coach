@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   scouting?: boolean;
+  abierto?:boolean;
   leccionesTotal: number;
   leccionesVistas: number;
   elegible: boolean;
@@ -68,7 +69,7 @@ export default function CertificadoPanel(p: Props) {
 
       {p.scouting ? (
         <p style={{fontSize:14,color:"var(--texto-suave)",marginBottom:16}}>
-          El certificado de {p.horasConSesion} se desbloquea al completar las tres sesiones. Puedes hacer la clase individual después.
+          El certificado de {p.horasConSesion} se habilita al finalizar el último directo y completar las tres sesiones. Puedes hacer la clase individual después.
         </p>
       ) : p.sesion && (
         <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 16px" }}>
@@ -78,7 +79,7 @@ export default function CertificadoPanel(p: Props) {
 
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
-          <span>{p.scouting ? "Sesiones completadas en directo o con el 90 % de la grabación" : "Vídeos vistos (al menos al 90 %)"}</span>
+          <span>{p.scouting ? "Por sesión · 80 % en directo o 90 % de la grabación" : "Vídeos vistos (al menos al 90 %)"}</span>
           <span>{p.leccionesVistas} de {p.leccionesTotal}</span>
         </div>
         <div style={{ height: 6, background: "var(--borde)", borderRadius: 3, overflow: "hidden" }}>
@@ -130,7 +131,7 @@ export default function CertificadoPanel(p: Props) {
           </>
         ) : (
           <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>
-            {p.scouting ? `Te ${faltan === 1 ? "falta 1 sesión" : `faltan ${faltan} sesiones`}. Jorge registrará la asistencia a los directos.` : <>Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.</>}
+            {p.scouting && !p.abierto && faltan===0 ? "Has completado las tres sesiones. El certificado estará disponible al finalizar el último directo." : p.scouting ? `Te ${faltan === 1 ? "falta 1 sesión" : `faltan ${faltan} sesiones`}. La asistencia se actualiza tras cada directo.` : <>Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.</>}
           </p>
         )}
       </div>
