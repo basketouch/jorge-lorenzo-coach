@@ -173,7 +173,8 @@ export default async function PlayerLeccion({
           src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${videoId}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false&captions=false`}
           leccionId={leccion.id}
           completada={!!progreso?.completada}
-          porcentajeInicial={visionado?.porcentaje_max ?? 0}
+          archivo={curso.id===6 && acceso ? videoId : undefined}
+          porcentajeInicial={curso.id===6 ? 0 : visionado?.porcentaje_max ?? 0}
         />
       ) : directo?.estado === "finalizada" ? (
         <div style={{ aspectRatio: "16/9", background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>

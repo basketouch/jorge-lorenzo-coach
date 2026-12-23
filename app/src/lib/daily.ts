@@ -109,3 +109,41 @@ export async function createDailyMeetingToken({
 
   return response.token;
 }
+
+type Conexion = {user_id?:string; join_time:number; duration:number};
+type Reunion = {id:string;room:string;start_time:number;duration:number;ongoing:boolean};
+
+export function segundosEnSala(registros:Conexion[], user:string, inicio:number, fin:number) {
+  let total=0, hasta=inicio;
+  for (const r of registros.filter(r=>r.user_id===user).sort((a,b)=>a.join_time-b.join_time)) {
+    if (!Number.isFinite(r.join_time) || !(r.duration>0)) continue;
+    const final=Math.min(fin,r.join_time+r.duration);
+    total+=Math.max(0,final-Math.max(hasta,r.join_time));
+    hasta=Math.max(hasta,final);
+  }
+  return Math.floor(total);
+}
+
+export async function leerDaily(id:number,inicio:number,fin:number) {
+  const room=dailyRoomName(id);
+  const registros:Conexion[]=[];
+  const opts={signal:AbortSignal.timeout(6000)};
+  const listado=await dailyFetch<{data:Reunion[];total_count:number}>(
+    `/meetings?room=${room}&timeframe_start=${inicio-86400}&timeframe_end=${fin+1}&limit=100&no_participants=true`,opts);
+  if(listado.total_count>listado.data.length) throw Error("Listado Daily incompleto");
+  for (const m of listado.data) {
+    if(m.room!==room || m.start_time>=fin) continue;
+    if(m.ongoing) throw Error("Directo en curso");
+    if(m.start_time+m.duration<=inicio) continue;
+    let cursor="";
+    for(let i=0;i<20;i++){
+      const page:{data:(Conexion & {participant_id:string})[]}=await dailyFetch(
+        "/meetings/"+encodeURIComponent(m.id)+"/participants?limit=100"+cursor,opts);
+      registros.push(...page.data);
+      if(page.data.length<100) break;
+      if(i===19) throw Error("Participantes incompletos");
+      cursor="&joined_before="+encodeURIComponent(page.data[page.data.length-1].participant_id);
+    }
+  }
+  return registros;
+}

@@ -40,11 +40,13 @@ export default function VideoBunny({
   leccionId,
   completada,
   porcentajeInicial,
+  archivo,
 }: {
   src: string;
   leccionId: number;
   completada: boolean;
   porcentajeInicial: number;
+  archivo?:string;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [porcentaje, setPorcentaje] = useState(porcentajeInicial);
@@ -54,6 +56,22 @@ export default function VideoBunny({
     if (!iframe) return;
 
     const supabase = createClient();
+    const pendientes: [number,number][]=[];
+    async function guardarTramos(){
+      if(!archivo || !pendientes.length || guardando || !duracion) return;
+      guardando=true;
+      try {
+        while(pendientes.length){
+          const lote=pendientes.slice(0,1);
+          const {data,error}=await supabase.rpc("scouting_registrar_tramos",{
+            leccion:leccionId,archivo,dur:Math.ceil(duracion),partes:lote
+          });
+          if(error) break;
+          pendientes.shift();
+          if(!cancelado) setPorcentaje(Number(data));
+        }
+      } finally {guardando=false;}
+    }
     let cancelado = false;
     let ultimaPos: number | null = null;
     let duracion = 0;
@@ -63,6 +81,7 @@ export default function VideoBunny({
     let guardando = false;
 
     async function guardar() {
+      if(archivo) { await guardarTramos(); return; }
       if (guardando || duracion <= 0) return;
       const pct = Math.min(100, Math.floor((maxPos / duracion) * 100));
       const segundos = Math.floor(pendienteS);
@@ -100,11 +119,19 @@ export default function VideoBunny({
           if (d?.duration && d.duration > 0) duracion = d.duration;
           if (ultimaPos !== null) {
             const avance = pos - ultimaPos;
-            if (avance > 0 && avance <= SALTO_MAXIMO_S) pendienteS += avance;
+            if (avance > 0 && avance <= SALTO_MAXIMO_S) {
+              pendienteS += avance;
+              const a=Math.floor(ultimaPos), b=Math.floor(pos);
+              if(archivo && b>a && a>=0 && b<=duracion) {
+                const anterior=pendientes[pendientes.length-1];
+                if(anterior && !(guardando && pendientes.length===1) && anterior[1]===a && b-anterior[0]<=110) anterior[1]=b;
+                else pendientes.push([a,b]);
+              }
+            }
           }
           ultimaPos = pos;
           if (pos > maxPos) maxPos = pos;
-          if (duracion > 0) {
+          if (!archivo && duracion > 0) {
             const pct = Math.min(100, Math.floor((maxPos / duracion) * 100));
             setPorcentaje((actual) => (pct > actual ? pct : actual));
           }
@@ -128,7 +155,7 @@ export default function VideoBunny({
       window.removeEventListener("pagehide", alOcultar);
       void guardar();
     };
-  }, [src, leccionId]);
+  }, [src, leccionId, archivo]);
 
   return (
     <>
