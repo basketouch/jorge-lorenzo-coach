@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
 import { NextRequest, NextResponse } from "next/server";
+import { validLanding } from "@/lib/curso-landing";
 
 async function isAdmin(): Promise<boolean> {
   const supabase = await createClient();
@@ -20,13 +21,14 @@ export async function PATCH(
   const { id } = await params;
   const body = await req.json();
   const admin = createAdminClient();
+  if ("landing_config" in body && !validLanding(body.landing_config)) return NextResponse.json({ error: "Contenido de ficha comercial no válido." }, { status: 400 });
 
   // Solo permitir campos seguros
   const allowed = [
     "stripe_price_id", "precio", "titulo", "slug", "descripcion", "activo", "portada_url", "en_venta",
     "descripcion_larga", "duracion_texto", "para_quien", "lo_que_trabajamos", "videos_preview",
     "skool_precio", "skool_precio_original", "skool_url", "web_precio", "web_precio_original",
-    "fecha_apertura_texto", "fecha_apertura", "fecha_cierre",
+    "fecha_apertura_texto", "fecha_apertura", "fecha_cierre", "landing_config",
   ];
   const patch = Object.fromEntries(Object.entries(body).filter(([k]) => allowed.includes(k)));
 
