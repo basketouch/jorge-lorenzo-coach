@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   const customerEmail = session.customer_details?.email ?? session.customer_email ?? null;
   const customerName = session.customer_details?.name ?? "";
   const scouting = Boolean(scoutingSession(session));
-  const metadata = scouting ? { ...(session.metadata ?? {}), slug: SCOUTING_SLUG } : (session.metadata ?? {});
+  const metadata: Record<string,string> = scouting ? { ...(session.metadata ?? {}), slug: SCOUTING_SLUG } : (session.metadata ?? {});
   const productSlug = metadata.slug ?? null;
   const moduloId = scouting ? null : (metadata.modulo_id ? parseInt(metadata.modulo_id) : null);
   if (scouting || productSlug === SCOUTING_SLUG) {
