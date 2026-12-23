@@ -24,7 +24,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
   const admin = createAdminClient();
   const { data: cert } = await admin
     .from("certificados")
-    .select("curso_id, codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
+    .select("ficha_edicion, curso_id, codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
     .eq("codigo", codigo.toUpperCase())
     .maybeSingle();
   if (!cert) notFound();
@@ -40,7 +40,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
     );
   }
 
-  const t = textoCertificado(cert.minutos_video, cert.curso_id);
+  const t = textoCertificado(cert.minutos_video, cert.curso_id, cert.ficha_edicion);
   const url = `${SITIO}/certificado/${cert.codigo}`;
   const qr = await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#1a1a1a", light: "#0000" } });
 
@@ -69,7 +69,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
             </div>
 
             <div className="cert-sello" style={{ position: "absolute", right: 30, top: 66, width: 58, height: 58, borderRadius: "50%", background: "#171717", border: "2px solid #C8A747", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
-              {cert.curso_id === 6 ? <strong style={{color:"#d5b654"}}>JL</strong> : <svg width="38" height="38" viewBox="0 0 256 256" fill="none" strokeLinejoin="round" strokeLinecap="round">
+              {cert.ficha_edicion || cert.curso_id === 6 ? <strong style={{color:"#d5b654"}}>JL</strong> : <svg width="38" height="38" viewBox="0 0 256 256" fill="none" strokeLinejoin="round" strokeLinecap="round">
                 <path d="M55 202Q76 197 93 205Q127 218 161 204Q181 197 201 203L210 220H46Z" fill="#C8A747" />
                 <path d="M98 28H158Q165 28 165 35Q165 42 155 42V91L218 210Q228 230 206 230H50Q28 230 38 210L101 91V42Q91 42 91 35Q91 28 98 28Z" stroke="#F6F5F0" strokeWidth="9" />
                 <path d="M155 62H137M155 79H142" stroke="#F6F5F0" strokeWidth="6" />
@@ -105,7 +105,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
 
             <div style={{ fontSize: 13, lineHeight: 1.8, color: "#3a3a3a", margin: "18px 36px 0" }}>
               <div><strong style={{ fontWeight: 600 }}>Modalidad:</strong> {t.modalidad}</div>
-              <div><strong style={{ fontWeight: 600 }}>Clase individual:</strong> {t.clase}</div>
+              {t.clase && <div><strong style={{ fontWeight: 600 }}>Clase individual:</strong> {t.clase}</div>}
               <div><strong style={{ fontWeight: 600 }}>Emite:</strong> {t.emite}</div>
             </div>
 

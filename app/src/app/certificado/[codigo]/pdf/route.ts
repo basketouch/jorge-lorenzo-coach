@@ -14,13 +14,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const admin = createAdminClient();
   const { data: cert } = await admin
     .from("certificados")
-    .select("curso_id, codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
+    .select("ficha_edicion, curso_id, codigo, nombre, minutos_video, minutos_sesion, emitido_en, revocado")
     .eq("codigo", codigo.toUpperCase())
     .maybeSingle();
   if (!cert || cert.revocado) return new NextResponse("No encontrado", { status: 404 });
 
   const pdf = await generarCertificadoPdf({
-    cursoId: cert.curso_id,
+    cursoId: cert.curso_id, ficha:cert.ficha_edicion,
     nombre: cert.nombre,
     codigo: cert.codigo,
     minutosVideo: cert.minutos_video,
@@ -32,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   return new NextResponse(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="Certificado-${cert.curso_id === 6 ? "Scouting" : "Laboratorio-del-Entrenador"}-${cert.codigo}.pdf"`,
+      "Content-Disposition": `attachment; filename="Certificado-${cert.ficha_edicion ? "Curso" : cert.curso_id === 6 ? "Scouting" : "Laboratorio-del-Entrenador"}-${cert.codigo}.pdf"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
     },

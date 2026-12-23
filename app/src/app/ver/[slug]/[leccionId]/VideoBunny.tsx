@@ -40,13 +40,14 @@ export default function VideoBunny({
   leccionId,
   completada,
   porcentajeInicial,
-  archivo,
+  archivo, grupo,
 }: {
   src: string;
   leccionId: number;
   completada: boolean;
   porcentajeInicial: number;
   archivo?:string;
+  grupo?:boolean;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [porcentaje, setPorcentaje] = useState(porcentajeInicial);
@@ -63,7 +64,7 @@ export default function VideoBunny({
       try {
         while(pendientes.length){
           const lote=pendientes.slice(0,1);
-          const {data,error}=await supabase.rpc("scouting_registrar_tramos",{
+          const {data,error}=await supabase.rpc(grupo?"curso_registrar_tramos":"scouting_registrar_tramos",{
             leccion:leccionId,archivo,dur:Math.ceil(duracion),partes:lote
           });
           if(error) break;
@@ -155,7 +156,7 @@ export default function VideoBunny({
       window.removeEventListener("pagehide", alOcultar);
       void guardar();
     };
-  }, [src, leccionId, archivo]);
+  }, [src, leccionId, archivo, grupo]);
 
   return (
     <>
