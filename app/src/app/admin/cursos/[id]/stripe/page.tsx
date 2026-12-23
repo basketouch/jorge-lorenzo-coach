@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin-guard";
-import { configureScoutingCardOnly, inspectScoutingLinks, SCOUTING_ID, SCOUTING_SLUG } from "@/lib/scouting-payment-links";
+import { configureScoutingCardOnly, inspectScoutingLinks, scoutingDiagnostic, ScoutingDiagnosticError, SCOUTING_ID, SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { notFound, redirect } from "next/navigation";
 import { formatPrecio } from "@/lib/format-price";
 
@@ -9,7 +9,9 @@ const path = "/admin/cursos/6/stripe";
 async function draftOnly() {
   const {admin} = await requireAdmin();
   const {data,error} = await admin.from("cursos").select("activo,en_venta,slug").eq("id",SCOUTING_ID).maybeSingle();
-  if (error || !data || data.slug !== SCOUTING_SLUG || data.activo || data.en_venta) throw Error("El curso debe estar en borrador");
+  if (error) throw new ScoutingDiagnosticError("No se pudo consultar la ficha del curso en la base de datos de este entorno.");
+  if (!data || data.slug !== SCOUTING_SLUG) throw new ScoutingDiagnosticError("El curso 6 no existe o no corresponde a Scouting en la base de datos de este entorno.");
+  if (data.activo || data.en_venta) throw new ScoutingDiagnosticError("El curso no está en borrador o tiene la venta habilitada. No se modificarán los enlaces.");
 }
 
 async function configurar() {
@@ -31,8 +33,8 @@ export default async function ScoutingStripePage({params,searchParams}:{params:P
   if ((await params).id !== String(SCOUTING_ID)) notFound();
   const result = (await searchParams).resultado;
   let links: Awaited<ReturnType<typeof inspectScoutingLinks>> = [];
-  let error = false;
-  try { await draftOnly(); links = await inspectScoutingLinks(); } catch(e) { console.error("Diagnóstico privado de scouting",e); error=true; }
+  let error: string | null = null;
+  try { await draftOnly(); links = await inspectScoutingLinks(); } catch(e) { console.error("Diagnóstico privado de scouting",e); error=scoutingDiagnostic(e); }
   const canUpdate = !error && links.length===2 && links.every(l=>l.paid===0) && links.some(l=>!l.cardOnly);
   return (
     <div style={{maxWidth:820}}>
@@ -41,7 +43,7 @@ export default async function ScoutingStripePage({params,searchParams}:{params:P
       <p style={{color:"var(--texto-suave)",marginBottom:20}}>Los datos se consultan directamente en Stripe. Esta pantalla no publica el curso ni activa o desactiva enlaces.</p>
       {result==="correcto" && <p role="status" style={{color:"#5a8"}}>Métodos de pago actualizados y verificados: tarjeta.</p>}
       {result==="error" && <p role="alert" style={{color:"#e99"}}>No se pudo completar el ajuste. Revisa los métodos de cada enlace antes de reintentar.</p>}
-      {error && <p role="alert" style={{color:"#e99"}}>No se pudo consultar Stripe o verificar que el curso esté en borrador y que el precio y límite coincidan. Comprueba las variables de entorno y los permisos de Stripe.</p>}
+      {error && <p role="alert" style={{color:"#e99"}}>{error}</p>}
       {links.map(l=><div key={l.id} style={{padding:20,border:"1px solid var(--borde)",borderRadius:8,margin:"14px 0",background:"var(--card)"}}>
         <h3 style={{color:"var(--oro)",marginBottom:8}}>{formatPrecio(l.price)} € · {l.limit} plazas</h3>
         <p>{l.live?"Stripe real":"Stripe de prueba"} · {l.active?"Enlace activo":"Enlace inactivo"} · {l.paid} pagos confirmados</p>
