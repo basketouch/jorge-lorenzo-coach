@@ -1,28 +1,33 @@
+import { acreditada } from "./asistencia-curso";
+import { scouting } from "./scouting-edicion";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leerDaily, segundosEnSala } from "./daily";
 
-export const SESIONES_SCOUTING = [222,223,224];
+export const SESIONES_SCOUTING = scouting.sesiones.map(s => s.id);
 type Directo={leccion_id:number;fecha_inicio:string;duracion_minutos:number;estado:string};
 const inicio=(d:Directo)=>Math.floor(Date.parse(d.fecha_inicio)/1000);
 const fin=(d:Directo)=>inicio(d)+d.duracion_minutos*60;
 
 export function apertura(directos:Directo[], horas?:number[], ahora=Date.now()){
-  const tercera=directos.find(d=>d.leccion_id===224);
-  if(tercera?.estado==="cancelada") return false;
-  const hora=horas?.[2];
-  const cierre=tercera ? fin(tercera)*1000 :
-    hora ? Date.UTC(2027,0,24,hora+1) : Date.parse("2027-01-25T00:00:00+01:00");
-  return ahora>=Math.max(cierre,Date.parse("2027-01-24T00:00:00+01:00"));
+  const indice=scouting.sesiones.length-1;
+  const ultima=scouting.sesiones[indice];
+  const ultimoDirecto=directos.find(d=>d.leccion_id===ultima.id);
+  if(ultimoDirecto?.estado==="cancelada") return false;
+  const hora=horas?.[indice];
+  const dia=Date.parse(ultima.fecha+"T00:00:00+01:00");
+  const cierre=ultimoDirecto ? fin(ultimoDirecto)*1000 :
+    hora ? dia+(hora*60+ultima.minutos)*60000 : dia+86400000;
+  return ahora>=Math.max(cierre,dia);
 }
 
 export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false){
   const [agenda,definitivo,manual,videos,bunny,daily]=await Promise.all([
     admin.from("lecciones_directo").select("leccion_id,fecha_inicio,duracion_minutos,estado").in("leccion_id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("scouting_horario").select("horas").eq("curso_id",6).maybeSingle().throwOnError(),
-    admin.from("scouting_asistencia").select("user_id,leccion_id").in("user_id",ids).throwOnError(),
+    admin.from("scouting_horario").select("horas").eq("curso_id",scouting.cursoId).maybeSingle().throwOnError(),
+    admin.from("scouting_asistencia").select("user_id,leccion_id").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
     admin.from("lecciones_curso").select("id,video_id").in("id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("scouting_visionado").select("user_id,leccion_id,video,porcentaje").in("user_id",ids).throwOnError(),
-    admin.from("scouting_daily").select("*").in("user_id",ids).throwOnError(),
+    admin.from("scouting_visionado").select("user_id,leccion_id,video,porcentaje").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
+    admin.from("scouting_daily").select("*").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
   ]);
   const directos:Directo[]=agenda.data??[];
   const datos=daily.data??[];
@@ -48,7 +53,7 @@ export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false
     const video=videos.data?.find(v=>v.id===id)?.video_id;
     const grabado=video ? bunny.data?.find(v=>v.user_id===user && v.leccion_id===id && v.video===video)?.porcentaje??0 : null;
     const excepcion=manual.data?.some(r=>r.user_id===user && r.leccion_id===id);
-    return {vivo,grabado,completa:!!excepcion || (vivo??0)>=80 || (grabado??0)>=90};
+    return {vivo,grabado,manual:!!excepcion,completa:acreditada(scouting,vivo,grabado,!!excepcion)};
   }
   return {estado,avisos,abierto:apertura(directos,definitivo.data?.horas)};
 }
