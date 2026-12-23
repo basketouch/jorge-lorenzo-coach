@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase-server";
 import Footer from "@/components/Footer";
 import { notFound } from "next/navigation";
 import CurriculumAccordion from "./CurriculumAccordion";
+import CourseEditionLabel from "@/components/CourseEditionLabel";
 import { resolveLanding } from "@/lib/curso-landing";
 import SiteNav from "@/components/SiteNav";
 import CuentaAtras from "./CuentaAtras";
@@ -116,7 +117,12 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 400px), 1fr))", gap: 32, alignItems: "center" }}>
               <div>
-                {L.kicker && <p className="section-label" style={{ marginBottom: 12 }}>{L.kicker}</p>}
+                {(L.kicker || L.edicion) && (
+                  <div className="course-heading-meta">
+                    {L.kicker && <p className="section-label" style={{ margin: 0 }}>{L.kicker}</p>}
+                    <CourseEditionLabel edition={L.edicion} />
+                  </div>
+                )}
                 <h1 style={{ fontSize: "clamp(34px, 4vw, 55px)", lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.035em", color: "var(--blanco)", marginBottom: 18 }}>{tituloPrincipal}{subtitulo && <span style={{ display: "block", color: "var(--oro)", fontSize: "0.66em", marginTop: 8 }}>{subtitulo.charAt(0).toUpperCase()+subtitulo.slice(1)}</span>}</h1>
                 {(landing.resumen || curso.descripcion || curso.descripcion_larga) && <p style={{ fontSize: 17, color: "var(--texto)", lineHeight: 1.6, maxWidth: 480, marginBottom: 20 }}>{landing.resumen || curso.descripcion || curso.descripcion_larga}</p>}
                 {datos.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 22 }}>

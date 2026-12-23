@@ -1,4 +1,6 @@
 import { requireAdmin } from "@/lib/admin-guard";
+import CourseEditionLabel from "@/components/CourseEditionLabel";
+import { readCourseEdition } from "@/lib/curso-landing";
 import AddCursoForm from "./AddCursoForm";
 
 export default async function AdminCursos() {
@@ -6,7 +8,7 @@ export default async function AdminCursos() {
 
   const { data: cursos } = await admin
     .from("cursos")
-    .select("id, slug, titulo, descripcion, portada_url, activo, modulos(id)")
+    .select("id, slug, titulo, descripcion, portada_url, activo, landing_config, modulos(id)")
     .order("id");
 
   return (
@@ -46,6 +48,7 @@ export default async function AdminCursos() {
                 </span>
               </div>
               <div style={{ padding: 20 }}>
+                {readCourseEdition(curso.landing_config) && <div className="course-edition-card"><CourseEditionLabel edition={readCourseEdition(curso.landing_config)} /></div>}
                 <h3 style={{ fontSize: 17, color: "var(--blanco)", marginBottom: 6 }}>{curso.titulo}</h3>
                 <p style={{ fontSize: 12, color: "var(--texto-suave)", marginBottom: 10 }}>
                   slug: <code style={{ color: "var(--oro)" }}>{curso.slug}</code>

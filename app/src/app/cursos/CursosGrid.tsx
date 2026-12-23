@@ -4,6 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import CuentaAtrasVenta from "@/components/CuentaAtrasVenta";
+import CourseEditionLabel from "@/components/CourseEditionLabel";
+import { readCourseEdition } from "@/lib/curso-landing";
 import { formatPrecio } from "@/lib/format-price";
 
 const PAGE_SIZE = 6;
@@ -15,6 +17,7 @@ interface Curso {
   descripcion?: string;
   precio: number;
   portada_url?: string;
+  landing_config?: unknown;
 }
 
 interface ModuloEnVenta {
@@ -115,6 +118,7 @@ export default function CursosGrid({
                   {c.portada_url && (
                     <Image src={c.portada_url} alt={c.titulo} width={640} height={360} style={{ width: "100%", height: "auto", borderRadius: 6, marginBottom: 16, objectFit: "cover" }} />
                   )}
+                  {readCourseEdition(c.landing_config) && <div className="course-edition-card"><CourseEditionLabel edition={readCourseEdition(c.landing_config)} /></div>}
                   <p className="tier-nombre">{c.titulo}</p>
                   {c.descripcion && <p className="tier-desc" style={{ marginTop: 8 }}>{c.descripcion}</p>}
                   <div className="tier-precio" style={{ marginTop: 16 }}>{formatPrecio(c.precio)}€</div>

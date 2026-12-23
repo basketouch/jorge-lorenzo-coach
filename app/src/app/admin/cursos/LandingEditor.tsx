@@ -1,11 +1,12 @@
 "use client";
+import { MAX_COURSE_EDITION_LENGTH } from "@/lib/curso-landing";
 import type { LandingConfig, LandingLabels, LandingCard, LandingFaq, LandingPromo } from "@/lib/curso-landing";
 
 type Props = { value: LandingConfig; onChange: (value: LandingConfig) => void; datosAuto: string[]; tarjetasAuto: LandingCard[]; incluyeAuto: string[] };
 const field = { width: "100%", background: "var(--negro)", border: "1px solid var(--borde)", borderRadius: 4, padding: "8px 10px", color: "var(--blanco)", fontSize: 13, fontFamily: "inherit" } as const;
 const button = { background: "transparent", border: "1px solid var(--borde)", borderRadius: 4, color: "var(--oro)", cursor: "pointer", padding: "6px 10px", fontSize: 12 } as const;
 const groups: [string, [keyof LandingLabels, string][]][] = [
-  ["Cabecera", [["kicker","Texto superior"],["avisoTitulo","Aviso destacado (título)"],["avisoTexto","Aviso destacado (texto)"],["precioReferencia","Etiqueta del precio de referencia"],["ofertaEtiqueta","Etiqueta de preventa (solo vista previa)"],["ofertaDetalle","Detalle de preventa (solo vista previa)"]]],
+  ["Cabecera", [["kicker","Texto superior"],["edicion","Edición (opcional; vacío = ocultar)"],["avisoTitulo","Aviso destacado (título)"],["avisoTexto","Aviso destacado (texto)"],["precioReferencia","Etiqueta del precio de referencia"],["ofertaEtiqueta","Etiqueta de preventa (solo vista previa)"],["ofertaDetalle","Detalle de preventa (solo vista previa)"]]],
   ["Títulos y textos de secciones", [["programa","Título del programa"],["paraQuien","Público objetivo"],["masInfo","Título de información adicional"],["temarioIntro","Introducción temario detallado"],["temarioLink","Enlace temario detallado"],["muestraTitulo","Título de vídeos de muestra"],["muestraTexto","Texto de vídeos de muestra"],["temario","Título de temario"],["inscripcion","Título de inscripción"]]],
   ["Entrenador", [["instructorEtiqueta","Nombre / etiqueta"],["instructorTitulo","Titular"],["instructorFoto","URL de fotografía"],["instructorAlt","Descripción accesible de fotografía"],["instructorBio","Biografía breve"]]],
   ["Inscripción y botones", [["btnInscripcion","Botón ver inscripción"],["btnPrograma","Botón ver programa"],["btnComprar","Botón comprar"],["btnContinuar","Botón continuar"],["btnGratis","Botón acceso gratuito"],["btnSkool","Botón Skool"],["skoolEtiqueta","Etiqueta Skool"],["skoolDetalle","Detalle Skool"],["pagoDetalle","Detalle pago directo"],["proximamente","Título venta cerrada"],["aperturaDetalle","Texto próxima apertura"],["cerradoDetalle","Texto no disponible"]]],
@@ -13,10 +14,10 @@ const groups: [string, [keyof LandingLabels, string][]][] = [
   ["Promociones", [["promosTitulo","Título de ventajas"],["promosTexto","Explicación (opcionalidad)"]]],
 ];
 
-function Text({ label, value, onChange, multiline = false }: { label: string; value: string; onChange: (s: string) => void; multiline?: boolean }) {
+function Text({ label, value, onChange, multiline = false, maxLength }: { label: string; value: string; onChange: (s: string) => void; multiline?: boolean; maxLength?: number }) {
   return <label style={{ display: "grid", gap: 4, fontSize: 12, color: "var(--texto-suave)" }}>{label}
     {multiline ? <textarea value={value} onChange={e => onChange(e.target.value)} rows={2} style={field} /> :
-      <input value={value} onChange={e => onChange(e.target.value)} style={field} />}
+      <input maxLength={maxLength} value={value} onChange={e => onChange(e.target.value)} style={field} />}
   </label>;
 }
 function Strings({ title, items, onChange, onReset }: { title: string; items: string[]; onChange: (items:string[])=>void; onReset?:()=>void }) {
@@ -48,7 +49,7 @@ export default function LandingEditor({ value, onChange, datosAuto, tarjetasAuto
     <Rows<LandingFaq> title="Preguntas frecuentes" items={value.preguntas} fields={[["q","Pregunta"],["a","Respuesta"]]} empty={{q:"",a:""}} onChange={v=>change("preguntas",v)}/>
     {groups.map(([name,fields])=><details key={name} style={{border:"1px solid var(--borde)",padding:12,borderRadius:6}}>
       <summary style={{cursor:"pointer",fontWeight:600,fontSize:13,color:"var(--oro)"}}>{name}</summary>
-      <div style={{display:"grid",gap:10,marginTop:12}}>{fields.map(([key,label])=><Text key={key} label={label} value={value.labels[key]} onChange={s=>change("labels",{...value.labels,[key]:s})}/>)}</div>
+      <div style={{display:"grid",gap:10,marginTop:12}}>{fields.map(([key,label])=><Text key={key} label={label} value={value.labels[key]} maxLength={key === "edicion" ? MAX_COURSE_EDITION_LENGTH : undefined} onChange={s=>change("labels",{...value.labels,[key]:s})}/>)}</div>
     </details>)}
   </div>;
 }

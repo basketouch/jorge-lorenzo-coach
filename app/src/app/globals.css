@@ -316,3 +316,8 @@ footer { border-top: 1px solid var(--borde); padding: 32px 24px; text-align: cen
   /* Container menos padding en pantallas pequeñas */
   .container { padding: 0 16px; }
 }
+
+/* Optional edition label in course headings and cards. */
+.course-heading-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; min-width: 0; }
+.course-edition-label { display: inline-block; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 3px 9px; font-size: 11px; font-weight: 700; line-height: 1.4; color: var(--oro); border: 1px solid var(--oro); border-radius: 4px; overflow-wrap: anywhere; }
+.course-edition-card { margin-bottom: 8px; min-width: 0; }
