@@ -60,7 +60,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
         minutos: estado.sesion.duracionMinutos,
         realizada: estado.minutosSesion > 0,
         fecha: estado.reservaPendiente?.fechaInicio,
-        portada: curso.portada_url,
+        portada: estado.sesion.portada || curso.portada_url,
       };
     }
     // Si ya hay certificado y la sesión se ha realizado después, se actualizan las horas.
