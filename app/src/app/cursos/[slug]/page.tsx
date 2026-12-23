@@ -10,6 +10,8 @@ import { resolveLanding } from "@/lib/curso-landing";
 import SiteNav from "@/components/SiteNav";
 import CuentaAtras from "./CuentaAtras";
 import StripeCheckoutButton from "@/components/StripeCheckoutButton";
+import ScoutingCheckout from "@/components/ScoutingCheckout";
+import { SCOUTING_ID, quoteScouting } from "@/lib/scouting-capacity";
 import { formatPrecio } from "@/lib/format-price";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +69,9 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const enVenta = previsualizacion || enVentaReal;
 
   // Precios: usar campos específicos si existen, si no caer a precio base
-  const webPrecio = curso.web_precio ?? curso.precio;
+  const limited = curso.id === SCOUTING_ID;
+  const quote = limited && !previsualizacion && enVentaReal ? await quoteScouting() : {estado:"cerrado" as const};
+  const webPrecio = quote.estado==="disponible" && quote.precio != null ? quote.precio : (curso.web_precio ?? curso.precio);
   const webPrecioOrig = curso.web_precio_original ?? null;
   const skoolPrecio = curso.skool_precio ?? null;
   const skoolPrecioOrig = curso.skool_precio_original ?? null;
@@ -79,8 +83,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const esGratuito = webPrecio === 0;
   const landing = resolveLanding(curso);
   const L = landing.labels;
-  const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && Boolean(curso.stripe_price_id)));
-  const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && tieneSkool);
+  const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && (limited ? quote.estado==="disponible" : Boolean(curso.stripe_price_id))));
+  const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && (tieneSkool || limited));
   const [tituloPrincipal, ...partesSubtitulo] = curso.titulo.split(": ");
   const subtitulo = partesSubtitulo.join(": ");
   const datos = (landing.datos ?? [`${modulos.length} módulos`, `${totalLecciones} lecciones`, ...(curso.duracion_texto ? [curso.duracion_texto] : [])]).filter(x => x.trim());
@@ -255,6 +259,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                   <a href={`/ver/${curso.slug}`} className="btn-primary" style={{ display: "block", textAlign: "center", marginBottom: 20 }}>
                     {L.btnContinuar} →
                   </a>
+                ) : limited && !previsualizacion ? (
+                  <ScoutingCheckout initialQuote={quote} initialEmail={user?.email ?? ""} label={L.btnComprar} />
                 ) : esGratuito ? (
                   previsualizacion ? (
                     <button disabled className="btn-primary" style={{ width: "100%", marginBottom: 20, cursor: "not-allowed" }}>{L.btnGratis} →</button>
