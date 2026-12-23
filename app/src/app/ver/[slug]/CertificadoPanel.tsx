@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Props = {
+  scouting?: boolean;
   leccionesTotal: number;
   leccionesVistas: number;
   elegible: boolean;
@@ -37,7 +38,7 @@ export default function CertificadoPanel(p: Props) {
       const res = await fetch("/api/certificado", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre }),
+        body: JSON.stringify({ nombre, scouting: p.scouting }),
       });
       const json = (await res.json()) as { codigo?: string; error?: string };
       if (!res.ok || !json.codigo) throw new Error(json.error ?? "No se ha podido emitir el certificado.");
@@ -67,13 +68,13 @@ export default function CertificadoPanel(p: Props) {
 
       {p.sesion && (
         <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 16px" }}>
-          El curso completo son <strong style={{ color: "var(--texto)" }}>{p.horasConSesion}</strong>: {p.horasSinSesion} de vídeo y una clase individual de {p.sesion.duracionLabel} con Jorge.
+          El curso completo son <strong style={{ color: "var(--texto)" }}>{p.horasConSesion}</strong>: {p.horasSinSesion} {p.scouting ? "en tres sesiones" : "de vídeo"} y una clase individual de {p.sesion.duracionLabel} con Jorge.
         </p>
       )}
 
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
-          <span>Vídeos vistos (al menos al 90 %)</span>
+          <span>{p.scouting ? "Sesiones completadas en directo o con el 90 % de la grabación" : "Vídeos vistos (al menos al 90 %)"}</span>
           <span>{p.leccionesVistas} de {p.leccionesTotal}</span>
         </div>
         <div style={{ height: 6, background: "var(--borde)", borderRadius: 3, overflow: "hidden" }}>
@@ -125,7 +126,7 @@ export default function CertificadoPanel(p: Props) {
           </>
         ) : (
           <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>
-            Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.
+            {p.scouting ? `Te ${faltan === 1 ? "falta 1 sesión" : `faltan ${faltan} sesiones`}. Jorge registrará la asistencia a los directos.` : <>Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.</>}
           </p>
         )}
       </div>

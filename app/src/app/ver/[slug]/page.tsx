@@ -8,7 +8,7 @@ import Link from "next/link";
 import ModuloAccordion from "./ModuloAccordion";
 import NavBar from "@/components/NavBar";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { estadoCertificado, formatMinutos, MINUTOS_VIDEO_LABORATORIO } from "@/lib/certificado";
+import { estadoCertificado, formatMinutos, MINUTOS_SCOUTING, MINUTOS_VIDEO_LABORATORIO } from "@/lib/certificado";
 import CertificadoPanel from "./CertificadoPanel";
 import { readCourseEdition } from "@/lib/curso-landing";
 
@@ -48,9 +48,9 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
     .select("leccion_id, completada")
     .eq("user_id", user.id);
 
-  // Certificado y sesión de cierre: solo en El Laboratorio del Entrenador y con el curso completo.
+  const scouting = slug === SCOUTING_SLUG;
   let certificadoPanel: ReactNode = null;
-  if (slug === "laboratorio-2526" && acceso) {
+  if ((slug === "laboratorio-2526" || scouting) && acceso) {
     const admin = createAdminClient();
     const estado = await estadoCertificado(admin, user.id, curso.id);
     // Si ya hay certificado y la sesión se ha realizado después, se actualizan las horas.
@@ -64,11 +64,12 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
     const { data: perfil } = await supabase.from("usuarios").select("nombre, apellido").eq("id", user.id).maybeSingle();
     const nombreInicial = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(" ");
     const duracionSesion = estado.sesion?.duracionMinutos ?? 0;
-    const sinSesion = formatMinutos(MINUTOS_VIDEO_LABORATORIO);
-    const conSesion = formatMinutos(MINUTOS_VIDEO_LABORATORIO + duracionSesion);
+    const base = scouting ? MINUTOS_SCOUTING : MINUTOS_VIDEO_LABORATORIO;
+    const sinSesion = formatMinutos(base);
+    const conSesion = formatMinutos(base + (scouting ? 45 : duracionSesion));
     if (!estado.certificado?.revocado) {
       certificadoPanel = (
-        <CertificadoPanel
+        <CertificadoPanel scouting={scouting}
           leccionesTotal={estado.leccionesTotal}
           leccionesVistas={estado.leccionesVistas}
           elegible={estado.elegible}
@@ -82,7 +83,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
           }
           certificado={
             estado.certificado
-              ? { codigo: estado.certificado.codigo, horasLabel: formatMinutos(estado.certificado.minutosVideo + estado.certificado.minutosSesion) }
+              ? { codigo: estado.certificado.codigo, horasLabel: scouting ? conSesion : formatMinutos(estado.certificado.minutosVideo + estado.certificado.minutosSesion) }
               : null
           }
           horasSinSesion={sinSesion}
@@ -100,6 +101,15 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
       <NavBar logoHref="/cuenta" links={[{ label: "Mis cursos", href: "/cuenta" }]} />
       <AulaScouting notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
+      <div className="container" style={{paddingBottom:80}}>
+        {certificadoPanel}
+        {!acceso && modulos?.length === 3 && modulos.every((m:{id:number})=>permisos.has(m.id)) &&
+          <section style={{border:"1px solid var(--borde)",borderRadius:14,padding:24}}>
+            <h3>Clase individual y certificado · 6 h 45 min</h3>
+            <p>La inscripción completa incluye una videollamada de 45 minutos con Jorge a elegir en su agenda. El certificado se desbloquea al completar las tres sesiones.</p>
+            <small>Tu acceso actual es por módulos.</small>
+          </section>}
+      </div>
     </>;
   }
   const primeraLeccion = modulos?.[0]?.lecciones_curso?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden)[0];

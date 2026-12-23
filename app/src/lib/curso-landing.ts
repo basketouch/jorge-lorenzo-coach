@@ -104,13 +104,13 @@ export function resolveLanding(curso: CursoLanding): LandingConfig {
       promosTitulo: "Ventajas para alumnos · herramientas opcionales",
     });
     base.resumen = "Prepárate para competir mejor. Aprende a transformar el análisis del rival en decisiones útiles para tu equipo.";
-    base.datos = ["3 sesiones online en directo", "6 horas", "30 plazas máximo"];
+    base.datos = ["3 sesiones online en directo", "6 h 45 min", "30 plazas máximo"];
     base.tarjetas = [
       { titulo: "Qué analizar", descripcion: "Identifica lo que realmente importa del rival: ataque, defensa y jugadores.", etiqueta: "SESIÓN 1 · 2 H", icono: "buscar" },
       { titulo: "Cómo analizar", descripcion: "Organiza el vídeo, etiqueta acciones y detecta patrones con partidos reales.", etiqueta: "SESIÓN 2 · 2 H", icono: "video" },
       { titulo: "Cómo aplicarlo", descripcion: "Convierte tus conclusiones en decisiones, comunicación y un plan de partido.", etiqueta: "SESIÓN 3 · 2 H", icono: "pista" },
     ];
-    base.incluye = ["3 clases online de 2 horas", "Grabaciones con acceso permanente", "Documentación de trabajo", "Partidos reales de la Liga U22", "Sin software obligatorio"];
+    base.incluye = ["3 clases online de 2 horas", "Clase individual de 45 min con Jorge a elegir en su agenda", "Certificado de 6 h 45 min", "Grabaciones con acceso permanente", "Documentación de trabajo", "Partidos reales de la Liga U22", "Sin software obligatorio"];
     base.preguntas = [
       { q: "¿Necesito CutSports?", a: "No. Lo utilizaremos para las demostraciones, pero la metodología es aplicable con cualquier herramienta de análisis de vídeo." },
       { q: "¿Y si no puedo asistir en directo?", a: "Tendrás acceso permanente a las grabaciones desde tu cuenta en esta web." },
