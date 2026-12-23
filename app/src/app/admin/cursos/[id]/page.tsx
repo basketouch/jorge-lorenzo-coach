@@ -1,3 +1,5 @@
+import CourseEditionLabel from "@/components/CourseEditionLabel";
+import { readCourseEdition } from "@/lib/curso-landing";
 import { requireAdmin } from "@/lib/admin-guard";
 import { notFound } from "next/navigation";
 import AddLeccionForm from "../AddLeccionForm";
@@ -29,11 +31,12 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
         <a href="/admin/cursos" style={{ fontSize: 13, color: "var(--texto-suave)", textDecoration: "none" }}>
           ← Todos los cursos
         </a>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 20, paddingBottom: 20, borderBottom: "2px solid var(--oro)" }}>
-          <div style={{ flex: 1 }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 16, marginTop: 20, paddingBottom: 20, borderBottom: "2px solid var(--oro)" }}>
+          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+            {readCourseEdition(curso.landing_config) && <div className="course-edition-card"><CourseEditionLabel edition={readCourseEdition(curso.landing_config)} /></div>}
             <h2 style={{ fontSize: 24, color: "var(--blanco)", marginBottom: 4 }}>{curso.titulo}</h2>
             <p style={{ fontSize: 13, color: "var(--texto-suave)" }}>
-              slug: <code style={{ color: "var(--oro)" }}>{curso.slug}</code> ·{" "}
+              slug: <code style={{ color: "var(--oro)", overflowWrap: "anywhere" }}>{curso.slug}</code> ·{" "}
               {modulos.length} módulos
             </p>
           </div>
