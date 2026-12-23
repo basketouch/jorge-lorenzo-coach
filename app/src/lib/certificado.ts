@@ -1,6 +1,7 @@
+import { scouting } from "./scouting-edicion";
 import { SESIONES_SCOUTING, seguimiento } from "./scouting-seguimiento";
 export { SESIONES_SCOUTING };
-export const MINUTOS_SCOUTING = 360;
+export const MINUTOS_SCOUTING = scouting.sesiones.reduce((total,s) => total+s.minutos,0);
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Duración oficial del contenido en vídeo (catálogo académico): 23 h 24 min. Las lecciones no guardan su duración en la base de datos. */
@@ -70,9 +71,9 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
   const vistas = new Set(
     (progreso ?? []).filter((p) => (p.porcentaje_max ?? 0) >= UMBRAL_VISIONADO).map((p) => p.leccion_id),
   );
-  const requeridas = cursoId === 6 ? SESIONES_SCOUTING : leccionIds;
+  const requeridas = cursoId === scouting.cursoId ? SESIONES_SCOUTING : leccionIds;
   let abierto=true;
-  if (cursoId === 6) {
+  if (cursoId === scouting.cursoId) {
     vistas.clear();
     const control=await seguimiento(admin,[userId]);
     abierto=control.abierto;
@@ -113,7 +114,7 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
 
 /** Texto del certificado: lo comparten la página pública y el PDF para que digan siempre lo mismo. */
 export function textoCertificado(minutosVideo: number, cursoId?: number) {
-  if (cursoId === 6) return {
+  if (cursoId === scouting.cursoId) return {
     curso: "Scouting de baloncesto: del análisis al plan de partido",
     encabezado: "ha completado las tres sesiones de",
     descripcion: "primera edición. El programa incluye una clase individual a elegir.",

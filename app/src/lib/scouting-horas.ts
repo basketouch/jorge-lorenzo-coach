@@ -1,4 +1,12 @@
-export const fechas = ["Domingo 17 de enero", "Miércoles 20 de enero", "Domingo 24 de enero"];
+export const calendario = [
+  {id:222, fecha:"2027-01-17", minutos:120},
+  {id:223, fecha:"2027-01-20", minutos:120},
+  {id:224, fecha:"2027-01-24", minutos:120},
+];
+export const fechas = calendario.map(({fecha}) => {
+  const texto = new Date(fecha).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+  return texto.charAt(0).toUpperCase()+texto.slice(1).replace(",","");
+});
 export const opciones = [[18,19,20],[19,20,21],[18,19,20]];
 export const cierre = Date.parse("2027-01-10T00:00:00+01:00");
 export const tramo = (h:number) => h + ":00–" + (h+2) + ":00";
