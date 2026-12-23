@@ -1,4 +1,4 @@
-import { opciones, tramo, resumen, cierre } from "@/lib/scouting-horas";
+import { franjas, tramo, resumen, cierre } from "@/lib/scouting-horas";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { requireAdmin } from "@/lib/admin-guard";
@@ -97,7 +97,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const preguntas = landing.preguntas.filter(p => p.q.trim() && p.a.trim()).map(p =>
     esScouting && p.q === "¿Cuándo son las sesiones en directo?" ? {...p, a: finalHours
       ? resumen(finalHours).join(" · ") + " (hora de Madrid, enero de 2027)."
-      : "Domingo 17, miércoles 20 y domingo 24 de enero de 2027. Jorge decidirá los horarios definitivos teniendo en cuenta la disponibilidad de los inscritos. Las tres sesiones serán online en directo. Las grabaciones se publicarán después."} : p);
+      : "Domingo 17, miércoles 20 y domingo 24 de enero de 2027. Jorge decidirá los horarios definitivos teniendo en cuenta las preferencias de los inscritos. Las tres sesiones serán online en directo. Las grabaciones se publicarán después."} : p);
   const promociones = landing.promociones.filter(p => p.nombre.trim() && p.oferta.trim());
   const paraQuien: { texto: string }[] = curso.para_quien ?? [];
   const videosPreview: { id: string; titulo: string }[] = curso.videos_preview ?? [];
@@ -164,9 +164,10 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
         <div style={{ background: "var(--negro)", borderBottom: "1px solid var(--borde)" }}>
           <div className="container" id="programa" style={{ maxWidth: 1140, paddingTop: 34, paddingBottom: 36, scrollMarginTop: 90 }}>
             <h2 style={{ fontSize: "clamp(24px, 3vw, 34px)", marginBottom: 22 }}>{L.programa}</h2>
+            {esScouting && consultando && !finalHours && franjas.map(f=><p key={f.id} style={{marginBottom:8}}>{f.etiqueta}</p>)}
             {esScouting && <p style={{marginBottom:20,lineHeight:1.55}}>
               {finalHours ? "Horarios confirmados · Hora de Madrid." : consultando
-                ? "Horarios posibles en Madrid. Tras inscribirte podrás indicar tu disponibilidad en el aula hasta el 9 de enero incluido. La consulta es orientativa. Jorge decidirá el horario de cada sesión."
+                ? "Hora de Madrid. Hasta el 9 de enero incluido podrás elegir en el aula una franja para los tres directos o marcar «Sin preferencia». Jorge confirmará los horarios."
                 : "Horarios pendientes de confirmación · Hora de Madrid."}
               {" "}Las tres sesiones serán online en directo. Las grabaciones se publicarán después.
             </p>}
@@ -180,7 +181,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                     </svg> : <span aria-hidden="true" style={{ fontSize:24 }}>{sesion.icono}</span>}
                   </div>
                   <h3 style={{ fontSize: sesion.descripcion ? 23 : 18, color: "var(--blanco)", fontWeight: 750, lineHeight: 1.2, marginBottom: 8 }}>{sesion.titulo}</h3>
-                    {esScouting && opciones[i] && <p style={{fontSize:14,marginBottom:10,lineHeight:1.55}}>{finalHours ? tramo(finalHours[i]) : consultando ? opciones[i].map(tramo).join(" · ") : null}</p>}
+                    {esScouting && finalHours && finalHours[i] && <p style={{fontSize:14,marginBottom:10,lineHeight:1.55}}>{tramo(finalHours[i])}</p>}
                   {sesion.descripcion && <p style={{ fontSize: 14, color: "var(--texto-suave)", lineHeight: 1.5 }}>{sesion.descripcion}</p>}
                 </article>
               ))}

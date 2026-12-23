@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
-import {leerRespuesta,contar,opciones} from "../src/lib/scouting-horas.ts";
-for(let a=0;a<8;a++)for(let b=0;b<8;b++)for(let c=0;c<8;c++){
+import {leerRespuesta, seleccion, franjas} from "../src/lib/scouting-horas.ts";
+for (const [id,mask] of [["1",1],["2",2],["3",4],["libre",0]]) {
   const f=new FormData();
-  [a,b,c].forEach((m,i)=>{
-    if(!m) f.append("s"+i,"libre");
-    else opciones[i].forEach((v,k)=>{if(m&(1<<k))f.append("s"+i,String(v))});
-  });
-  assert.deepEqual(leerRespuesta(f),[a,b,c]);
+  f.set("franja",id);
+  assert.deepEqual(leerRespuesta(f),[mask,mask,mask]);
+  assert.equal(seleccion(leerRespuesta(f)),id);
 }
-assert.deepEqual(contar([[1,0,3],[2,1,1],[7,2,7],[0,0,0]],0),[2,2,1]);
-const bad=new FormData();
-bad.append("s0","libre");
-bad.append("s0","18");
-bad.append("s1","18");
-assert.deepEqual(leerRespuesta(bad),[-1,-1,-1]);
+assert.equal(seleccion([1,2,1]),undefined);
+assert.equal(franjas[1].etiqueta,"Domingos 19:00–21:00 · Miércoles 20:00–22:00");
+for(const values of [[],["4"],["1","libre"],["1","3"],["18"]]){
+  const f=new FormData();
+  for(const v of values) f.append("franja",v);
+  assert.equal(leerRespuesta(f),null);
+}
+const old=new FormData();
+old.set("s0","18");
+old.set("franja","2");
+assert.equal(leerRespuesta(old),null);
