@@ -10,21 +10,21 @@ const DESDE = Math.floor(new Date("2026-12-01T00:00:00Z").getTime() / 1000);
 const MAX_SESIONES = 2000;
 
 type Resumen = {
-  intentos: number;
+  sesionesPago: number;
   compras: number;
   ingresosCent: number;
-  porEnvio: Record<string, { intentos: number; compras: number }>;
+  porEnvio: Record<string, { sesionesPago: number; compras: number }>;
 };
 
-const vacio = (): Resumen => ({ intentos: 0, compras: 0, ingresosCent: 0, porEnvio: {} });
+const vacio = (): Resumen => ({ sesionesPago: 0, compras: 0, ingresosCent: 0, porEnvio: {} });
 
 async function cargarResumenes(): Promise<{ porEntidad: Record<string, Resumen>; canjes: Record<string, number | null>; error?: string }> {
   const porEntidad: Record<string, Resumen> = {};
   const canjes: Record<string, number | null> = {};
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-    // Intentos de compra: cada vez que alguien abre el pago desde la página de una entidad, Stripe crea una sesión
-    // con la entidad en sus datos. Se cuentan aunque no lleguen a pagar.
+    // Una sesión corresponde a una página de pago creada por Stripe, no a una persona ni a un intento de cargo.
+    // Se cuentan también las sesiones que no llegan a pagarse.
     let leidas = 0;
     for await (const s of stripe.checkout.sessions.list({ created: { gte: DESDE }, limit: 100 })) {
       if (++leidas > MAX_SESIONES) break;
@@ -32,9 +32,9 @@ async function cargarResumenes(): Promise<{ porEntidad: Record<string, Resumen>;
       if (!slug) continue;
       const r = (porEntidad[slug] ??= vacio());
       const envio = s.metadata?.utm_content || "sin envío";
-      const e = (r.porEnvio[envio] ??= { intentos: 0, compras: 0 });
-      r.intentos++;
-      e.intentos++;
+      const e = (r.porEnvio[envio] ??= { sesionesPago: 0, compras: 0 });
+      r.sesionesPago++;
+      e.sesionesPago++;
       if (s.payment_status === "paid") {
         r.compras++;
         e.compras++;
@@ -67,11 +67,12 @@ export default async function AdminColaboradores() {
       <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--oro)", marginBottom: 8 }}>Admin</p>
       <h2 style={{ marginBottom: 8 }}>Colaboradores</h2>
       <p style={{ color: "var(--texto-suave)", fontSize: 14, marginBottom: 12, maxWidth: 760 }}>
-        Qué ha pasado desde cada página de colaboración (desde el 1 de diciembre de 2026). «Intentos» son las veces que se ha abierto el pago;
-        «Compras» son las pagadas. Los canjes del código vienen de Stripe y son la base para contar una comisión.
+        Datos desde el 1 de diciembre de 2026. Las sesiones de pago son páginas de pago creadas en Stripe;
+        las compras son sesiones pagadas. Los canjes del código vienen de Stripe y son la base para contar una comisión.
       </p>
       <p style={{ color: "var(--texto-suave)", fontSize: 12, marginBottom: 32, maxWidth: 760 }}>
-        Los intentos incluyen las pruebas que hagas tú al abrir el pago. Los datos se leen de Stripe en cada visita.
+        Una persona puede generar varias sesiones de pago, incluidas tus propias pruebas. No son visitantes únicos ni pagos fallidos.
+        Este panel no mide los clics en comprar ni las reproducciones de vídeos. Los datos se consultan en Stripe en cada visita.
       </p>
 
       {error && (
@@ -82,7 +83,7 @@ export default async function AdminColaboradores() {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 760 }}>
           <thead>
             <tr style={{ borderBottom: "1px solid var(--borde)", background: "rgba(255,255,255,0.02)" }}>
-              {["Colaborador", "Código", "Intentos", "Compras", "Ingresos", "Canjes del código", "Alumnos"].map((h) => (
+              {["Colaborador", "Código", "Sesiones de pago creadas", "Compras pagadas", "Ingresos", "Canjes del código", "Alumnos"].map((h) => (
                 <th key={h} style={th}>{h}</th>
               ))}
             </tr>
@@ -100,12 +101,12 @@ export default async function AdminColaboradores() {
                     <div style={{ fontSize: 12, fontWeight: 400, color: "var(--texto-suave)" }}>{e.tipo ?? ""}</div>
                     {envios.length > 0 && (
                       <div style={{ fontSize: 11, fontWeight: 400, color: "var(--texto-suave)", marginTop: 6 }}>
-                        {envios.map(([envio, v]) => `${envio}: ${v.intentos} intentos, ${v.compras} compras`).join(" · ")}
+                        {envios.map(([envio, v]) => `${envio}: ${v.sesionesPago} ${v.sesionesPago === 1 ? "sesión de pago" : "sesiones de pago"}, ${v.compras} ${v.compras === 1 ? "compra pagada" : "compras pagadas"}`).join(" · ")}
                       </div>
                     )}
                   </td>
                   <td style={{ ...td, fontFamily: "monospace", fontSize: 12 }}>{e.codigo ?? <span style={{ color: "var(--borde)" }}>sin código</span>}</td>
-                  <td style={td}>{r.intentos}</td>
+                  <td style={td}>{r.sesionesPago}</td>
                   <td style={{ ...td, color: "var(--blanco)", fontWeight: 600 }}>{r.compras}</td>
                   <td style={td}>{eur(r.ingresosCent)}</td>
                   <td style={td}>{e.codigo ? (canjes[e.slug] ?? "—") : "—"}</td>
