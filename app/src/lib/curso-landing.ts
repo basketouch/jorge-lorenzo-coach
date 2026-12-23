@@ -1,6 +1,11 @@
 export const landingLabels = {
   kicker: "Curso de baloncesto",
   programa: "Qué vamos a trabajar",
+  avisoTitulo: "",
+  avisoTexto: "",
+  masInfo: "Más información",
+  temarioIntro: "¿Quieres más detalle?",
+  temarioLink: "Ver el temario detallado",
   instructorEtiqueta: "Con Jorge Lorenzo",
   instructorTitulo: "Experiencia de élite, aplicable a tu equipo.",
   instructorFoto: "/fotos/Mundial Oro 19.jpg",
@@ -75,6 +80,7 @@ export function resolveLanding(curso: CursoLanding): LandingConfig {
     ],
     promociones: [],
   };
+  if (lab) Object.assign(base.labels, { avisoTitulo: "Clase individual conmigo, incluida en el curso", avisoTexto: "Al terminar, reserva una videollamada de 45 minutos conmigo: repasamos lo que más te ha servido y cómo aplicarlo con tu equipo. Sin coste. El curso suma 24 h 09 min y certificado de formación completada." });
   if (scouting) {
     Object.assign(base.labels, {
       kicker: "Formación práctica · Nivel 1", programa: "Tres sesiones. Un proceso completo.",
@@ -113,6 +119,7 @@ export function resolveLanding(curso: CursoLanding): LandingConfig {
 export function validLanding(value: unknown): value is LandingConfig {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
+  if (JSON.stringify(value).length > 150000) return false;
   const str = (x: unknown, max = 2500): x is string => typeof x === "string" && x.length <= max;
   const list = (x: unknown): boolean => Array.isArray(x) && x.length <= 30 && x.every(y => str(y, 500));
   const rows = (x: unknown, keys: string[]) => Array.isArray(x) && x.length <= 30 && x.every(row => row && typeof row === "object" && !Array.isArray(row) && keys.every(k => str(row[k])));
