@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase-server";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { SCOUTING_ID, SCOUTING_SLUG, isScoutingPrice } from "@/lib/scouting-payment-links";
 import { avisoEntidad, buscarEntidad } from "@/lib/entidad-origen";
 import { BF_PROMO_CODE, isBlackFridayOfferOpen } from "@/lib/black-friday";
 
@@ -26,6 +28,17 @@ export async function POST(req: NextRequest) {
   let attribution: Record<string, string> = {};
   try { attribution = JSON.parse(decodeURIComponent(req.cookies.get("growth_attribution")?.value || "")); } catch {}
 
+  // El curso con aforo solamente se vende por sus Payment Links; tampoco por módulos.
+  const finalMetadata = { ...(metadata ?? {}), ...attribution };
+  if (isScoutingPrice(priceId) || metadata?.slug === SCOUTING_SLUG || finalMetadata.slug === SCOUTING_SLUG) {
+    return NextResponse.json({error:"Usa la ficha de inscripción de scouting."},{status:400});
+  }
+  if (finalMetadata.modulo_id != null) {
+    const {data,error} = await createAdminClient().from("modulos").select("curso_id").eq("id", finalMetadata.modulo_id).maybeSingle();
+    if (error) return NextResponse.json({error:"No se pudo validar el módulo."},{status:500});
+    if (data?.curso_id === SCOUTING_ID) return NextResponse.json({error:"Inscripción por curso completo."},{status:400});
+  }
+
   if (promotionCode === BF_PROMO_CODE && !isBlackFridayOfferOpen()) {
     return NextResponse.json({ error: "La oferta de Black Friday no está disponible." }, { status: 400 });
   }
@@ -42,7 +55,7 @@ export async function POST(req: NextRequest) {
     mode: "payment",
     line_items: [{ price: priceId, quantity: 1 }],
     customer_email: customerEmail,
-    metadata: { ...(metadata ?? {}), ...attribution },
+    metadata: finalMetadata,
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
     ...(entidad && !entidad.sinNotaHoras ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
     automatic_tax: { enabled: true },
