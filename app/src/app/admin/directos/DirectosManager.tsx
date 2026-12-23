@@ -33,7 +33,7 @@ function dateLabel(iso: string) {
   return new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
-export default function DirectosManager({ lessons, initialClasses, initialOpenRooms }: { lessons: DirectLesson[]; initialClasses: LiveClass[]; initialOpenRooms: OpenRoom[] }) {
+export default function DirectosManager({ lessons, initialClasses, initialOpenRooms, scheduleReady, dailyConfigured }: { lessons: DirectLesson[]; initialClasses: LiveClass[]; initialOpenRooms: OpenRoom[]; scheduleReady: boolean; dailyConfigured: boolean }) {
   const [classes, setClasses] = useState(initialClasses);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -61,7 +61,7 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
     if (!draft.leccion_id || !draft.fecha_inicio) { setNotice("Elige una lección y una fecha para continuar."); return; }
     setSaving(true); setNotice(null);
     const url = editingId ? `/api/admin/directos/${editingId}` : "/api/admin/directos";
-    const response = await fetch(url, { method: editingId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
+    const response = await fetch(url, { method: editingId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...draft, fecha_inicio: new Date(draft.fecha_inicio).toISOString() }) });
     const result = await response.json() as { error?: string; data?: Omit<LiveClass, "lesson"> };
     setSaving(false);
     if (!response.ok || !result.data) { setNotice(result.error || "No se ha podido guardar la clase."); return; }
@@ -69,8 +69,8 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
     if (!lesson) return;
     const saved: LiveClass = { ...result.data, lesson } as LiveClass;
     setClasses((current) => [...current.filter((item) => item.leccion_id !== saved.leccion_id), saved].sort((a, b) => new Date(a.fecha_inicio).getTime() - new Date(b.fecha_inicio).getTime()));
-    setNotice(editingId ? "Clase actualizada." : "Clase programada y lista para abrir el aula." );
     reset();
+    setNotice(editingId ? "Clase actualizada." : "Clase programada.");
   };
   const remove = async (classroom: LiveClass) => {
     if (!window.confirm(`¿Quitar el directo de “${classroom.lesson.title}”? La lección seguirá existiendo.`)) return;
@@ -87,9 +87,10 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
         <h2 style={{ marginBottom: 8 }}>Clases en directo</h2>
         <p style={{ color: "var(--texto-suave)", maxWidth: 640 }}>Programa una clase dentro de una lección. El aula se abrirá sola para quienes tengan acceso al curso.</p>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#65df9b", fontSize: 13, fontWeight: 800, letterSpacing: 1 }}><span>●</span> DAILY CONECTADO</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, color: dailyConfigured ? "#65df9b" : "#e1bd52", fontSize: 13, fontWeight: 800, letterSpacing: 1 }}><span>●</span> {dailyConfigured ? "DAILY CONFIGURADO (PENDIENTE DE PRUEBA)" : "DAILY NO CONFIGURADO"}</div>
     </header>
 
+    {!scheduleReady && <p role="alert" style={{ color: "#e77b72", marginBottom: 20 }}>No se pudo consultar la agenda de clases. Revisa la migración de la base de datos.</p>}
     <OpenRoomsManager initialRooms={initialOpenRooms} />
 
     <section style={{ padding: 0, marginBottom: 34, background: "var(--card)", border: "1px solid rgba(201,168,76,0.38)", borderRadius: 12, overflow: "visible" }}>
@@ -113,13 +114,13 @@ export default function DirectosManager({ lessons, initialClasses, initialOpenRo
           </div>}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(200px, 1.35fr) minmax(125px, .7fr) minmax(125px, .7fr)", gap: 12 }}>
-          <div><label style={labelStyle}>DÍA Y HORA</label><input type="datetime-local" value={draft.fecha_inicio} onChange={(event) => setDraft((current) => ({ ...current, fecha_inicio: event.target.value }))} style={inputStyle} /></div>
+          <div><label style={labelStyle}>DÍA Y HORA (hora local de tu dispositivo)</label><input type="datetime-local" value={draft.fecha_inicio} onChange={(event) => setDraft((current) => ({ ...current, fecha_inicio: event.target.value }))} style={inputStyle} /></div>
           <div><label style={labelStyle}>DURACIÓN</label><div style={inputWrap}><input type="number" min="15" max="480" value={draft.duracion_minutos} onChange={(event) => setDraft((current) => ({ ...current, duracion_minutos: Number(event.target.value) }))} style={numberInputStyle} /><span>min</span></div></div>
           <div><label style={labelStyle}>ENTRADA PREVIA</label><div style={inputWrap}><input type="number" min="0" max="180" value={draft.acceso_previo_minutos} onChange={(event) => setDraft((current) => ({ ...current, acceso_previo_minutos: Number(event.target.value) }))} style={numberInputStyle} /><span>min</span></div></div>
         </div>
         <div><label style={labelStyle}>ESTADO</label><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{(Object.keys(statusCopy) as LiveClass["estado"][]).map((status) => <button type="button" key={status} onClick={() => setDraft((current) => ({ ...current, estado: status }))} style={{ ...statusButton, color: draft.estado === status ? "#171717" : statusCopy[status].color, borderColor: draft.estado === status ? statusCopy[status].color : "var(--borde)", background: draft.estado === status ? statusCopy[status].color : "transparent" }}>{statusCopy[status].label}</button>)}</div></div>
         {notice && <p role="status" style={{ color: notice.includes("actualizada") || notice.includes("programada") ? "#65df9b" : "#e77b72", fontSize: 13, fontWeight: 700 }}>{notice}</p>}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, borderTop: "1px solid var(--borde)", paddingTop: 18 }}><button type="submit" disabled={saving} style={{ ...primaryButton, opacity: saving ? .6 : 1 }}>{saving ? "Guardando…" : editingId ? "Guardar cambios" : "Programar clase"}</button></div>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, borderTop: "1px solid var(--borde)", paddingTop: 18 }}><button type="submit" disabled={saving || !scheduleReady} style={{ ...primaryButton, opacity: saving ? .6 : 1 }}>{saving ? "Guardando…" : editingId ? "Guardar cambios" : "Programar clase"}</button></div>
       </form>}
     </section>
 

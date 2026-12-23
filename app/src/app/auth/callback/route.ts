@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 export async function GET(req: NextRequest) {
   const { searchParams, origin } = req.nextUrl;
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/cuenta";
+  const next = safeReturnPath(searchParams.get("next"));
 
   if (code) {
     try {
@@ -39,5 +40,5 @@ export async function GET(req: NextRequest) {
   }
 
   // Enlace inválido o expirado
-  return NextResponse.redirect(new URL("/login?error=link_invalido", origin));
+  return NextResponse.redirect(new URL(next === "/nueva-contrasena" ? "/activar-acceso?error=link_invalido" : "/login?error=link_invalido", origin));
 }

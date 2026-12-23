@@ -1,4 +1,4 @@
-type DailyRoom = { url: string };
+type DailyRoom = { url: string; privacy: string };
 
 const DAILY_API = "https://api.daily.co/v1";
 
@@ -19,7 +19,7 @@ async function dailyFetch<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
 
-  if (!response.ok) throw new Error(`Daily API ${response.status}: ${await response.text()}`);
+  if (!response.ok) throw new Error(`Daily API ${response.status}`);
   return response.json() as Promise<T>;
 }
 
@@ -37,32 +37,46 @@ export async function ensureNamedDailyRoom(name: string) {
 
   try {
     const room = await dailyFetch<DailyRoom>(`/rooms/${name}`);
+    if (room.privacy !== "private") throw new Error("Daily room is not private");
     // This room may have been created before recordings were enabled. Keep its
     // existing settings and enable Daily cloud recordings for manual use.
-    await dailyFetch<DailyRoom>(`/rooms/${name}`, {
+    const updated = await dailyFetch<DailyRoom>(`/rooms/${name}`, {
       method: "POST",
-      body: JSON.stringify({ properties: { enable_recording: "cloud" } }),
+      body: JSON.stringify({ properties: { enable_recording: "cloud", enable_knocking: false } }),
     });
-    return room;
+    if (updated.privacy !== "private") throw new Error("Daily room is not private");
+    return updated;
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes("404")) throw error;
+    if (!(error instanceof Error) || error.message !== "Daily API 404") throw error;
   }
 
-  return dailyFetch<DailyRoom>("/rooms", {
-    method: "POST",
-    body: JSON.stringify({
-      name,
-      privacy: "private",
-      properties: {
-        enable_prejoin_ui: false,
-        enable_chat: false,
-        enable_screenshare: true,
-        enable_people_ui: false,
-        enable_recording: "cloud",
-        max_participants: 40,
-      },
-    }),
-  });
+  try {
+    const created = await dailyFetch<DailyRoom>("/rooms", {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        privacy: "private",
+        properties: {
+          enable_prejoin_ui: false,
+          enable_chat: false,
+          enable_screenshare: true,
+          enable_people_ui: false,
+          enable_recording: "cloud",
+          enable_knocking: false,
+          max_participants: 40,
+        },
+      }),
+    });
+    if (created.privacy !== "private") throw new Error("Daily room is not private");
+    return created;
+  } catch (error) {
+    // Several students may join simultaneously before the room exists. Recover
+    // only if another request created the intended private room.
+    if (!(error instanceof Error) || !["Daily API 400", "Daily API 409"].includes(error.message)) throw error;
+    const existing = await dailyFetch<DailyRoom>(`/rooms/${name}`);
+    if (existing.privacy !== "private") throw new Error("Daily room is not private");
+    return existing;
+  }
 }
 
 export async function createDailyMeetingToken({
