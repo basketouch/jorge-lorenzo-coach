@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin-guard";
-import { fechas, opciones, tramo, contar, resumen } from "@/lib/scouting-horas";
+import { fechas, opciones, tramo, preferencias, seleccion, resumen } from "@/lib/scouting-horas";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { correoCoach, parrafo, boton } from "@/lib/email-shell";
 import { sendEmail } from "@/lib/send-email";
@@ -64,10 +64,12 @@ export default async function Horarios({searchParams}:{searchParams:Promise<{err
   const total=sent.data?.filter(s=>ids.includes(s.user_id)).length??0;
   return <section style={{maxWidth:1000,margin:"32px auto",lineHeight:1.6}}>
     <a href="/admin/cursos/6">← Volver al curso</a>
-    <h1>Disponibilidad · Scouting</h1>
-    <p>{votos.length} de {ids.length} compradores han respondido. Sin respuesta: {ids.length-votos.length}. Las respuestas sin preferencia se muestran aparte. Se excluyen las pruebas y los permisos sin compra.</p>
+    <h1>Preferencias de horario · Scouting</h1>
+    <p>{votos.length} de {ids.length} compradores han respondido. Sin respuesta: {ids.length-votos.length}. Se excluyen las pruebas y los permisos sin compra.</p>
     <p>Hora de Madrid · Consulta hasta el 9 de enero de 2027 incluido. Resultados orientativos. Tú eliges cada horario.</p>
     {(await searchParams).error && <p role="alert">No se ha podido confirmar. Revisa si ya existe un horario.</p>}
+    <h2>Preferencias para los tres directos</h2>
+    {preferencias.map(f=><p key={f.id}>{f.etiqueta} · <strong>{votos.filter(v=>seleccion(v)===f.id).length}</strong></p>)}
     {final ? <>
       <h2>Horarios confirmados</h2>
       {resumen(final.horas).map(line=><p key={line}>{line}</p>)}
@@ -76,13 +78,13 @@ export default async function Horarios({searchParams}:{searchParams:Promise<{err
     </> : <form action={confirmar}>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,245px),1fr))",gap:14,margin:"22px 0"}}>
       {fechas.map((fecha,i)=>{
-        const counts=contar(votos,i);
+
         return <fieldset key={fecha} style={{padding:14,border:"1px solid var(--borde)",borderRadius:10}}>
           <legend>{fecha}</legend>
-          {opciones[i].map((h,k)=><label key={h} style={{display:"block",padding:"8px 0",color:"inherit"}}>
-            <input type="radio" name={"h"+i} required value={h}/> {tramo(h)} · {counts[k]} preferencias
+          {opciones[i].map(h=><label key={h} style={{display:"block",padding:"8px 0",color:"inherit"}}>
+            <input type="radio" name={"h"+i} required value={h}/> {tramo(h)}
           </label>)}
-          <small>Sin preferencia · {votos.filter(v=>v[i]===0).length}</small>
+
         </fieldset>;
       })}
       </div>
