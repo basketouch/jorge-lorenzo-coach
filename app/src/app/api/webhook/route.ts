@@ -6,6 +6,9 @@ import { reportClientToHub } from "@/lib/hub-client-event";
 import { sendAccessEmail } from "@/lib/access-email";
 import { findAuthUserByEmail } from "@/lib/find-auth-user";
 import { buscarEntidad } from "@/lib/entidad-origen";
+import { SCOUTING_ID, SCOUTING_SLUG, scoutingSession, verifyScoutingPayment } from "@/lib/scouting-payment-links";
+import { sendEmail } from "@/lib/send-email";
+import { correoCoach, parrafo, boton, esc } from "@/lib/email-shell";
 
 const getStripe = () => new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -50,12 +53,22 @@ export async function POST(req: NextRequest) {
   const sessionId = session.id;
   const customerEmail = session.customer_details?.email ?? session.customer_email ?? null;
   const customerName = session.customer_details?.name ?? "";
-  const metadata = session.metadata ?? {};
+  const scouting = Boolean(scoutingSession(session));
+  const metadata = scouting ? { ...(session.metadata ?? {}), slug: SCOUTING_SLUG } : (session.metadata ?? {});
   const productSlug = metadata.slug ?? null;
-  const moduloId = metadata.modulo_id ? parseInt(metadata.modulo_id) : null;
+  const moduloId = scouting ? null : (metadata.modulo_id ? parseInt(metadata.modulo_id) : null);
+  if (scouting || productSlug === SCOUTING_SLUG) {
+    if (!scouting || !customerEmail) return NextResponse.json({error:"Enlace de scouting no válido"},{status:400});
+    try {
+      if (!await verifyScoutingPayment(session)) return NextResponse.json({error:"Pago de scouting no verificado"},{status:409});
+    } catch (error) {
+      console.error("No se pudo verificar el pago de scouting",error);
+      return NextResponse.json({error:"No se pudo verificar el pago"},{status:500});
+    }
+  }
 
   // Mentorías: el hueco queda definitivamente confirmado solo después de que Stripe confirme el pago.
-  if (metadata.kind === "mentoria" && metadata.mentoria_reserva_id) {
+  if (!scouting && metadata.kind === "mentoria" && metadata.mentoria_reserva_id) {
     const supabase = createAdminClient();
     const { data: booking, error } = await supabase.from("mentoria_reservas")
       .update({ estado: "confirmada", pago_expira_en: null, updated_at: new Date().toISOString() })
@@ -83,6 +96,12 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = createAdminClient();
+
+  if (moduloId) {
+    const {data,error} = await supabase.from("modulos").select("curso_id").eq("id", moduloId).maybeSingle();
+    if (error) return NextResponse.json({error:"No se pudo validar el módulo"},{status:500});
+    if (data?.curso_id === SCOUTING_ID) return NextResponse.json({error:"Inscripción por curso completo"},{status:400});
+  }
 
   const [nombre = "", ...apellidoParts] = customerName.trim().split(" ");
   const apellido = apellidoParts.join(" ");
@@ -112,7 +131,7 @@ export async function POST(req: NextRequest) {
   // Cuenta nueva: enviar el email para crear la contraseña y entrar. Si el envío falla no se rechaza
   // el webhook (Stripe lo reintentaría y se duplicaría la compra); queda en el log y se puede reenviar
   // desde el panel de admin. El fallo queda anotado en la tabla email_envios.
-  if (usuarioNuevo) {
+  if (usuarioNuevo && !scouting) {
     await sendAccessEmail(supabase, customerEmail, nombre, { idempotencyKey: `acceso-${sessionId}` }).catch((error) =>
       console.error("No se pudo enviar el email de acceso", customerEmail, error)
     );
@@ -155,12 +174,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 });
   }
 
-  await supabase.from("compras").upsert(
+  if (curso.id === SCOUTING_ID && !scouting) return NextResponse.json({error:"Enlace de scouting requerido"},{status:400});
+  const { data: compraNueva, error: compraError } = await supabase.from("compras").upsert(
     { user_id: userId, curso_id: curso.id, stripe_session_id: sessionId },
-    { onConflict: "stripe_session_id" }
-  );
+    { onConflict: "stripe_session_id", ...(scouting ? {ignoreDuplicates:true} : {}) }
+  ).select("id");
+  if (compraError) return NextResponse.json({error:"No se pudo registrar la compra"},{status:500});
 
-  await reportGrowthConversion(session).catch((error) => console.error("Error atribuyendo compra", error));
+  if (scouting && compraNueva?.length) {
+    const title = "Tu plaza en Scouting de baloncesto";
+    await sendEmail({
+      to: customerEmail, toName: nombre || undefined, subject: title, tipo: "acceso_compra", idempotencyKey: "scouting-" + sessionId,
+      html: correoCoach({
+        title, motivo: "Confirmación de tu inscripción al curso.",
+        bodyHtml: parrafo("Hola <strong>" + esc(nombre || "entrenador") + "</strong>,") +
+          parrafo("Tu plaza en el curso <strong>Scouting de baloncesto: del análisis al plan de partido</strong> está confirmada.") +
+          parrafo("Entra con el correo que utilizaste para pagar. Si todavía no tienes contraseña, utiliza «¿Olvidaste tu contraseña?» en la página de acceso.") +
+          boton("https://www.jorgelorenzo.coach/login", "Acceder al curso"),
+      }),
+    }).catch(error => console.error("No se pudo enviar confirmación de scouting",error));
+  }
+
+  await reportGrowthConversion(scouting ? {...session, metadata} : session).catch((error) => console.error("Error atribuyendo compra", error));
   // El Hub guarda quién compró y desde qué campaña (sin cambiar su consentimiento de email).
   await reportClientToHub({
     email: customerEmail,
