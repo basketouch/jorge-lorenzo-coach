@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
   // Curso completo
   const { data: curso } = await supabase
     .from("cursos")
-    .select("id")
+    .select("id, titulo")
     .eq("slug", productSlug)
     .single();
 
@@ -206,6 +206,7 @@ export async function POST(req: NextRequest) {
     amountMinor: session.amount_total,
     currency: session.currency,
     attribution: metadata,
+    confirmedCourse: session.payment_status === "paid" && session.status === "complete" && session.mode === "payment" ? { title: curso.titulo || productSlug || "Curso", livemode: session.livemode } : undefined,
   }).catch((error) => console.error("Error registrando al cliente en el Hub", error));
 
   return NextResponse.json({ ok: true });
