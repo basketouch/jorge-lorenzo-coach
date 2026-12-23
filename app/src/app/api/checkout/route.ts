@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { SCOUTING_ID, SCOUTING_SLUG, SCOUTING_PRICES, LIMITED_KIND } from "@/lib/scouting-capacity";
 import { createClient } from "@/lib/supabase-server";
 import { avisoEntidad, buscarEntidad } from "@/lib/entidad-origen";
 import { BF_PROMO_CODE, isBlackFridayOfferOpen } from "@/lib/black-friday";
@@ -26,6 +28,27 @@ export async function POST(req: NextRequest) {
   let attribution: Record<string, string> = {};
   try { attribution = JSON.parse(decodeURIComponent(req.cookies.get("growth_attribution")?.value || "")); } catch {}
 
+  // Protect the capped course from generic checkout paths, including attribution overrides.
+  const finalMeta = { ...(metadata ?? {}), ...attribution };
+  if (SCOUTING_PRICES.includes(priceId) || [metadata?.slug, finalMeta.slug].includes(SCOUTING_SLUG) ||
+      metadata?.kind === LIMITED_KIND || finalMeta.kind === LIMITED_KIND || metadata?.reserva_curso_id || finalMeta.reserva_curso_id) {
+    return NextResponse.json({error:"Usa la inscripción oficial del curso de scouting."},{status:400});
+  }
+  const admin = createAdminClient();
+  if (typeof finalMeta.slug === "string" && finalMeta.slug) {
+    const {data,error}=await admin.from("cursos").select("id").eq("slug",finalMeta.slug).maybeSingle();
+    if(error) return NextResponse.json({error:"No se pudo validar el producto."},{status:503});
+    if(data?.id===SCOUTING_ID) return NextResponse.json({error:"Usa la inscripción oficial del curso de scouting."},{status:400});
+  }
+  if (finalMeta.modulo_id != null) {
+    const moduleId=parseInt(String(finalMeta.modulo_id),10);
+    if(Number.isFinite(moduleId)){
+      const {data,error}=await admin.from("modulos").select("curso_id").eq("id",moduleId).maybeSingle();
+      if(error) return NextResponse.json({error:"No se pudo validar el módulo."},{status:503});
+      if(data?.curso_id===SCOUTING_ID) return NextResponse.json({error:"Los módulos de scouting no se venden por separado."},{status:400});
+    }
+  }
+
   if (promotionCode === BF_PROMO_CODE && !isBlackFridayOfferOpen()) {
     return NextResponse.json({ error: "La oferta de Black Friday no está disponible." }, { status: 400 });
   }
@@ -42,7 +65,7 @@ export async function POST(req: NextRequest) {
     mode: "payment",
     line_items: [{ price: priceId, quantity: 1 }],
     customer_email: customerEmail,
-    metadata: { ...(metadata ?? {}), ...attribution },
+    metadata: finalMeta,
     ...(promotionCodeId ? { discounts: [{ promotion_code: promotionCodeId }] } : { allow_promotion_codes: true }),
     ...(entidad && !entidad.sinNotaHoras ? { custom_text: { submit: { message: avisoEntidad(entidad) } } } : {}),
     automatic_tax: { enabled: true },
