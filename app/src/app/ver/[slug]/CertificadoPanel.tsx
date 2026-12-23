@@ -66,7 +66,11 @@ export default function CertificadoPanel(p: Props) {
         </span>
       </div>
 
-      {p.sesion && (
+      {p.scouting ? (
+        <p style={{fontSize:14,color:"var(--texto-suave)",marginBottom:16}}>
+          El certificado de {p.horasConSesion} se desbloquea al completar las tres sesiones. Puedes hacer la clase individual después.
+        </p>
+      ) : p.sesion && (
         <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: "0 0 16px" }}>
           El curso completo son <strong style={{ color: "var(--texto)" }}>{p.horasConSesion}</strong>: {p.horasSinSesion} {p.scouting ? "en tres sesiones" : "de vídeo"} y una clase individual de {p.sesion.duracionLabel} con Jorge.
         </p>
@@ -82,7 +86,7 @@ export default function CertificadoPanel(p: Props) {
         </div>
       </div>
 
-      {p.sesion && (
+      {!p.scouting && p.sesion && (
         <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 16, marginBottom: 20 }}>
           <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Tu clase individual con Jorge · {p.sesion.duracionLabel}</p>
           {p.sesionRealizada ? (

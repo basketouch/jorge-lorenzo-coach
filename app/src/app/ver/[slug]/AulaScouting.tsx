@@ -12,7 +12,12 @@ const format = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
 });
 
-export default async function AulaScouting({ title, slug, edition, modules, notice }: {
+export type ClaseIndividual = {
+  slug: string; minutos: number; realizada: boolean; fecha?: string; portada: string | null;
+};
+
+export default async function AulaScouting({ individual, title, slug, edition, modules, notice }: {
+  individual?: ClaseIndividual;
   notice?: string;
   title: string; slug: string; edition: string; modules: Session[];
 }) {
@@ -45,7 +50,12 @@ export default async function AulaScouting({ title, slug, edition, modules, noti
       <span>{modules.length === 3 ? "3 directos en 8 días + 1 clase individual · 6 h 45 min" : modules.length === 1 ? "1 sesión" : modules.length + " sesiones"}</span>
     </div>
     {modules.length===3 && <Disponibilidad notice={notice} now={now} />}
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
+    <style>{`
+      .scouting-cuatro {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+      @media(max-width:1100px){.scouting-cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:620px){.scouting-cuatro{grid-template-columns:1fr}}
+    `}</style>
+    <div className={individual ? "scouting-cuatro" : undefined} style={individual ? undefined : {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:20}}>
       {modules.map(m => {
         const product = m.orden === 2 ? "CutSports" : m.orden === 3 ? "DrawSports" : "";
         const cover = m.portada_url || "/scouting/dia-" + m.orden + ".webp" + (product ? "?v=2" : "");
@@ -76,6 +86,22 @@ export default async function AulaScouting({ title, slug, edition, modules, noti
           </div>
         </article>;
       })}
+      {individual && <article style={{display:"flex",flexDirection:"column",borderRadius:14,overflow:"hidden",background:"var(--card)",border:"1px solid var(--borde)"}}>
+        <div style={{position:"relative",aspectRatio:"1100/688"}}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={individual.portada || "/scouting/dia-1.webp"} alt="" style={{width:"100%",height:"100%",position:"absolute",objectFit:"cover"}} />
+          <strong style={{position:"absolute",inset:"auto 0 0",padding:"36px 20px 14px",background:"linear-gradient(transparent,rgba(0,0,0,.9))",color:"#f0c44f",fontSize:"clamp(22px,2vw,30px)",fontWeight:900,fontStyle:"italic"}}>INDIVIDUAL</strong>
+        </div>
+        <div style={{padding:22,display:"flex",flexDirection:"column",gap:14,flex:1}}>
+          <span style={{color:"var(--oro)"}}>{individual.minutos} min · Videollamada</span>
+          <h2 style={{fontSize:21,lineHeight:1.3,marginBottom:10}}>Tu clase con Jorge Lorenzo</h2>
+          <div style={{marginTop:"auto"}}>
+            {individual.realizada ? <strong>Clase realizada</strong> : individual.fecha ?
+              <p>Reservada · {format.format(new Date(individual.fecha))} · Madrid</p> :
+              <Link href={"/mentoria/"+individual.slug} className="btn-primary">Reservar mi clase →</Link>}
+          </div>
+        </div>
+      </article>}
     </div>
     {schedule.size > 0 && <RefreshSchedule />}
   </main>;
