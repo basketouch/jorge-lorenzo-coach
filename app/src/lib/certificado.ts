@@ -125,7 +125,7 @@ export function textoCertificado(minutosVideo: number, cursoId?: number, ficha?:
   if (cursoId === scouting.cursoId) return {
     curso: "Scouting de baloncesto: del análisis al plan de partido",
     encabezado: "ha completado las tres sesiones de",
-    descripcion: "primera edición. El programa incluye una clase individual a elegir.",
+    descripcion: "primera edición. El programa incluye una clase individual.",
     contenido: "3 sesiones + 1 individual",
     totalLabel: formatMinutos(MINUTOS_SCOUTING + MINUTOS_CLASE_CIERRE),
     modalidad: "online en directo y grabaciones",
