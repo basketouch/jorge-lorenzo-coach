@@ -149,9 +149,15 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   page.drawLine({ start: { x: W / 2 - anchoNombre / 2 - 20, y: 358 }, end: { x: W / 2 + anchoNombre / 2 + 20, y: 358 }, thickness: 0.8, color: ORO });
 
   // Descripción
-  const parrafo = `${t.encabezado} ${t.curso}, ${t.descripcion}`;
-  const lineas = partirLineas(parrafo, sans, 13, 560);
-  lineas.forEach((l, i) => textoCentrado(l, 332 - i * 18, sans, 13));
+  if (d.cursoId === 6) {
+    textoCentrado(t.encabezado, 334, sans, 13);
+    textoCentrado(t.curso + ",", 314, sansNegrita, 14);
+    textoCentrado(t.descripcion, 294, sans, 13);
+  } else {
+    const parrafo = `${t.encabezado} ${t.curso}, ${t.descripcion}`;
+    const lineas = partirLineas(parrafo, sans, 13, 560);
+    lineas.forEach((l, i) => textoCentrado(l, 332 - i * 18, sans, 13));
+  }
 
   // Tres datos clave
   const margen = 70;

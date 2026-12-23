@@ -93,7 +93,7 @@ export default async function CertificadoPage({ params }: { params: Promise<{ co
                 {cert.nombre}
               </p>
               <p style={{ fontSize: "clamp(13px, 1.5vw, 16px)", lineHeight: 1.6, maxWidth: 640, margin: "16px auto 0", color: ink }}>
-                {t.encabezado} <strong style={{ fontWeight: 600 }}>{t.curso}</strong>, {t.descripcion}
+                {t.encabezado} <strong style={{ fontWeight: cert.curso_id === 6 ? 700 : 600 }}>{t.curso}</strong>, {t.descripcion}
               </p>
             </div>
 
