@@ -3,6 +3,8 @@ import Link from "next/link";
 import Stripe from "stripe";
 import Footer from "@/components/Footer";
 import MetaPurchaseThanks from "@/components/MetaPurchaseThanks";
+import { scoutingSession } from "@/lib/scouting-payment-links";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Pago = { sessionId: string; value: number | null; currency: string };
+type Pago = { sessionId: string; value: number | null; currency: string; scouting: boolean; acceso: boolean };
 
 /** Lee de Stripe el importe de un pago ya cobrado para enviarlo a Meta. Si algo falla, no se envía nada. */
 async function leerPago(sessionId: string | undefined): Promise<Pago | null> {
@@ -19,8 +21,10 @@ async function leerPago(sessionId: string | undefined): Promise<Pago | null> {
   try {
     const session = await new Stripe(process.env.STRIPE_SECRET_KEY).checkout.sessions.retrieve(sessionId);
     if (session.payment_status !== "paid") return null;
+    const scouting = Boolean(scoutingSession(session));
+    const { data: compra } = scouting ? await createAdminClient().from("compras").select("id").eq("stripe_session_id",sessionId).maybeSingle() : {data:null};
     return {
-      sessionId,
+      sessionId, scouting, acceso: !scouting || Boolean(compra),
       value: session.amount_total ? session.amount_total / 100 : null,
       currency: (session.currency ?? "eur").toUpperCase(),
     };
@@ -51,7 +55,7 @@ export default async function GraciasPage({ searchParams }: { searchParams: Prom
           <p className="section-label">Pago completado</p>
           <h1 style={{ marginBottom: 16 }}>Gracias por tu compra</h1>
           <p style={{ color: "var(--texto-suave)", lineHeight: 1.6, marginBottom: 32 }}>
-            Tu acceso ya está activado. Para entrar necesitas crear tu contraseña.
+            {pago?.scouting ? (pago.acceso ? "Tu plaza está confirmada. Accede con el correo de la compra." : "Hemos recibido la confirmación de Stripe; el acceso está en preparación. Puede tardar unos minutos.") : pago ? "Tu acceso ya está activado. Para entrar necesitas crear tu contraseña." : "No hemos podido comprobar el pago todavía. Si has pagado, espera unos minutos y revisa tu correo."}
           </p>
 
           <div style={{ textAlign: "left", background: "var(--oscuro)", border: "1px solid var(--borde)", borderRadius: 12, padding: "24px 24px 8px", marginBottom: 24 }}>
@@ -59,9 +63,9 @@ export default async function GraciasPage({ searchParams }: { searchParams: Prom
             <ol style={{ paddingLeft: 20, lineHeight: 1.7, color: "var(--texto-suave)", marginBottom: 16 }}>
               <li>
                 Abre tu correo: te hemos enviado un mensaje con el asunto{" "}
-                <strong style={{ color: "var(--texto)" }}>«Tu acceso a El Laboratorio del Entrenador»</strong>. Puede tardar un par de minutos.
+                <strong style={{ color: "var(--texto)" }}>{pago?.scouting ? "«Tu plaza en Scouting de baloncesto»" : "«Tu acceso a El Laboratorio del Entrenador»"}</strong>. Puede tardar un par de minutos.
               </li>
-              <li>Pulsa el botón del correo para crear tu contraseña y entrar.</li>
+              <li>{pago?.scouting ? "Entra con el correo de la compra. Si necesitas crear una contraseña, utiliza «¿Olvidaste tu contraseña?»." : "Pulsa el botón del correo para crear tu contraseña y entrar."}</li>
               <li>Si no lo ves, mira la carpeta de spam o de promociones.</li>
             </ol>
           </div>

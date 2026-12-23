@@ -13,6 +13,7 @@ export async function reportClientToHub(input: {
   amountMinor: number | null;
   currency: string | null;
   attribution: Record<string, string | undefined>;
+  confirmedCourse?: { title: string; livemode: boolean };
 }): Promise<"saved" | "unconfigured" | "failed"> {
   const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
   const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
@@ -36,6 +37,7 @@ export async function reportClientToHub(input: {
           product: input.productSlug,
           amount_minor: input.amountMinor,
           currency: input.currency?.toUpperCase() ?? null,
+          ...(input.confirmedCourse ? { purchase_kind: "course", payment_status: "paid", livemode: input.confirmedCourse.livemode, course_title: input.confirmedCourse.title } : {}),
           utm_source: input.attribution.utm_source ?? null,
           utm_medium: input.attribution.utm_medium ?? null,
           utm_campaign: input.attribution.utm_campaign ?? null,
