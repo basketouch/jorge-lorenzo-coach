@@ -43,6 +43,9 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
   const [slug, setSlug] = useState(curso.slug ?? "");
   const [descripcion, setDescripcion] = useState(curso.descripcion ?? "");
   const [portada, setPortada] = useState(curso.portada_url ?? "");
+  const [subiendoPortada, setSubiendoPortada] = useState(false);
+  const [errorPortada, setErrorPortada] = useState("");
+  const [portadaPendiente, setPortadaPendiente] = useState(false);
   const [activo, setActivo] = useState(curso.activo);
 
   // --- Venta ---
@@ -80,7 +83,37 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
     ? `https://dashboard.stripe.com/prices/${variantId}`
     : null;
 
+  async function subirPortada(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setErrorPortada(""); setOk(false);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrorPortada("Usa una imagen JPG, PNG o WEBP."); return;
+    }
+    if (file.size === 0 || file.size > 4 * 1024 * 1024) {
+      setErrorPortada("La imagen debe pesar menos de 4 MB y no estar vacía."); return;
+    }
+    setSubiendoPortada(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("bucket", "portadas");
+      const res = await fetch("/api/admin/upload-imagen", { method: "POST", body: form });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || typeof json.url !== "string") {
+        throw new Error(json.error || "No se pudo subir la imagen.");
+      }
+      setPortada(json.url); setPortadaPendiente(true);
+    } catch (cause) {
+      setErrorPortada(cause instanceof Error ? cause.message : "No se pudo subir la imagen.");
+    } finally {
+      setSubiendoPortada(false);
+    }
+  }
+
   async function guardar() {
+    if (subiendoPortada) return;
     setGuardando(true); setOk(false); setError("");
     const body: Record<string, unknown> = {
       // info
@@ -112,7 +145,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (res.ok) { setOk(true); setTimeout(() => setOk(false), 2500); }
+      if (res.ok) { setOk(true); setPortadaPendiente(false); setTimeout(() => setOk(false), 2500); }
       else {
         const d = await res.json().catch(() => ({}));
         setError(d.error ?? `Error ${res.status}`);
@@ -172,8 +205,23 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
             <Row label="Descripción corta">
               <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={2} style={{ ...iS, resize: "vertical" }} placeholder="Una línea visible en la card" />
             </Row>
-            <Row label="URL portada">
-              <input value={portada} onChange={e => setPortada(e.target.value)} style={iS} placeholder="https://..." />
+            <Row label="Portada del curso">
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
+                {portada && (
+                  <img src={portada} alt="Vista previa de la portada" style={{ width: 240, maxWidth: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 6, border: "1px solid var(--borde)" }} />
+                )}
+                <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 8 }}>
+                  <label style={{ fontSize: 13, fontWeight: 600, color: "var(--oro)" }}>
+                    {subiendoPortada ? "Subiendo imagen…" : portada ? "Cambiar imagen" : "Subir imagen"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={subirPortada} disabled={subiendoPortada || guardando} style={{ display: "block", fontSize: 12, marginTop: 6, maxWidth: "100%" }} />
+                  </label>
+                  <span style={{ fontSize: 11, color: "var(--texto-suave)" }}>JPG, PNG o WEBP · Máximo 4 MB · Recomendado 16:9</span>
+                  <input aria-label="URL de portada" value={portada} onChange={e => { setPortada(e.target.value); setPortadaPendiente(true); setOk(false); }} disabled={subiendoPortada || guardando} style={iS} placeholder="O pega una URL de imagen" />
+                  {portada && <button type="button" onClick={() => { setPortada(""); setPortadaPendiente(true); setOk(false); }} disabled={subiendoPortada || guardando} style={{ ...delBtn, alignSelf: "flex-start", padding: "5px 10px", fontSize: 12 }}>Quitar portada</button>}
+                  {errorPortada && <span role="alert" style={{ color: "#e06", fontSize: 12 }}>{errorPortada}</span>}
+                  {portadaPendiente && <span role="status" style={{ fontSize: 12, color: "var(--oro)" }}>Pulsa Guardar curso para aplicar el cambio.</span>}
+                </div>
+              </div>
             </Row>
             <Row label="Modo">
               <Toggle value={activo} onChange={setActivo} labelOn="Publicado" labelOff="Draft (oculto)" />
@@ -331,7 +379,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
 
         {/* Guardar */}
         <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center" }}>
-          <button onClick={guardar} disabled={guardando}
+          <button onClick={guardar} disabled={guardando || subiendoPortada}
             style={{
               background: ok ? "rgba(74,170,100,0.15)" : "var(--oro)",
               color: ok ? "#4aa" : "var(--negro)",
