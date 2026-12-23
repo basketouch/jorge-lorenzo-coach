@@ -16,6 +16,7 @@ const BANDA = rgb(0.09, 0.09, 0.09); // negro carbón #171717
 
 export type DatosCertificado = {
   cursoId?: number;
+  ficha?:import('./certificado').Ficha;
   nombre: string;
   codigo: string;
   minutosVideo: number;
@@ -102,7 +103,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   const serifCursiva = await pdf.embedFont(StandardFonts.TimesRomanItalic);
   const sans = await pdf.embedFont(StandardFonts.Helvetica);
   const sansNegrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const t = textoCertificado(d.minutosVideo, d.cursoId);
+  const t = textoCertificado(d.minutosVideo, d.cursoId, d.ficha);
 
   const texto = (s: string, x: number, y: number, font: PDFFont, size: number, color = TINTA) =>
     page.drawText(limpiar(s, font), { x, y, font, size, color });
@@ -128,7 +129,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
   derecha(t.curso.toUpperCase(), W - 54, 541, sansNegrita, 9, ORO_CLARO);
 
   // Mosca corporativa (arriba a la derecha)
-  if (d.cursoId !== 6) dibujarMosca(page, W - 92, 470, 28);
+  if (!d.ficha && d.cursoId !== 6) dibujarMosca(page, W - 92, 470, 28);
 
   // Título
   textoCentrado("CERTIFICADO", 492, sansNegrita, 11, ORO);
@@ -171,7 +172,7 @@ export async function generarCertificadoPdf(d: DatosCertificado): Promise<Uint8A
 
   // Ficha
   const ficha: [string, string][] = [["Modalidad:", t.modalidad]];
-  ficha.push(["Clase individual:", t.clase]);
+  if(t.clase) ficha.push(["Clase individual:", t.clase]);
   ficha.push(["Emite:", t.emite]);
   ficha.forEach(([etiqueta, valor], i) => {
     const y = 205 - i * 16;

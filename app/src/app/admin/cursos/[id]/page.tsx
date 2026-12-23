@@ -64,6 +64,7 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
         </div>
       </div>
 
+      {![2,6].includes(curso.id) && <a className="btn-secondary" style={{marginBottom:20}} href={`/admin/cursos/${curso.id}/edicion`}>Edición y asistencia →</a>}
       {curso.id === 6 && <a className="btn-secondary" style={{marginBottom:20}} href="/admin/cursos/6/horarios">Disponibilidad y horarios →</a>}
       {curso.id === 6 && <a className="btn-secondary" style={{marginBottom:20}} href="/admin/cursos/6/asistencia">Asistencia a los directos →</a>}
       {curso.id === 6 && !curso.activo && !curso.en_venta && <div style={{marginBottom:20,padding:16,border:"1px solid var(--borde)",borderRadius:8}}><strong>Stripe · Scouting</strong><p style={{fontSize:13,color:"var(--texto-suave)",margin:"6px 0 12px"}}>Consulta los enlaces de preventa y venta ordinaria sin abrir inscripciones.</p><a className="btn-secondary" href="/admin/cursos/6/stripe">Comprobar enlaces de pago →</a></div>}

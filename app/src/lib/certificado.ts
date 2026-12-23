@@ -1,3 +1,4 @@
+import type { Programa } from "./edicion-directos";
 import { scouting } from "./scouting-edicion";
 import { SESIONES_SCOUTING, seguimiento } from "./scouting-seguimiento";
 export { SESIONES_SCOUTING };
@@ -41,7 +42,7 @@ export function formatMinutos(minutos: number): string {
   return `${h} h ${String(m).padStart(2, "0")} min`;
 }
 
-export async function estadoCertificado(admin: SupabaseClient, userId: string, cursoId: number): Promise<EstadoCertificado> {
+export async function estadoCertificado(admin: SupabaseClient, userId: string, cursoId: number, edicion?:Programa|null): Promise<EstadoCertificado> {
   const { data: modulos } = await admin
     .from("modulos")
     .select("id, lecciones_curso(id, video_id)")
@@ -71,11 +72,11 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
   const vistas = new Set(
     (progreso ?? []).filter((p) => (p.porcentaje_max ?? 0) >= UMBRAL_VISIONADO).map((p) => p.leccion_id),
   );
-  const requeridas = cursoId === scouting.cursoId ? SESIONES_SCOUTING : leccionIds;
+  const requeridas = edicion?.sesiones.map(s=>s.id) ?? (cursoId === scouting.cursoId ? SESIONES_SCOUTING : leccionIds);
   let abierto=true;
-  if (cursoId === scouting.cursoId) {
+  if (edicion || cursoId === scouting.cursoId) {
     vistas.clear();
-    const control=await seguimiento(admin,[userId]);
+    const control=await seguimiento(admin,[userId],false,edicion??scouting);
     abierto=control.abierto;
     for(const id of requeridas) if(control.estado(userId,id).completa) vistas.add(id);
   }
@@ -113,7 +114,14 @@ export async function estadoCertificado(admin: SupabaseClient, userId: string, c
 }
 
 /** Texto del certificado: lo comparten la página pública y el PDF para que digan siempre lo mismo. */
-export function textoCertificado(minutosVideo: number, cursoId?: number) {
+export type Ficha = {nombre:string; sesiones:number};
+export function textoCertificado(minutosVideo: number, cursoId?: number, ficha?:Ficha|null) {
+  if(ficha) return {
+    curso:ficha.nombre, encabezado:"ha completado", descripcion:"curso de formación en baloncesto.",
+    contenido:ficha.sesiones+(ficha.sesiones===1?" sesión":" sesiones"),
+    totalLabel:formatMinutos(minutosVideo),modalidad:"online en directo y grabaciones",
+    clase:"",emite:"Jorge Lorenzo · jorgelorenzo.coach"
+  };
   if (cursoId === scouting.cursoId) return {
     curso: "Scouting de baloncesto: del análisis al plan de partido",
     encabezado: "ha completado las tres sesiones de",

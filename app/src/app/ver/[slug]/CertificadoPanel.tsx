@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   scouting?: boolean;
+  grupo?:{id:number;directo:number;grabacion:number};
   abierto?:boolean;
   leccionesTotal: number;
   leccionesVistas: number;
@@ -39,7 +40,7 @@ export default function CertificadoPanel(p: Props) {
       const res = await fetch("/api/certificado", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre, scouting: p.scouting }),
+        body: JSON.stringify({ nombre, cursoId:p.grupo?.id, scouting: p.scouting }),
       });
       const json = (await res.json()) as { codigo?: string; error?: string };
       if (!res.ok || !json.codigo) throw new Error(json.error ?? "No se ha podido emitir el certificado.");
@@ -67,7 +68,7 @@ export default function CertificadoPanel(p: Props) {
         </span>
       </div>
 
-      {p.scouting ? (
+      {p.grupo ? <p style={{fontSize:14,marginBottom:16}}>El certificado de {p.horasSinSesion} estará disponible tras el último directo al completar todas las sesiones.</p> : p.scouting ? (
         <p style={{fontSize:14,color:"var(--texto-suave)",marginBottom:16}}>
           El certificado de {p.horasConSesion} se habilita al finalizar el último directo y completar las tres sesiones. Puedes hacer la clase individual después.
         </p>
@@ -79,7 +80,7 @@ export default function CertificadoPanel(p: Props) {
 
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--texto-suave)", marginBottom: 6 }}>
-          <span>{p.scouting ? "Por sesión · 80 % en directo o 90 % de la grabación" : "Vídeos vistos (al menos al 90 %)"}</span>
+          <span>{p.grupo ? `Por sesión · ${p.grupo.directo} % en directo o ${p.grupo.grabacion} % de la grabación` : p.scouting ? "Por sesión · 80 % en directo o 90 % de la grabación" : "Vídeos vistos (al menos al 90 %)"}</span>
           <span>{p.leccionesVistas} de {p.leccionesTotal}</span>
         </div>
         <div style={{ height: 6, background: "var(--borde)", borderRadius: 3, overflow: "hidden" }}>
@@ -131,7 +132,7 @@ export default function CertificadoPanel(p: Props) {
           </>
         ) : (
           <p style={{ fontSize: 14, color: "var(--texto-suave)", margin: 0 }}>
-            {p.scouting && !p.abierto && faltan===0 ? "Has completado las tres sesiones. El certificado estará disponible al finalizar el último directo." : p.scouting ? `Te ${faltan === 1 ? "falta 1 sesión" : `faltan ${faltan} sesiones`}. La asistencia se actualiza tras cada directo.` : <>Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.</>}
+            {p.grupo ? (faltan ? "Completa las sesiones pendientes en directo o mediante la grabación." : "El certificado se habilitará al finalizar los directos.") : p.scouting && !p.abierto && faltan===0 ? "Has completado las tres sesiones. El certificado estará disponible al finalizar el último directo." : p.scouting ? `Te ${faltan === 1 ? "falta 1 sesión" : `faltan ${faltan} sesiones`}. La asistencia se actualiza tras cada directo.` : <>Te {faltan === 1 ? "falta 1 vídeo" : `faltan ${faltan} vídeos`} por ver para poder descargarlo.</>}
           </p>
         )}
       </div>

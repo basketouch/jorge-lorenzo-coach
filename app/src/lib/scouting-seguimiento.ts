@@ -1,4 +1,4 @@
-import { acreditada } from "./asistencia-curso";
+import { acreditada, type Edicion } from "./asistencia-curso";
 import { scouting } from "./scouting-edicion";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leerDaily, segundosEnSala } from "./daily";
@@ -20,14 +20,17 @@ export function apertura(directos:Directo[], horas?:number[], ahora=Date.now()){
   return ahora>=Math.max(cierre,dia);
 }
 
-export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false){
+export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false, edicion:Edicion=scouting){
+  const original=edicion.cursoId===scouting.cursoId;
+  const lecciones=edicion.sesiones.map(s=>s.id);
+  const filtro=original?{}:{curso_id:edicion.cursoId};
   const [agenda,definitivo,manual,videos,bunny,daily]=await Promise.all([
-    admin.from("lecciones_directo").select("leccion_id,fecha_inicio,duracion_minutos,estado").in("leccion_id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("scouting_horario").select("horas").eq("curso_id",scouting.cursoId).maybeSingle().throwOnError(),
-    admin.from("scouting_asistencia").select("user_id,leccion_id").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("lecciones_curso").select("id,video_id").in("id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("scouting_visionado").select("user_id,leccion_id,video,porcentaje").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
-    admin.from("scouting_daily").select("*").in("user_id",ids).in("leccion_id",SESIONES_SCOUTING).throwOnError(),
+    admin.from("lecciones_directo").select("leccion_id,fecha_inicio,duracion_minutos,estado").in("leccion_id",lecciones).throwOnError(),
+    original ? admin.from("scouting_horario").select("horas").eq("curso_id",scouting.cursoId).maybeSingle().throwOnError() : {data:null},
+    admin.from(original?"scouting_asistencia":"curso_asistencia").select("user_id,leccion_id").match(filtro).in("user_id",ids).in("leccion_id",lecciones).throwOnError(),
+    admin.from("lecciones_curso").select("id,video_id").in("id",lecciones).throwOnError(),
+    admin.from(original?"scouting_visionado":"curso_visionado").select("user_id,leccion_id,video,porcentaje").match(filtro).in("user_id",ids).in("leccion_id",lecciones).throwOnError(),
+    admin.from(original?"scouting_daily":"curso_daily").select("*").match(filtro).in("user_id",ids).in("leccion_id",lecciones).throwOnError(),
   ]);
   const directos:Directo[]=agenda.data??[];
   const datos=daily.data??[];
@@ -40,9 +43,9 @@ export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false
     try{
       const registros=await leerDaily(d.leccion_id,inicio(d),fin(d));
       if(!registros.some(r=>ids.includes(r.user_id??"")) && !registros.some(r=>r.user_id && /^[0-9a-f-]{36}$/i.test(r.user_id))) throw Error("Sin registros identificados");
-      const rows=ids.map(user_id=>({user_id,leccion_id:d.leccion_id,inicio:d.fecha_inicio,minutos:d.duracion_minutos,
+      const rows=ids.map(user_id=>({...filtro,user_id,leccion_id:d.leccion_id,inicio:d.fecha_inicio,minutos:d.duracion_minutos,
         segundos:segundosEnSala(registros,user_id,inicio(d),fin(d)),actualizado:new Date().toISOString()}));
-      await admin.from("scouting_daily").upsert(rows).throwOnError();
+      await admin.from(original?"scouting_daily":"curso_daily").upsert(rows).throwOnError();
       datos.unshift(...rows);
     }catch{ avisos.push(d.leccion_id); }
   }));
@@ -53,7 +56,7 @@ export async function seguimiento(admin:SupabaseClient,ids:string[],forzar=false
     const video=videos.data?.find(v=>v.id===id)?.video_id;
     const grabado=video ? bunny.data?.find(v=>v.user_id===user && v.leccion_id===id && v.video===video)?.porcentaje??0 : null;
     const excepcion=manual.data?.some(r=>r.user_id===user && r.leccion_id===id);
-    return {vivo,grabado,manual:!!excepcion,completa:acreditada(scouting,vivo,grabado,!!excepcion)};
+    return {vivo,grabado,manual:!!excepcion,completa:acreditada(edicion,vivo,grabado,!!excepcion)};
   }
-  return {estado,avisos,abierto:apertura(directos,definitivo.data?.horas)};
+  return {estado,avisos,abierto:original ? apertura(directos,definitivo.data?.horas) : lecciones.every(id=>directos.some(d=>d.leccion_id===id && d.estado!=="cancelada" && fin(d)*1000<=Date.now()))};
 }

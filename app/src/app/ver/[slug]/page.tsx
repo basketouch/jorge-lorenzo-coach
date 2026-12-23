@@ -1,3 +1,4 @@
+import { programa, minutosPrograma } from "@/lib/edicion-directos";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import AulaScouting from "./AulaScouting";
 import type { ReactNode } from "react";
@@ -51,9 +52,11 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
   const scouting = slug === SCOUTING_SLUG;
   let individual: import("./AulaScouting").ClaseIndividual | undefined;
   let certificadoPanel: ReactNode = null;
-  if ((slug === "laboratorio-2526" || scouting) && acceso) {
+  const plan=acceso ? await programa(createAdminClient(),curso.id) : null;
+  const grupo=plan?.certificado ? plan : null;
+  if ((slug === "laboratorio-2526" || scouting || grupo) && acceso) {
     const admin = createAdminClient();
-    const estado = await estadoCertificado(admin, user.id, curso.id);
+    const estado = await estadoCertificado(admin, user.id, curso.id,grupo);
     if (scouting && estado.sesion) {
       individual = {
         slug: estado.sesion.servicioSlug,
@@ -64,7 +67,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
       };
     }
     // Si ya hay certificado y la sesión se ha realizado después, se actualizan las horas.
-    if (estado.certificado && !estado.certificado.revocado && estado.certificado.minutosSesion !== estado.minutosSesion) {
+    if (!grupo && estado.certificado && !estado.certificado.revocado && estado.certificado.minutosSesion !== estado.minutosSesion) {
       await admin
         .from("certificados")
         .update({ minutos_sesion: estado.minutosSesion, actualizado_en: new Date().toISOString() })
@@ -74,17 +77,17 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
     const { data: perfil } = await supabase.from("usuarios").select("nombre, apellido").eq("id", user.id).maybeSingle();
     const nombreInicial = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(" ");
     const duracionSesion = estado.sesion?.duracionMinutos ?? 0;
-    const base = scouting ? MINUTOS_SCOUTING : MINUTOS_VIDEO_LABORATORIO;
+    const base = grupo ? minutosPrograma(grupo) : scouting ? MINUTOS_SCOUTING : MINUTOS_VIDEO_LABORATORIO;
     const sinSesion = formatMinutos(base);
     const conSesion = formatMinutos(base + (scouting ? 45 : duracionSesion));
     if (!estado.certificado?.revocado) {
       certificadoPanel = (
-        <CertificadoPanel scouting={scouting} abierto={estado.abierto}
+        <CertificadoPanel grupo={grupo?{id:curso.id,directo:grupo.directo,grabacion:grupo.grabacion}:undefined} scouting={scouting} abierto={estado.abierto}
           leccionesTotal={estado.leccionesTotal}
           leccionesVistas={estado.leccionesVistas}
           elegible={estado.elegible}
           nombreInicial={nombreInicial}
-          sesion={estado.sesion ? { slug: estado.sesion.servicioSlug, titulo: estado.sesion.titulo, duracionLabel: formatMinutos(duracionSesion) } : null}
+          sesion={!grupo && estado.sesion ? { slug: estado.sesion.servicioSlug, titulo: estado.sesion.titulo, duracionLabel: formatMinutos(duracionSesion) } : null}
           sesionRealizada={estado.minutosSesion > 0}
           reservaPendienteLabel={
             estado.reservaPendiente
