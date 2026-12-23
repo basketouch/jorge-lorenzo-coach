@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
   // Curso completo
   const { data: curso } = await supabase
     .from("cursos")
-    .select("id")
+    .select("id, titulo")
     .eq("slug", productSlug)
     .single();
 
@@ -155,10 +155,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 });
   }
 
-  await supabase.from("compras").upsert(
+  const { error: compraError } = await supabase.from("compras").upsert(
     { user_id: userId, curso_id: curso.id, stripe_session_id: sessionId },
     { onConflict: "stripe_session_id" }
   );
+  if (compraError) return NextResponse.json({error:"No se pudo registrar la compra"},{status:500});
 
   await reportGrowthConversion(session).catch((error) => console.error("Error atribuyendo compra", error));
   // El Hub guarda quién compró y desde qué campaña (sin cambiar su consentimiento de email).
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
     amountMinor: session.amount_total,
     currency: session.currency,
     attribution: metadata,
+    ...(session.payment_status === "paid" && session.status === "complete" && session.mode === "payment" ? { confirmedCourse: { title: curso.titulo, livemode: session.livemode } } : {}),
   }).catch((error) => console.error("Error registrando al cliente en el Hub", error));
 
   return NextResponse.json({ ok: true });
