@@ -1,12 +1,13 @@
+import { isScoutingLanding, scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
 import { collaborationSlug, collaborationVideos } from "@/lib/collaboration-analytics";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { isInternalTest } from "@/lib/admin-test";
 
-// Reenvía al Hub las visitas y clics con el UTM guardado en la cookie `growth_attribution`.
+// Reenvía al Hub las visitas y clics con la referencia de la ficha o la cookie `growth_attribution`.
 // El token de ingesta se queda en el servidor. Sin UTM de campaña no se registra nada.
 const EVENTS = ["page_viewed", "cta_clicked", "video_progress"];
-const CTA_NAMES = ["trial", "download"];
+const CTA_NAMES = ["trial", "download", "course_buy"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(req: NextRequest) {
@@ -25,6 +26,17 @@ export async function POST(req: NextRequest) {
     attribution = JSON.parse(decodeURIComponent(req.cookies.get("growth_attribution")?.value || ""));
   } catch {
     /* sin atribución */
+  }
+  if (isScoutingLanding(path)) {
+    const direct = scoutingAttribution(body.course_ref);
+    if (direct.utm_campaign) {
+      // No heredar utm_content de otra pestaña o campaña.
+      const content = attribution?.utm_campaign === direct.utm_campaign && attribution?.utm_source === direct.utm_source
+        ? attribution.utm_content : undefined;
+      attribution = direct;
+      if (content) attribution.utm_content = content;
+    }
+    if (attribution?.utm_campaign && await isInternalTest()) return NextResponse.json({ ok: true, skipped: "prueba interna" });
   }
   const entity = collaborationSlug(path);
   if (entity) {
@@ -45,7 +57,7 @@ export async function POST(req: NextRequest) {
     if (error) console.error("No se pudo registrar analítica de colaboración", error.code);
     if (video) return NextResponse.json({ ok: !error }, { status: error ? 500 : 200 });
   }
-  if (body.event_name === "video_progress" || !conversionsUrl || !token || !attribution.utm_campaign) return NextResponse.json({ ok: true });
+  if (body.event_name === "video_progress" || !conversionsUrl || !token || !attribution?.utm_campaign) return NextResponse.json({ ok: true });
 
   const url = conversionsUrl.replace(/\/conversions\/?$/, "/web-events");
   try {
