@@ -12,7 +12,7 @@ import CourseEditionLabel from "@/components/CourseEditionLabel";
 import { resolveLanding } from "@/lib/curso-landing";
 import SiteNav from "@/components/SiteNav";
 import CuentaAtras from "./CuentaAtras";
-import StripeCheckoutButton from "@/components/StripeCheckoutButton";
+import StripeCheckoutButton, { CoursePurchaseLink } from "@/components/StripeCheckoutButton";
 import { formatPrecio } from "@/lib/format-price";
 import { SCOUTING_ID, SCOUTING_SLUG, scoutingOffer } from "@/lib/scouting-payment-links";
 
@@ -387,7 +387,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                             {L.btnComprar}{!esScouting && ` — ${formatPrecio(webPrecio)}€`} →
                           </button>
                         ) : esScouting ? (
-                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px 4px",fontSize:13}} href={`/api/checkout/scouting?price=${webPrecio}${sourceRef ? "&ref="+sourceRef : ""}`}>{L.btnComprar} →</a>
+                          <CoursePurchaseLink href={`/api/checkout/scouting?price=${webPrecio}${sourceRef ? "&ref="+sourceRef : ""}`}>{L.btnComprar} →</CoursePurchaseLink>
                         ) : (
                           <StripeCheckoutButton
                             priceId={curso.stripe_price_id}
