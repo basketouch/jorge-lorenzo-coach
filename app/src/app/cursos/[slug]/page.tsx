@@ -1,3 +1,4 @@
+import { scoutingRef } from "@/lib/scouting-source";
 import { calendario, franjas, tramo, resumen, cierre } from "@/lib/scouting-horas";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -30,7 +31,9 @@ export async function generateMetadata({ searchParams }: CursoPageProps): Promis
 
 export default async function CursoPage({ params, searchParams }: CursoPageProps) {
   const { slug } = await params;
-  const previsualizacion = (await searchParams).preview === "1";
+  const paramsWeb = await searchParams;
+  const sourceRef = scoutingRef(paramsWeb.utm_source,paramsWeb.utm_campaign);
+  const previsualizacion = paramsWeb.preview === "1";
 
   // Never query a draft until server-side admin authorization succeeds.
   const adminDb = previsualizacion ? (await requireAdmin()).admin : createAdminClient();
@@ -384,7 +387,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                             {L.btnComprar}{!esScouting && ` — ${formatPrecio(webPrecio)}€`} →
                           </button>
                         ) : esScouting ? (
-                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px 4px",fontSize:13}} href={`/api/checkout/scouting?price=${webPrecio}`}>{L.btnComprar} →</a>
+                          <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px 4px",fontSize:13}} href={`/api/checkout/scouting?price=${webPrecio}${sourceRef ? "&ref="+sourceRef : ""}`}>{L.btnComprar} →</a>
                         ) : (
                           <StripeCheckoutButton
                             priceId={curso.stripe_price_id}
