@@ -25,3 +25,7 @@ export function landingRef(search: string) {
     ? scoutingRef(sources[0], campaigns[0])
     : "";
 }
+
+export function isScoutingAnalysis(path: unknown) {
+  return typeof path === "string" && /^\/analisis\/del-video-al-entrenamiento\/?$/.test(path);
+}
