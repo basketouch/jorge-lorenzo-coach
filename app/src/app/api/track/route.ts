@@ -1,4 +1,5 @@
-import { isScoutingLanding, scoutingAttribution } from "@/lib/scouting-source";
+import { analysisVideoId } from "@/lib/analysis-video";
+import { isScoutingAnalysis, isScoutingLanding, scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
 import { collaborationSlug, collaborationVideos } from "@/lib/collaboration-analytics";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
   } catch {
     /* sin atribución */
   }
-  if (isScoutingLanding(path)) {
+  const analysis = isScoutingAnalysis(path);
+  if (analysis || isScoutingLanding(path)) {
     const direct = scoutingAttribution(body.course_ref);
     if (direct.utm_campaign) {
       // No heredar utm_content de otra pestaña o campaña.
@@ -36,7 +38,30 @@ export async function POST(req: NextRequest) {
       attribution = direct;
       if (content) attribution.utm_content = content;
     }
-    if (attribution?.utm_campaign && await isInternalTest()) return NextResponse.json({ ok: true, skipped: "prueba interna" });
+    if ((analysis || attribution?.utm_campaign) && await isInternalTest()) return NextResponse.json({ ok: true, skipped: "prueba interna" });
+  }
+  if (analysis) {
+    const id = analysisVideoId();
+    if (!id) return NextResponse.json({ ok: true });
+    const video = body.event_name === "video_progress";
+    const click = body.event_name === "cta_clicked";
+    if ((click && body.cta_name !== "course_program") ||
+        (video && (body.video_id !== id || typeof body.playback_id !== "string" ||
+          !UUID.test(body.playback_id) || !Number.isInteger(body.seconds) ||
+          body.seconds < 0 || body.seconds > 86400 || !Number.isInteger(body.percent) ||
+          body.percent < 0 || body.percent > 100))) {
+      return NextResponse.json({ error: "Evento no válido" }, { status: 400 });
+    }
+    const tag = (key: string) => typeof attribution?.[key] === "string" ? attribution[key].slice(0,120) : null;
+    const { error } = await createAdminClient().from("analysis_events").insert({
+      path, event_name: click ? "course_program" : body.event_name, anonymous_id: body.anonymous_id,
+      source: tag("utm_source"), campaign: tag("utm_campaign"), content: tag("utm_content"),
+      video_id: id, playback_id: video ? body.playback_id : null,
+      seconds: video ? body.seconds : null, percent: video ? body.percent : null,
+    });
+    if (error) console.error("Error en analítica de vídeo", error.code);
+    // Solo la visita llega al Hub. Ver el programa no equivale a iniciar una compra.
+    if (video || click) return NextResponse.json({ ok: !error }, { status: error ? 500 : 200 });
   }
   const entity = collaborationSlug(path);
   if (entity) {

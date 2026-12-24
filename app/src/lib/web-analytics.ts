@@ -1,4 +1,4 @@
-import { isScoutingLanding, landingRef } from "@/lib/scouting-source";
+import { isScoutingAnalysis, isScoutingLanding, landingRef } from "@/lib/scouting-source";
 import { readConsent } from "@/lib/consent";
 
 // Medición propia de visitas y clics (se envía al Hub). Solo si la persona ha aceptado las cookies de medición.
@@ -19,7 +19,7 @@ function anonymousId(): string | null {
 
 export function trackWeb(event: "page_viewed" | "cta_clicked" | "video_progress", extra?: { cta_name?: string; video_id?: string; playback_id?: string; seconds?: number; percent?: number }) {
   if (typeof window === "undefined" || readConsent() !== "accepted") return;
-  const scouting = isScoutingLanding(window.location.pathname);
+  const scouting = isScoutingLanding(window.location.pathname) || isScoutingAnalysis(window.location.pathname);
   if (scouting && new URLSearchParams(window.location.search).get("preview") === "1") return;
   const course_ref = scouting ? landingRef(window.location.search) : undefined;
   const anonymous_id = anonymousId();
