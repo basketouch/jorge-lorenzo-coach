@@ -1,0 +1,66 @@
+.page { max-width: 1440px; margin: 0 auto; min-width: 0; color: var(--blanco); }
+.header, .detailHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.header h1, .detailHeader h1 { font-size: clamp(29px, 3vw, 42px); line-height: 1.15; margin: 0 0 6px; font-weight: 750; letter-spacing: -.035em; }
+.header p, .detailHeader p { margin: 4px 0; color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
+.period { color: var(--texto-suave); font-size: 12px; line-height: 1.6; }
+.directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 14px; }
+.entityCard { display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid var(--borde); border-radius: 12px; background: var(--card); text-decoration: none; color: var(--blanco); transition: border-color .15s, background .15s; }
+.entityCard:hover, .entityCard:focus-visible { border-color: var(--oro); background: color-mix(in srgb, var(--card) 94%, var(--oro)); }
+.cardHead, .identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.logo, .logoLarge { display: grid; place-items: center; border: 1px solid var(--borde); border-radius: 10px; height: 50px; width: 50px; flex-shrink: 0; color: var(--oro); font-weight: 700; background: #22252b; overflow: hidden; }
+.logoLarge { height: 68px; width: 68px; border-radius: 12px; }
+.cardName { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.cardName strong { font-size: 17px; overflow-wrap: anywhere; }
+.cardName span, .cardMetrics span, .metric span, .milestones span { color: var(--texto-suave); font-size: 12px; line-height: 1.4; }
+.arrow { font-size: 21px; color: var(--oro); }
+.cardMetrics { display: grid; grid-template-columns: 1fr .65fr 1.1fr; gap: 10px; padding: 18px 0 12px; margin-top: auto; }
+.cardMetrics div, .metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cardMetrics strong { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cardAction { color: var(--oro); font-size: 12px; border-top: 1px solid var(--borde); padding-top: 11px; }
+.back { color: var(--oro); text-decoration: none; display: inline-block; font-size: 13px; margin-bottom: 22px; }
+.detailHeader { align-items: center; margin-bottom: 10px; }
+.identity { flex: 1 1 270px; }
+.identity > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.button, .primaryButton { text-decoration: none; padding: 10px 13px; border-radius: 7px; border: 1px solid var(--borde); color: var(--blanco); line-height: 1.3; font-size: 12px; font-weight: 600; }
+.primaryButton { background: var(--oro); color: #141414; border-color: var(--oro); }
+.button:hover, .button:focus-visible { border-color: var(--oro); }
+.section { margin-top: 26px; }
+.section h2 { font-size: 20px; letter-spacing: -.02em; margin: 0 0 12px; }
+.metricGrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr)); }
+.metric { background: var(--card); border: 1px solid var(--borde); border-radius: 10px; padding: 14px; }
+.metric strong { font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+.metric small, .note { color: var(--texto-suave); font-size: 12px; line-height: 1.5; }
+.note { margin: 8px 0 0; }
+.tableWrap { overflow-x: auto; background: var(--card); border: 1px solid var(--borde); border-radius: 10px; }
+.table { border-collapse: collapse; width: 100%; min-width: 670px; font-size: 13px; }
+.table th, .table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--borde); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.table thead th { color: var(--texto-suave); font-weight: 600; font-size: 11px; }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.table tbody th { overflow-wrap: anywhere; max-width: 170px; }
+.table small { display: block; color: var(--texto-suave); font-size: 10px; margin-top: 3px; }
+.videoGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); gap: 12px; }
+.videoCard { padding: 16px; border: 1px solid var(--borde); border-radius: 10px; background: var(--card); min-width: 0; }
+.videoCard h3 { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+.videoMetrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.videoMetrics .metric { padding: 8px 0; background: none; border: 0; }
+.videoMetrics .metric strong { font-size: 19px; }
+.progress { height: 7px; margin: 12px 0; background: var(--borde); border-radius: 8px; overflow: hidden; }
+.progress div { height: 100%; background: var(--oro); }
+.milestones { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.milestones div { display: grid; gap: 4px; }
+.milestones strong { font-size: 17px; }
+.videoOrigins, .method { margin-top: 12px; color: var(--texto-suave); font-size: 12px; line-height: 1.6; }
+.videoOrigins summary, .method summary { cursor: pointer; color: var(--oro); }
+.videoOrigins > div { margin-top: 6px; overflow-wrap: anywhere; }
+.method { margin-top: 26px; }
+.warning { color: #e89a83; font-size: 13px; margin: 12px 0; }
+.empty { border: 1px solid var(--borde); border-radius: 10px; padding: 16px; color: var(--texto-suave); background: var(--card); font-size: 13px; }
+@media (max-width: 600px) {
+  .metricGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .metric { padding: 12px; }
+  .metric strong { font-size: 22px; }
+  .cardMetrics strong { font-size: 19px; }
+  .header, .detailHeader { gap: 10px; }
+}
+:global(.admin-main):has(.page) { min-width: 0; }
