@@ -1,3 +1,4 @@
+import { scoutingAttribution } from "@/lib/scouting-source";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest) {
   const customerName = session.customer_details?.name ?? "";
   const scouting = Boolean(scoutingSession(session));
   const metadata: Record<string,string> = scouting ? { ...(session.metadata ?? {}), slug: SCOUTING_SLUG } : (session.metadata ?? {});
+  if (scouting) Object.assign(metadata, scoutingAttribution(session.client_reference_id));
   const productSlug = metadata.slug ?? null;
   const moduloId = scouting ? null : (metadata.modulo_id ? Number(metadata.modulo_id) : null);
   if (moduloId !== null && (!Number.isSafeInteger(moduloId) || moduloId <= 0)) return NextResponse.json({error:"Módulo no válido"},{status:400});
