@@ -10,9 +10,11 @@ export async function videoAction(action:string,params:Record<string,string>) {
   return data;
 }
 
-export default function BunnyUpload({lessonTitle,onReady,onBusy}:{
+export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initialFolder=""}:{
+  folders?:{guid:string;name:string}[]; initialFolder?:string;
   lessonTitle?:string; onReady?:(id:string)=>void; onBusy?:(busy:boolean)=>void
 }) {
+  const [collectionId,setFolder]=useState(initialFolder);
   const [file,setFile]=useState<File|null>(null);
   const [title,setTitle]=useState("");
   const [purpose,setPurpose]=useState(onReady?"lesson":"library");
@@ -47,7 +49,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy}:{
     setStage("starting");setNotice("");setProgress(0);setId("");onBusy?.(true);
     try {
       const {Upload}=await import("tus-js-client");
-      const data=await videoAction("create",{purpose,title:title.trim()});
+      const data=await videoAction("create",{purpose,title:title.trim(),collectionId});
       if(!alive.current)return;
       setId(data.id);
       const upload=new Upload(file,{
@@ -63,6 +65,9 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy}:{
     } catch(e) {setNotice(e instanceof Error?e.message:"Comprueba tu sesión y vuelve a intentarlo.");setStage("failed");onBusy?.(false)}
   }
   return <section className="bu-panel" style={{padding:16,border:"1px solid var(--borde)",borderRadius:12,marginBlock:12,display:"grid",gap:12}}>
+    {!!folders.length&&<label>Carpeta en Bunny<select disabled={busy||stage==="ready"} value={collectionId} onChange={e=>setFolder(e.target.value)}>
+      <option value="">Sin carpeta</option>{folders.map(f=><option key={f.guid} value={f.guid}>{f.name}</option>)}
+    </select></label>}
     {!onReady&&<label>Destino
       <select value={purpose} disabled={busy||stage==="ready"} onChange={e=>{setPurpose(e.target.value);setTitle(e.target.value==="scouting-example"?"Del vídeo al entrenamiento":(file?.name.replace(/\.[^.]+$/,"")||"").slice(0,150))}}>
         <option value="library">Biblioteca de vídeos</option>
