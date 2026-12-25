@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import type {Catalog} from "@/lib/bunny-catalog";
 import {saveFolder} from "./actions";
 import BunnyUpload,{videoAction} from "./BunnyUpload";
+import HubPicker from "./HubPicker";
 import FolderPanel from "./FolderPanel";
 import "./library.css";
 
@@ -92,11 +93,11 @@ export default function Library({data,course}:{data:Catalog;course?:{id:number;f
           <p>Incluye lecciones, vistas previas, páginas registradas, comunidad y vinculaciones de Hub y referencias por ID del proyecto Jorge Lorenzo. Los enlaces indirectos o externos pueden no aparecer.</p>
           <div className="tools">
             {v.ready&&<a href={"https://iframe.mediadelivery.net/embed/"+library+"/"+v.id+"?autoplay=false"} target="_blank" rel="noreferrer">Previsualizar ↗</a>}
-            {v.ready&&<a href={"https://hub.basketouch.com/marketing/videos?video="+v.id} target="_blank" rel="noreferrer">Vincular en Hub y recibir prueba ↗</a>}
             <button onClick={async()=>{try{await navigator.clipboard.writeText(v.id);setMessage("ID copiado.")}catch{setMessage(v.id)}}}>Copiar ID</button>
             {v.check&&<button disabled={locked} onClick={()=>act(v.id)}>Comprobar procesado</button>}
             {v.campaign&&v.ready&&!v.check&&live!==v.id&&<button disabled={locked} onClick={()=>act(v.id,true)}>Publicar en la página del análisis</button>}
           </div>
+          {v.ready&&<HubPicker video={v.id} disabled={locked}/>}
           <div className="tools"><select aria-label="Carpeta de destino" value={target} onChange={e=>setTarget(e.target.value)}>
             <option value="">Selecciona otra carpeta</option>{folders.filter(f=>f.guid!==v.folder).map(f=><option value={f.guid} key={f.guid}>{f.name}</option>)}</select>
             <button disabled={!target||locked||hubDown||incomplete||upload} onClick={()=>{if(confirm("¿Mover «"+v.title+"» de «"+name(v.folder)+"» a «"+name(target)+"» en Bunny? Usos detectados: "+v.uses.length+"."))void change("move",v.id,v.folder,target)}}>Mover vídeo</button></div>

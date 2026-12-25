@@ -1,3 +1,4 @@
+import {isVideoOwner,queueVideo,validateRequest,videoDestinations} from "@/lib/bunny-hub";
 import {uploadFolder} from "@/lib/bunny-catalog";
 import {requireAdmin} from "@/lib/admin-guard";
 import {beginUpload,checkVideo,uuid} from "@/lib/bunny-upload";
@@ -8,6 +9,23 @@ export async function POST(request:Request) {
     return Response.json({error:"Petición no válida."},{status:403});
   const {user,admin}=await requireAdmin();
   const body=await request.json().catch(()=>null);
+  if(body?.hub || ["destinations","link","history"].includes(body?.action)){
+    if(!isVideoOwner(user))return Response.json({error:"Solo el propietario puede vincular con Hub."},{status:403});
+    try{
+      if(body.action==="destinations")return Response.json(await videoDestinations(),{headers:{"Cache-Control":"no-store"}});
+      if(body.action==="history"&&typeof body.id==="string"&&uuid.test(body.id)){
+        const {data}=await admin.from("bunny_hub_requests").select("id,state,created_at")
+          .eq("video_id",body.id).order("created_at",{ascending:false}).limit(1).maybeSingle().throwOnError();
+        return Response.json({latest:data});
+      }
+      if(body.action==="link"&&typeof body.id==="string"&&uuid.test(body.id)){
+        const job=await validateRequest(body.hub);
+        await queueVideo(body.id,job);
+        return Response.json({queued:true});
+      }
+      if(body.action!=="create"||body.purpose==="scouting-example")throw Error();
+    }catch{return Response.json({error:"No se pudo confirmar la selección. Revisa Hub y la dirección pública."},{status:409})}
+  }
   try {
     if (body?.action==="create" && ["library","lesson","scouting-example"].includes(body.purpose)
       && typeof body.title==="string" && body.title.trim() && body.title.length<=150) {
@@ -18,7 +36,11 @@ export async function POST(request:Request) {
         try{folder=await uploadFolder(admin,Number(body.courseId))}
         catch{return Response.json({error:"No se pudo confirmar la carpeta del curso. Sincroniza la biblioteca e inténtalo de nuevo."},{status:409})}
       }
-      return Response.json(await beginUpload(body.title.trim(),body.purpose,user.id,folder),{headers:{"Cache-Control":"no-store"}});
+      const job=body.hub?await validateRequest(body.hub).catch(()=>null):null;
+      if(body.hub&&!job)return Response.json({error:"Revisa los destinos de Hub y la dirección pública antes de subir."},{status:409});
+      const upload=await beginUpload(body.title.trim(),body.purpose,user.id,folder);
+      if(job)await queueVideo(upload.id,job);
+      return Response.json(upload,{headers:{"Cache-Control":"no-store"}});
     }
     if (["status","publish"].includes(body?.action) && typeof body.id==="string" && uuid.test(body.id)) {
       const result=await checkVideo(body.id);

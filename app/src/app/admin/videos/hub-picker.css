@@ -1,0 +1,10 @@
+.coach-hub {min-width:0;max-width:100%;font-size:14px;overflow-wrap:anywhere}
+.coach-hub fieldset {margin:12px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;border:1px solid var(--borde);border-radius:12px;padding:14px}
+.coach-hub legend,.coach-hub button {color:var(--oro);font-weight:600}
+.coach-hub button {background:transparent;cursor:pointer;text-align:left;border:0;padding:8px 0}
+.coach-hub button:disabled {opacity:.55;cursor:default}
+.coach-hub label {display:grid;gap:6px;min-width:0}
+.coach-hub select,.coach-hub input:not([type=checkbox]) {box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--borde);border-radius:8px;background:var(--negro);color:var(--texto);font:inherit;text-overflow:ellipsis}
+.coach-hub label.coach-check {display:flex;align-items:center;gap:10px}
+.coach-hub .coach-check input {width:auto;accent-color:var(--oro)}
+.coach-hub p {font-size:13px;line-height:1.55;margin:6px 0}
