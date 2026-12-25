@@ -217,7 +217,6 @@ export default async function Home() {
               <p className="tier-nivel">VIP</p>
               <p className="tier-nombre">Sesiones individuales</p>
               <div className="tier-precio">$75 <span>/mes</span></div>
-              <p className="tier-precio-anual">o $750/año</p>
               <p className="tier-desc">Trabajamos juntos sobre situaciones reales de tu equipo.</p>
               <ul className="tier-lista">
                 <li>Todo lo del plan Premium</li>
