@@ -3,8 +3,27 @@ import Image from "next/image";
 import Footer from "@/components/Footer";
 import css from "./page.module.css";
 
+const shareTitle = "Del vestuario a la empresa | Jorge Lorenzo";
+const shareDescription = "Conferencias y talleres para empresas y universidades sobre liderazgo, motivación y gestión de crisis desde mi experiencia en la selección española de baloncesto.";
+const shareImage = "https://www.jorgelorenzo.coach/fotos/conferencias-jorge-lorenzo.jpg";
+
 export const metadata = {
   title: "Conferencias y mentorías | Jorge Lorenzo",
+  openGraph: {
+    type: "website",
+    url: "https://www.jorgelorenzo.coach/conferencias",
+    siteName: "Jorge Lorenzo Coach",
+    locale: "es_ES",
+    title: shareTitle,
+    description: shareDescription,
+    images: [{ url: shareImage, width: 1200, height: 630, alt: "Jorge Lorenzo en el clínic FIBA de China. Del vestuario a la empresa." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: shareTitle,
+    description: shareDescription,
+    images: [shareImage],
+  },
   description: "Liderazgo y gestión de equipos para empresas y universidades. Conferencias, mentorías y asesoramiento tecnológico con Jorge Lorenzo.",
 };
 
