@@ -10,7 +10,7 @@ export const metadata = {
 
 const services = [
   ["Conferencias y talleres", "¿Cómo le dices a alguien que tendrá menos protagonismo? Analizamos casos de la selección con tu equipo o tus alumnos, en persona u online.", "Proponer una charla", "Me gustaría organizar una sesión para…\nCiudad o modalidad online…\nFecha y público previsto…"],
-  ["Mentoría para responsables de equipo", "En una sesión individual de 60 minutos, trabajamos un reto de liderazgo de tu equipo. Definimos un objetivo y acordamos cómo llevarlo a la práctica.", "Consultar disponibilidad", "/mentoria/mentoria-profesionales"],
+  ["Mentoría para profesionales", "Una sesión individual de 60 minutos para abordar tus retos profesionales, explorar nuevas oportunidades y tomar decisiones con criterio. Desde el desarrollo profesional hasta el emprendimiento, el liderazgo y la inteligencia artificial.", "Consultar disponibilidad", "/mentoria/mentoria-profesionales"],
   ["Asesoramiento para empresas", "Combino mi experiencia en el deporte de élite con tecnología propia para ayudar a tu empresa a gestionar el talento, automatizar procesos y tomar decisiones con IA.", "Cuéntame tu proyecto", "En nuestra empresa dedicamos demasiado tiempo a…"],
 ];
 
