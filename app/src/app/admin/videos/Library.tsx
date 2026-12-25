@@ -87,9 +87,10 @@ export default function Library({data,course}:{data:Catalog;course?:{id:number;f
         {open===v.id&&<div className="detail"><strong>Dónde se utiliza</strong>
           {v.uses.map(u=>u.url?<a key={u.url+u.label} href={u.url} target="_blank" rel="noreferrer">{u.label} ↗</a>:<span key={u.label}>{u.label}</span>)}
           {!v.uses.length&&<p>Sin usos detectados en las fuentes consultadas.</p>}
-          <p>Incluye lecciones, vistas previas, páginas registradas, comunidad y referencias por ID en correos y campañas de Jorge Lorenzo en Hub. Los enlaces indirectos o externos pueden no aparecer.</p>
+          <p>Incluye lecciones, vistas previas, páginas registradas, comunidad y vinculaciones de Hub y referencias por ID del proyecto Jorge Lorenzo. Los enlaces indirectos o externos pueden no aparecer.</p>
           <div className="tools">
             {v.ready&&<a href={"https://iframe.mediadelivery.net/embed/"+library+"/"+v.id+"?autoplay=false"} target="_blank" rel="noreferrer">Previsualizar ↗</a>}
+            {v.ready&&<a href={"https://hub.basketouch.com/marketing/videos?video="+v.id} target="_blank" rel="noreferrer">Vincular en Hub y recibir prueba ↗</a>}
             <button onClick={async()=>{try{await navigator.clipboard.writeText(v.id);setMessage("ID copiado.")}catch{setMessage(v.id)}}}>Copiar ID</button>
             {v.check&&<button disabled={locked} onClick={()=>act(v.id)}>Comprobar procesado</button>}
             {v.campaign&&v.ready&&!v.check&&live!==v.id&&<button disabled={locked} onClick={()=>act(v.id,true)}>Publicar en la página del análisis</button>}
