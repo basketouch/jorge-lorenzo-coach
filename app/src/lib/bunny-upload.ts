@@ -38,6 +38,12 @@ export async function checkVideo(id:string) {
   const video=await bunny("/"+id);
   if (video.guid!==id) throw Error("Invalid Bunny response");
   const ready=video.status===3 && video.length>0 && video.encodeProgress===100;
+  if (!ready && video.encodeProgress >= 100) {
+    console.info("Bunny processing check", JSON.stringify({
+      status:video.status, duration:video.length, progress:video.encodeProgress,
+      resolutions:video.availableResolutions, bytes:video.storageSize
+    }));
+  }
   if (ready && !row.ready_at) {
     await db.from("bunny_uploads").update({ready_at:new Date().toISOString()})
       .eq("video_id",id).is("ready_at",null).throwOnError();
