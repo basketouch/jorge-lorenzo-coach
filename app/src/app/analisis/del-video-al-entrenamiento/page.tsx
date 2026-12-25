@@ -20,7 +20,7 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
   const params = await searchParams;
   const preview = params.preview === "1";
   if (preview) await requireAdmin();
-  const video = analysisVideoId();
+  const video = await analysisVideoId(preview, typeof params.video === "string" ? params.video : undefined);
   if (!preview && !video) notFound();
   const { data: course } = await createAdminClient().from("cursos")
     .select("activo,portada_url").eq("id", 6).eq("slug", slug).maybeSingle();
@@ -43,7 +43,7 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
     <p className="ja-lead">Has visto cómo juega el rival. ¿Qué eliges para trabajar mañana en pista con tu equipo?</p>
     <div className="ja-film">
       {video ? <CollaborationVideo videoId={video} loading="eager" title="Del vídeo al entrenamiento"
-        src={`https://iframe.mediadelivery.net/embed/667464/${video}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false`} />
+        src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID || "667464"}/${video}?autoplay=false&preload=true&responsive=true&primaryColor=c9a84c&muted=false&loop=false`} />
         : <><img src="/scouting/dia-2.webp" alt="Análisis de un partido con CutSports" /><small>Vídeo pendiente</small></>}
     </div>
     <aside className="ja-course" aria-labelledby="ja-title">
