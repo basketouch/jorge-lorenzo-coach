@@ -1,5 +1,5 @@
+import Link from "next/link";
 import Image from "next/image";
-import SiteNav from "@/components/SiteNav";
 import Footer from "@/components/Footer";
 import css from "./page.module.css";
 
@@ -15,7 +15,7 @@ const services = [
 ];
 
 export default function Conferencias() {
-  return <><SiteNav /><main className={css.page}>
+  return <><nav className={css.compact} aria-label="Navegación de conferencias"><Link href="/" className="nav-logo">Jorge <span>Lorenzo</span></Link><a href="#contacto" className="nav-cta">Contacto</a></nav><main className={css.page}>
     <header className={css.hero}>
       <div>
         <p className={css.label}>Jorge Lorenzo</p>
