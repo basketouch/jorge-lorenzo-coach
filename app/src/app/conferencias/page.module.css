@@ -18,6 +18,7 @@
 .page article p{text-wrap:pretty}
 @media(min-width:761px){.page article{min-height:132px}.page article h3{text-wrap:balance}}
 .page aside{border-top:1px solid var(--borde);padding-top:26px}
+.page aside h2{margin:0 0 16px}
 .page aside p{max-width:880px;margin-bottom:12px}
 @media(max-width:760px){
  .page{padding:86px 16px 32px}

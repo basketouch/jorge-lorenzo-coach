@@ -48,6 +48,11 @@ export default function Conferencias() {
         <blockquote>«Lo que más me quedó fue su insistencia en que la confianza no se declara, se gana.»</blockquote>
         <blockquote>«En un equipo de alto rendimiento, el estándar no puede cambiar según el humor del líder o el resultado del último partido.»</blockquote>
       </div>
-    </section><aside><p>Fundé <a href="https://basketouch.com/">Basketouch</a>, donde desarrollamos DrawSports y CutSports para entrenadores. He impartido formación en China y en universidades españolas.</p></aside>
+    </section>
+    <aside aria-labelledby="trayectoria">
+      <h2 id="trayectoria">Más allá del banquillo</h2>
+      <p>Soy fundador de <a href="https://basketouch.com/">Basketouch</a>, empresa tecnológica especializada en el desarrollo de soluciones para el deporte. Desde ella he impulsado proyectos como DrawSports y CutSports, combinando mi experiencia en el alto rendimiento con el desarrollo de software y la inteligencia artificial.</p>
+      <p>Compagino esta actividad con la formación internacional, la creación de comunidades profesionales y el asesoramiento a empresas y organizaciones.</p>
+    </aside>
   </main><Footer showRefunds={false} /></>;
 }
