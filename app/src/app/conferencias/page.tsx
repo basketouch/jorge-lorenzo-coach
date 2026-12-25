@@ -10,7 +10,7 @@ export const metadata = {
 
 const services = [
   ["Conferencias y talleres", "¿Cómo le dices a alguien que tendrá menos protagonismo? Analizamos casos de la selección con tu equipo o tus alumnos, en persona u online.", "Proponer una charla", "Me gustaría organizar una sesión para…\nCiudad o modalidad online…\nFecha y público previsto…"],
-  ["Mentoría para responsables de equipo", "En una sesión individual online, trabajamos una decisión real de tu equipo. Valoramos alternativas y preparamos cómo comunicarla y llevarla a la práctica.", "Consultar disponibilidad", "Me gustaría trabajar contigo esta situación…"],
+  ["Mentoría para responsables de equipo", "En una sesión individual de 60 minutos, trabajamos un reto de liderazgo de tu equipo. Definimos un objetivo y acordamos cómo llevarlo a la práctica.", "Consultar disponibilidad", "/mentoria/mentoria-profesionales"],
   ["Asesoramiento para empresas", "Combino mi experiencia en el deporte de élite con tecnología propia para ayudar a tu empresa a gestionar el talento, automatizar procesos y tomar decisiones con IA.", "Cuéntame tu proyecto", "En nuestra empresa dedicamos demasiado tiempo a…"],
 ];
 
@@ -32,9 +32,9 @@ export default function Conferencias() {
 </div>
     <section id="contacto">
       <h2>¿Cómo podemos trabajar juntos?</h2>
-      {services.map(([title,copy,action,body])=><article key={title}>
+      {services.map(([title,copy,action,destination])=><article key={title}>
         <h3>{title}</h3><p>{copy}</p>
-        <a href={`mailto:info@jorgelorenzo.coach?subject=${encodeURIComponent(title)}&body=${encodeURIComponent("Hola, Jorge.\n\n"+body)}`}>{action} ↗</a>
+        <a href={destination.startsWith("/") ? destination : `mailto:info@jorgelorenzo.coach?subject=${encodeURIComponent(title)}&body=${encodeURIComponent("Hola, Jorge.\n\n"+destination)}`}>{action} ↗</a>
       </article>)}
     </section>
     <div className={css.eventos}>
