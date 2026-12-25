@@ -1,3 +1,6 @@
+import {catalog,courseFolder} from "@/lib/bunny-catalog";
+import Library from "../../videos/Library";
+import {CourseProvider} from "../../videos/CourseContext";
 import CourseEditionLabel from "@/components/CourseEditionLabel";
 import { readCourseEdition } from "@/lib/curso-landing";
 import { requireAdmin } from "@/lib/admin-guard";
@@ -11,7 +14,7 @@ import ModuloTitulo from "../ModuloTitulo";
 import EliminarCurso from "./EliminarCurso";
 import ImportarTemario from "./ImportarTemario";
 
-export default async function AdminCursoDetalle({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminCursoDetalle({ params,searchParams }: { searchParams:Promise<{tab?:string}>; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { admin } = await requireAdmin();
 
@@ -23,6 +26,12 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
 
   if (!curso) notFound();
 
+  const videos=(await searchParams).tab==="videos";
+  const media=videos?await (async()=>{
+    const data=await catalog(admin);
+    const target=await courseFolder(admin,curso,data.folders);
+    return {data,target};
+  })().catch(()=>null):null;
   const modulos = [...(curso.modulos ?? [])].sort((a, b) => a.orden - b.orden);
 
   return (
@@ -64,6 +73,14 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
         </div>
       </div>
 
+      <nav aria-label="Secciones del curso" style={{display:"flex",gap:22,marginBottom:24,borderBottom:"1px solid var(--borde)"}}>
+        {[["Contenido",""],["Vídeos","?tab=videos"]].map(([label,suffix])=>{
+          const active=videos===Boolean(suffix);
+          return <a key={label} href={"/admin/cursos/"+curso.id+suffix} aria-current={active?"page":undefined}
+            style={{padding:"8px 4px",fontWeight:600,color:active?"var(--oro)":"var(--texto-suave)",borderBottom:active?"3px solid var(--oro)":"none"}}>{label}</a>
+        })}
+      </nav>
+      {videos ? (media?<Library data={media.data} course={media.target}/>:<p role="alert">No se pudo verificar la carpeta del curso. <a href="/admin/videos">Revisar biblioteca</a></p>) : <CourseProvider id={curso.id}>
       {![2,6].includes(curso.id) && <a className="btn-secondary" style={{marginBottom:20}} href={`/admin/cursos/${curso.id}/edicion`}>Edición y asistencia →</a>}
       {curso.id === 6 && <a className="btn-secondary" style={{marginBottom:20}} href="/admin/cursos/6/horarios">Disponibilidad y horarios →</a>}
       {curso.id === 6 && <a className="btn-secondary" style={{marginBottom:20}} href="/admin/cursos/6/asistencia">Asistencia a los directos →</a>}
@@ -126,6 +143,7 @@ export default async function AdminCursoDetalle({ params }: { params: Promise<{ 
 
         <AddModuloForm cursoId={curso.id} nextOrden={modulos.length + 1} />
       </div>
+      </CourseProvider>}
     </>
   );
 }

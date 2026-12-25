@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {CourseContext,LessonPicker} from "./CourseContext";
+import {useContext,useEffect,useRef,useState} from "react";
 import type {Upload} from "tus-js-client";
 
 export async function videoAction(action:string,params:Record<string,string>) {
@@ -10,10 +11,13 @@ export async function videoAction(action:string,params:Record<string,string>) {
   return data;
 }
 
-export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initialFolder=""}:{
+export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initialFolder="",course}:{
+  course?:{id:number;name:string};
   folders?:{guid:string;name:string}[]; initialFolder?:string;
   lessonTitle?:string; onReady?:(id:string)=>void; onBusy?:(busy:boolean)=>void
 }) {
+  const contextId=useContext(CourseContext);
+  const courseId=course?.id??contextId;
   const [collectionId,setFolder]=useState(initialFolder);
   const [file,setFile]=useState<File|null>(null);
   const [title,setTitle]=useState("");
@@ -49,7 +53,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
     setStage("starting");setNotice("");setProgress(0);setId("");onBusy?.(true);
     try {
       const {Upload}=await import("tus-js-client");
-      const data=await videoAction("create",{purpose,title:title.trim(),collectionId});
+      const data=await videoAction("create",{purpose,title:title.trim(),...(courseId?{courseId:String(courseId)}:{collectionId})});
       if(!alive.current)return;
       setId(data.id);
       const upload=new Upload(file,{
@@ -65,10 +69,14 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
     } catch(e) {setNotice(e instanceof Error?e.message:"Comprueba tu sesión y vuelve a intentarlo.");setStage("failed");onBusy?.(false)}
   }
   return <section className="bu-panel" style={{padding:16,border:"1px solid var(--borde)",borderRadius:12,marginBlock:12,display:"grid",gap:12}}>
-    {!!folders.length&&<label>Carpeta en Bunny<select disabled={busy||stage==="ready"} value={collectionId} onChange={e=>setFolder(e.target.value)}>
+    {courseId&&<p>Destino en Bunny · <strong>{course?.name||"Carpeta de este curso"}</strong></p>}
+    {onReady&&courseId&&stage!=="ready"&&<LessonPicker disabled={busy} choose={video=>{
+      setId(video);setStage("ready");setNotice("");onReady(video);
+    }}/>}
+    {!courseId&&!!folders.length&&<label>Carpeta en Bunny<select disabled={busy||stage==="ready"} value={collectionId} onChange={e=>setFolder(e.target.value)}>
       <option value="">Sin carpeta</option>{folders.map(f=><option key={f.guid} value={f.guid}>{f.name}</option>)}
     </select></label>}
-    {!onReady&&<label>Destino
+    {!onReady&&!courseId&&<label>Destino
       <select value={purpose} disabled={busy||stage==="ready"} onChange={e=>{setPurpose(e.target.value);setTitle(e.target.value==="scouting-example"?"Del vídeo al entrenamiento":(file?.name.replace(/\.[^.]+$/,"")||"").slice(0,150))}}>
         <option value="library">Biblioteca de vídeos</option>
         <option value="scouting-example">Scouting · Del vídeo al entrenamiento · 3 de enero</option>
@@ -108,6 +116,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
       <iframe title="Revisar el vídeo" style={{border:0,width:"100%",maxWidth:660,aspectRatio:"16 / 9"}} allowFullScreen
         src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${id}?autoplay=false`}/>
       {campaign&&<a className="bu-link" href={"/analisis/del-video-al-entrenamiento?preview=1&video="+id} target="_blank" rel="noreferrer">Vista privada de la campaña</a>}
+      {onReady&&courseId&&<button type="button" className="bu-link" onClick={()=>{setStage("idle");setFile(null);setTitle("");setId("")}}>Elegir otro vídeo</button>}
       {!onReady&&<button className="bu-link" type="button" onClick={()=>location.reload()}>Volver a la biblioteca para gestionar el vídeo</button>}
     </>}
     <style>{`.bu-panel label{display:grid;gap:6px;min-width:0;font-size:14px}.bu-panel input,.bu-panel select{width:100%;min-width:0;background:var(--negro);color:var(--texto);border:1px solid var(--borde);border-radius:8px;padding:10px;font:inherit}.bu-panel button:disabled{opacity:.5}.bu-link{background:none;border:0;text-align:left;cursor:pointer;color:var(--oro);font:inherit;text-decoration:underline;text-underline-offset:4px}`}</style>
