@@ -37,7 +37,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy}:{
         setStage("ready");setNotice("");onReady?.(video);onBusy?.(false);return;
       }
       if(result.failed){setStage("failed");onBusy?.(false);setNotice("Bunny no pudo procesarlo. Comprueba el archivo.");return}
-      setNotice("Procesando en Bunny · "+(result.progress||0)+" %");
+      setNotice(result.progress >= 100 ? "Transferencia completa. Esperando a que Bunny confirme la reproducción. No vuelvas a subir el archivo." : "Procesando en Bunny · "+(result.progress||0)+" %");
     } catch {setNotice("Esperando respuesta de Bunny. Volveremos a comprobarlo automáticamente.")}
     if(alive.current) timer.current=setTimeout(()=>void poll(video),8000);
   }
