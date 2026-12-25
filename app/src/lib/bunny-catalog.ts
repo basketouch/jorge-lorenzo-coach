@@ -107,3 +107,56 @@ export async function catalog(db:ReturnType<typeof createAdminClient>){
   return {folders,videos,library,live,hubDown:!hub,incomplete,updated:Date.now()};
 }
 export type Catalog=Awaited<ReturnType<typeof catalog>>;
+
+type Course={id:number;slug:string;titulo:string};
+export function defaultFolderName(course:Course){
+  if(course.slug==="laboratorio-2627")return "CURSO · El Lab · 26-27";
+  if(course.slug==="scouting-del-analisis-al-plan-de-partido")return "CURSO · Scouting · 2027-01";
+  return "CURSO · "+course.titulo.trim().slice(0,90)+" · "+course.id;
+}
+type DB=ReturnType<typeof createAdminClient>;
+export async function courseFolder(db:DB,course:Course,folders:Folder[]){
+  const {library}=streamConfig();
+  const {data}=await db.from("bunny_course_folders").select("collection_id,reserved_at")
+    .eq("library_id",library).eq("course_id",course.id).maybeSingle().throwOnError();
+  const name=defaultFolderName(course);
+  const matches=folders.filter(f=>data?.collection_id?f.guid===data.collection_id:f.name.normalize()===name.normalize());
+  if(matches.length>1 || (data?.collection_id&&!matches.length))throw Error("Check course folder");
+  return {id:course.id,folder:matches[0]?.guid||"",name:matches[0]?.name||name,reservation:data?.reserved_at};
+}
+
+// Only reserve or create a collection when an administrator actually starts uploading.
+export async function uploadFolder(db:DB,id:number){
+  const {library}=streamConfig();
+  const {data:course}=await db.from("cursos").select("id,slug,titulo").eq("id",id).single().throwOnError();
+  const target=await courseFolder(db,course,await list<Folder>("collections"));
+  const key={library_id:library,course_id:id};
+  if(target.folder){
+    if(!target.reservation)await db.from("bunny_course_folders").insert({...key,collection_id:target.folder}).throwOnError();
+    else await db.from("bunny_course_folders").update({collection_id:target.folder}).match(key).is("collection_id",null).throwOnError();
+    return target.folder;
+  }
+  async function waitForFolder(){
+    for(let i=0;i<12;i++){
+      const {data}=await db.from("bunny_course_folders").select("collection_id").match(key).single().throwOnError();
+      if(data.collection_id&&uuid.test(data.collection_id))return data.collection_id as string;
+      await new Promise(resolve=>setTimeout(resolve,400));
+    }
+    throw Error("Folder creation in progress");
+  }
+  const timestamp=new Date().toISOString();
+  if(target.reservation){
+    if(Date.now()-Date.parse(target.reservation)<60000)return waitForFolder();
+    await db.from("bunny_course_folders").update({reserved_at:timestamp}).match(key)
+      .eq("reserved_at",target.reservation).is("collection_id",null).select().single().throwOnError();
+  }else {
+    const {error}=await db.from("bunny_course_folders").insert({...key,reserved_at:timestamp});
+    if(error?.code==="23505")return waitForFolder();
+    if(error)throw error;
+  }
+  const {guid}=await api("collections",{name:target.name});
+  if(!uuid.test(guid))throw Error("Invalid collection");
+  await db.from("bunny_course_folders").update({collection_id:guid}).match(key)
+    .eq("reserved_at",timestamp).select().single().throwOnError();
+  return guid as string;
+}

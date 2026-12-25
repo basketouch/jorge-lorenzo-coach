@@ -7,10 +7,10 @@ import BunnyUpload,{videoAction} from "./BunnyUpload";
 import "./library.css";
 
 const clean=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-export default function Library({data}:{data:Catalog}){
+export default function Library({data,course}:{data:Catalog;course?:{id:number;folder:string;name:string}}){
   const {videos,folders,live,library,hubDown,incomplete}=data;
   const [query,search]=useState("");
-  const [folder,choose]=useState("*");
+  const [folder,choose]=useState(course?"course":"*");
   const [filter,setFilter]=useState("all");
   const [open,expand]=useState("");
   const [target,setTarget]=useState("");
@@ -23,7 +23,9 @@ export default function Library({data}:{data:Catalog}){
   const locked=busy||pending;
   const current=folders.find(f=>f.guid===folder);
   const name=(id:string)=>id?folders.find(f=>f.guid===id)?.name||"Carpeta desconocida":"Sin carpeta";
-  const shown=videos.filter(v=>(folder==="*"||folder===v.folder)&&
+  const belongs=(v:Catalog["videos"][number])=>!!course&&
+    ((!!course.folder&&v.folder===course.folder)||v.uses.some(u=>u.url==="/admin/cursos/"+course.id));
+  const shown=videos.filter(v=>(folder==="*"||folder===v.folder||(folder==="course"&&belongs(v)))&&
     (filter==="all"||(filter==="none"?!v.uses.length:filter==="used"?v.uses.length:!v.ready))&&
     clean([v.title,v.id,name(v.folder),...v.uses.map(u=>u.label)].join(" ")).includes(clean(query.trim())));
   async function change(action:string,id="",previous="",value=""){
@@ -56,10 +58,15 @@ export default function Library({data}:{data:Catalog}){
       <button disabled={locked||upload} onClick={()=>{setMessage("");refresh()}}>{pending?"Consultando…":"Sincronizar"}</button>
       <button className="gold" disabled={locked} onClick={()=>setUpload(!upload)}>{upload?"Cerrar formulario":"+ Subir vídeo"}</button>
     </header>
-    {upload&&<BunnyUpload folders={folders} initialFolder={current?.guid} onBusy={setBusy}/>}
+    {course&&<div style={{marginTop:16}}>
+      <strong>Carpeta de subida · {course.name}</strong>
+      <p>{!course.folder&&"Se creará con la primera subida. "}Puedes explorar toda la biblioteca. Las subidas desde esta pestaña van a la carpeta del curso. Para vincular un vídeo, elígelo al editar la lección en Contenido.</p>
+    </div>}
+    {upload&&<BunnyUpload course={course} folders={folders} initialFolder={current?.guid} onBusy={busy=>{setBusy(busy);if(!busy&&course)refresh()}}/>}
     <p role="status">{message||"Última consulta · "+new Date(data.updated).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid"})+" Madrid"}</p>
     {(hubDown||incomplete)&&<p role="alert">Usos incompletos · No se pudo consultar todo {hubDown?"Hub":""} {incomplete?"el catálogo de la web":""}. Sincroniza antes de mover vídeos.</p>}
     <div className="shelf"><aside><small>CARPETAS</small>
+      {course&&<button aria-pressed={folder==="course"} onClick={()=>{choose("course");expand("");search("");setFilter("all")}}>Vídeos del curso<span>{videos.filter(belongs).length}</span></button>}
       {[{guid:"*",name:"Todos los vídeos"},...folders,{guid:"",name:"Sin carpeta"}].map(f=><button key={f.guid} aria-pressed={folder===f.guid} onClick={()=>{choose(f.guid);expand("");search("");setFilter("all")}}>
         {f.name}<span>{videos.filter(v=>f.guid==="*"||v.folder===f.guid).length}</span></button>)}
       <button className="link" disabled={locked||upload} onClick={()=>change("create")}>+ Nueva carpeta</button>
@@ -71,6 +78,7 @@ export default function Library({data}:{data:Catalog}){
         <option value="all">Todos los estados</option><option value="used">Con usos</option><option value="none">Sin usos detectados</option><option value="pending">Pendientes o fallidos</option>
       </select></div>
       <p>{shown.length} de {videos.length} vídeos · Selecciona un título para ver dónde se utiliza.</p>
+      {!shown.length&&<p>{folder==="course"&&!query&&filter==="all"?"Todavía no hay vídeos en este curso. Sube el primero o consulta Todos los vídeos.":"Sin resultados para estos filtros."}</p>}
       {shown.map(v=><article key={v.id}>
         <button className="row" aria-expanded={open===v.id} onClick={()=>{expand(open===v.id?"":v.id);setTarget("")}}>
           <span><strong>{v.title}</strong><em>{name(v.folder)} · {Math.floor(v.seconds/60)}:{String(v.seconds%60).padStart(2,"0")} · {v.ready?"Listo":v.failed?"Error":"Pendiente"}</em></span>

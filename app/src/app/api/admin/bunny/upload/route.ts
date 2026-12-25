@@ -1,3 +1,4 @@
+import {uploadFolder} from "@/lib/bunny-catalog";
 import {requireAdmin} from "@/lib/admin-guard";
 import {beginUpload,checkVideo,uuid} from "@/lib/bunny-upload";
 
@@ -10,7 +11,14 @@ export async function POST(request:Request) {
   try {
     if (body?.action==="create" && ["library","lesson","scouting-example"].includes(body.purpose)
       && typeof body.title==="string" && body.title.trim() && body.title.length<=150) {
-      return Response.json(await beginUpload(body.title.trim(),body.purpose,user.id,body.collectionId),{headers:{"Cache-Control":"no-store"}});
+      let folder=body.collectionId;
+      if(body.courseId!==undefined){
+        if(!/^[1-9][0-9]*$/.test(body.courseId)||folder||body.purpose==="scouting-example")
+          return Response.json({error:"Destino de curso no válido."},{status:400});
+        try{folder=await uploadFolder(admin,Number(body.courseId))}
+        catch{return Response.json({error:"No se pudo confirmar la carpeta del curso. Sincroniza la biblioteca e inténtalo de nuevo."},{status:409})}
+      }
+      return Response.json(await beginUpload(body.title.trim(),body.purpose,user.id,folder),{headers:{"Cache-Control":"no-store"}});
     }
     if (["status","publish"].includes(body?.action) && typeof body.id==="string" && uuid.test(body.id)) {
       const result=await checkVideo(body.id);
