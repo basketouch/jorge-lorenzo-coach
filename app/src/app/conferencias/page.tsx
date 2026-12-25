@@ -1,0 +1,53 @@
+import Image from "next/image";
+import SiteNav from "@/components/SiteNav";
+import Footer from "@/components/Footer";
+import css from "./page.module.css";
+
+export const metadata = {
+  title: "Conferencias y mentorías | Jorge Lorenzo",
+  description: "Liderazgo y gestión de equipos para empresas y universidades. Conferencias, mentorías y asesoramiento tecnológico con Jorge Lorenzo.",
+};
+
+const services = [
+  ["Conferencias y talleres", "¿Cómo comunicas a alguien que tendrá menos protagonismo? Trabajamos decisiones reales de la selección con tu equipo o tus alumnos, en persona o por videollamada.", "Proponer una charla", "Me gustaría organizar una sesión para…\nCiudad o modalidad online…\nFecha y público previsto…"],
+  ["Mentoría para responsables de equipo", "Trae una conversación difícil o una decisión sobre tu equipo. En una sesión online revisamos tus opciones y preparamos el siguiente paso.", "Consultar disponibilidad", "Me gustaría trabajar contigo esta situación…"],
+  ["Asesoramiento para empresas", "Revisamos cómo trabaja tu equipo y elegimos un proceso concreto para mejorar. Por ejemplo, cómo automatizar un informe semanal o dónde puede ayudar la IA.", "Contarme tu proyecto", "En nuestra empresa dedicamos demasiado tiempo a…"],
+];
+
+export default function Conferencias() {
+  return <><SiteNav /><main className={css.page}>
+    <header className={css.hero}>
+      <div>
+        <p className={css.label}>Jorge Lorenzo</p>
+        <h1>Del vestuario<br/><span>a la empresa</span></h1>
+        <p>Durante siete temporadas fui ayudante de Sergio Scariolo en la selección española de baloncesto. Ganamos el Mundial de 2019 y el EuroBasket de 2022.</p>
+        <a className={`btn-primary ${css.button}`} href="#contacto">Contactar conmigo</a>
+      </div>
+      <Image priority src="/fotos/china.webp" width={780} height={520} sizes="(max-width:760px) 100vw, 540px" alt="Jorge Lorenzo durante una conferencia en China" />
+    </header>
+    <div className={css.seleccion} role="group" aria-label="Con la selección española de baloncesto">
+      <Image src="/fotos/seleccion-ricky.webp" width={1400} height={790} sizes="(max-width:1180px) 33vw, 364px" alt="Conversación con Ricky Rubio en un entrenamiento" />
+      <Image src="/fotos/seleccion-scariolo.webp" width={1400} height={790} sizes="(max-width:1180px) 33vw, 364px" alt="Con Sergio Scariolo tras ganar el EuroBasket de 2022" />
+      <Image src="/fotos/seleccion-pau.webp" width={1400} height={790} sizes="(max-width:1180px) 33vw, 364px" alt="Saludo a Pau Gasol en la pista" />
+</div>
+    <section id="contacto">
+      <h2>¿Cómo podemos trabajar juntos?</h2>
+      {services.map(([title,copy,action,body])=><article key={title}>
+        <h3>{title}</h3><p>{copy}</p>
+        <a href={`mailto:info@jorgelorenzo.coach?subject=${encodeURIComponent(title)}&body=${encodeURIComponent("Hola, Jorge.\n\n"+body)}`}>{action} ↗</a>
+      </article>)}
+    </section>
+    <div className={css.eventos}>
+      <figure><Image src="/fotos/laliga.webp" width={900} height={600} alt="Público y ponentes en Meet LaLiga" /><figcaption>Meet LaLiga</figcaption></figure>
+      <figure><Image src="/fotos/europea.webp" width={900} height={675} alt="Jorge Lorenzo explicando el trabajo de la selección en el aula" /><figcaption><a href="https://x.com/basketouch/status/1461391949362049026/photo/2" target="_blank" rel="noopener noreferrer">Universidad Europea ↗</a></figcaption></figure>
+      <figure><Image width={1100} height={825} src="/fotos/etsii-upm.webp" alt="Jorge Lorenzo en la charla sobre liderazgo y gestión de equipos en la Escuela Técnica Superior de Ingenieros Industriales de la UPM" /><figcaption><a href="https://lnkd.in/p/eqBgpsdM" target="_blank" rel="noopener noreferrer">ETSII · UPM ↗</a></figcaption></figure>
+      <figure><a className={css.video} href="https://www.linkedin.com/posts/politaezcnicanebrija-universidadnebrija-sporttech-ugcPost-7462484107369971712-xhzn/?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAAAO2TicBgxtgaCMe9VT9fjA4DGRghmNqlIs" target="_blank" rel="noopener noreferrer" aria-label="Ver el vídeo de la Universidad Nebrija en LinkedIn"><span aria-hidden="true">▶</span>Ver vídeo en LinkedIn</a><figcaption><a href="https://www.linkedin.com/posts/politaezcnicanebrija-universidadnebrija-sporttech-ugcPost-7462484107369971712-xhzn/?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAAAO2TicBgxtgaCMe9VT9fjA4DGRghmNqlIs" target="_blank" rel="noopener noreferrer">Universidad Nebrija ↗</a></figcaption></figure>
+    </div><section className={css.reflexiones}>
+      <h2>Reflexiones de estudiantes de la ETSII de la UPM</h2>
+      <div>
+        <blockquote>«Lo que más me quedó fue su insistencia en que la confianza no se declara, se gana.»</blockquote>
+        <blockquote>«En un equipo de alto rendimiento, el estándar no puede cambiar según el humor del líder o el resultado del último partido.»</blockquote>
+      </div>
+    </section><aside><p>Fundé <a href="https://basketouch.com/">Basketouch</a>, donde desarrollamos DrawSports y CutSports para entrenadores. He impartido formación en China y en universidades españolas.</p></aside>
+  </main><Footer /></>;
+}
