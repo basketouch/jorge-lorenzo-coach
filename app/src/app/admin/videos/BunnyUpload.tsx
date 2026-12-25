@@ -115,6 +115,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
       <strong>{onReady?"Vídeo vinculado al formulario. Guarda la lección para aplicar el cambio.":"Vídeo listo para revisar"}</strong>
       <iframe title="Revisar el vídeo" style={{border:0,width:"100%",maxWidth:660,aspectRatio:"16 / 9"}} allowFullScreen
         src={`https://iframe.mediadelivery.net/embed/${process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID}/${id}?autoplay=false`}/>
+      <a className="bu-link" target="_blank" rel="noreferrer" href={"https://hub.basketouch.com/marketing/videos?video="+id}>Vincular en Hub y recibir prueba ↗</a>
       {campaign&&<a className="bu-link" href={"/analisis/del-video-al-entrenamiento?preview=1&video="+id} target="_blank" rel="noreferrer">Vista privada de la campaña</a>}
       {onReady&&courseId&&<button type="button" className="bu-link" onClick={()=>{setStage("idle");setFile(null);setTitle("");setId("")}}>Elegir otro vídeo</button>}
       {!onReady&&<button className="bu-link" type="button" onClick={()=>location.reload()}>Volver a la biblioteca para gestionar el vídeo</button>}
