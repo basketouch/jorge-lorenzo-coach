@@ -23,7 +23,7 @@ export default function Conferencias() {
         <p>Durante siete temporadas fui ayudante de Sergio Scariolo en la selección española de baloncesto. Ganamos el Mundial de 2019 y el EuroBasket de 2022.</p>
         <a className={`btn-primary ${css.button}`} href="#contacto">Contactar conmigo</a>
       </div>
-      <Image priority src="/fotos/china.webp" width={780} height={520} sizes="(max-width:760px) 100vw, 540px" alt="Jorge Lorenzo durante una conferencia en China" />
+      <figure><Image priority width={1440} height={959} src="/fotos/clinic-fiba.webp" sizes="(max-width:760px) 100vw, 560px" alt="Jorge Lorenzo en el clínic de FIBA en China" /><figcaption><strong>Clínic FIBA en China</strong> · Más de 600 entrenadores</figcaption></figure>
     </header>
     <div className={css.seleccion} role="group" aria-label="Con la selección española de baloncesto">
       <Image src="/fotos/seleccion-ricky.webp" width={1400} height={790} sizes="(max-width:1180px) 33vw, 364px" alt="Conversación con Ricky Rubio en un entrenamiento" />
@@ -38,9 +38,9 @@ export default function Conferencias() {
       </article>)}
     </section>
     <div className={css.eventos}>
-      <figure><Image src="/fotos/laliga.webp" width={900} height={600} alt="Público y ponentes en Meet LaLiga" /><figcaption>Meet LaLiga</figcaption></figure>
-      <figure><Image src="/fotos/europea.webp" width={900} height={675} alt="Jorge Lorenzo explicando el trabajo de la selección en el aula" /><figcaption><a href="https://x.com/basketouch/status/1461391949362049026/photo/2" target="_blank" rel="noopener noreferrer">Universidad Europea ↗</a></figcaption></figure>
-      <figure><Image width={1100} height={825} src="/fotos/etsii-upm.webp" alt="Jorge Lorenzo en la charla sobre liderazgo y gestión de equipos en la Escuela Técnica Superior de Ingenieros Industriales de la UPM" /><figcaption><a href="https://lnkd.in/p/eqBgpsdM" target="_blank" rel="noopener noreferrer">ETSII · UPM ↗</a></figcaption></figure>
+      <figure><a href="/fotos/laliga.webp" target="_blank" rel="noopener noreferrer"><Image src="/fotos/laliga.webp" width={900} height={600} alt="Público y ponentes en Meet LaLiga" /></a><figcaption><a href="/fotos/laliga.webp" target="_blank" rel="noopener noreferrer">Meet LaLiga ↗</a></figcaption></figure>
+      <figure><a href="https://x.com/basketouch/status/1461391949362049026/photo/2" target="_blank" rel="noopener noreferrer"><Image src="/fotos/europea.webp" width={900} height={675} alt="Jorge Lorenzo explicando el trabajo de la selección en el aula" /></a><figcaption><a href="https://x.com/basketouch/status/1461391949362049026/photo/2" target="_blank" rel="noopener noreferrer">Universidad Europea ↗</a></figcaption></figure>
+      <figure><a href="https://lnkd.in/p/eqBgpsdM" target="_blank" rel="noopener noreferrer"><Image width={1100} height={825} src="/fotos/etsii-upm.webp" alt="Jorge Lorenzo en la charla sobre liderazgo y gestión de equipos en la Escuela Técnica Superior de Ingenieros Industriales de la UPM" /></a><figcaption><a href="https://lnkd.in/p/eqBgpsdM" target="_blank" rel="noopener noreferrer">ETSII · UPM ↗</a></figcaption></figure>
       <figure><a href="https://www.linkedin.com/posts/politaezcnicanebrija-universidadnebrija-sporttech-ugcPost-7462484107369971712-xhzn/?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAAAO2TicBgxtgaCMe9VT9fjA4DGRghmNqlIs" target="_blank" rel="noopener noreferrer" aria-label="Ver el vídeo de la Universidad Nebrija en LinkedIn"><Image src="/fotos/nebrija.webp" width={1040} height={660} sizes="(max-width:600px) 80vw, (max-width:900px) 50vw, 270px" alt="Jorge Lorenzo ante los alumnos de la Universidad Nebrija en Sport-Tech Labs" /></a><figcaption><a href="https://www.linkedin.com/posts/politaezcnicanebrija-universidadnebrija-sporttech-ugcPost-7462484107369971712-xhzn/?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAAAO2TicBgxtgaCMe9VT9fjA4DGRghmNqlIs" target="_blank" rel="noopener noreferrer">Universidad Nebrija ↗</a></figcaption></figure>
     </div><section className={css.reflexiones}>
       <h2>Reflexiones de estudiantes de la ETSII de la UPM</h2>
@@ -49,5 +49,5 @@ export default function Conferencias() {
         <blockquote>«En un equipo de alto rendimiento, el estándar no puede cambiar según el humor del líder o el resultado del último partido.»</blockquote>
       </div>
     </section><aside><p>Fundé <a href="https://basketouch.com/">Basketouch</a>, donde desarrollamos DrawSports y CutSports para entrenadores. He impartido formación en China y en universidades españolas.</p></aside>
-  </main><Footer /></>;
+  </main><Footer showRefunds={false} /></>;
 }
