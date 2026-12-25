@@ -1,0 +1,27 @@
+.jlLib{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.jlLib header,.jlLib .tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jlLib header>div{margin-right:auto}
+.jlLib h1{font-size:36px;font-weight:700;letter-spacing:-.03em}
+.jlLib small{font-size:11px;letter-spacing:.13em;color:var(--oro);font-weight:700}
+.jlLib p,.jlLib em{color:var(--texto-suave);font-size:13px;font-style:normal;display:block;margin:8px 0 15px}
+.jlLib [role=alert]{color:#ffcb88}
+.jlLib :is(button,input,select){background:#14171c;border:1px solid var(--borde);padding:10px 14px;border-radius:9px;color:inherit;font:inherit;max-width:100%;min-width:0}
+.jlLib button{cursor:pointer}
+.jlLib button:disabled{opacity:.48;cursor:default}
+.jlLib button:hover:not(:disabled),.jlLib button[aria-pressed=true],.jlLib .row[aria-expanded=true]{background:#252218;color:#e3c16a}
+.jlLib button.gold,.jlLib button.btn-primary{background:var(--oro);color:#101010;font-weight:650}
+.jlLib .shelf{display:grid;grid-template-columns:235px minmax(0,1fr);gap:26px;margin-top:24px}
+.jlLib aside{padding:16px 10px;background:#111419;border:1px solid var(--borde);border-radius:14px;align-self:start}
+.jlLib aside small{display:block;margin:0 12px 12px}
+.jlLib aside button,.jlLib .row{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;gap:12px;border:0;background:transparent}
+.jlLib aside button{font-size:14px;padding:12px}
+.jlLib .link,.jlLib a,.jlLib b{color:var(--oro)}
+.jlLib a:hover{text-decoration:underline}
+.jlLib .tools input{flex:1;min-width:min(220px,100%)}
+.jlLib article{border-top:1px solid var(--borde)}
+.jlLib .row{padding:17px 12px}
+.jlLib .row em{margin:4px 0 0}
+.jlLib b{white-space:nowrap;font-size:13px}
+.jlLib .detail{padding:18px;background:#111419;display:grid;gap:11px;border-radius:10px;margin-bottom:12px;font-size:14px;grid-template-columns:minmax(0,1fr)}
+.jlLib .detail p{margin:0 0 6px}
+@media(max-width:950px){.jlLib .shelf{grid-template-columns:minmax(0,1fr);gap:16px}.jlLib aside{display:flex;flex-wrap:wrap;gap:4px}.jlLib aside button{width:auto;padding:8px}.jlLib aside small{width:100%}.jlLib header>div{width:100%}}

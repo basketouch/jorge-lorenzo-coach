@@ -1,36 +1,96 @@
 "use client";
-import {useState} from "react";
-import {videoAction} from "./BunnyUpload";
+import {useState,useTransition} from "react";
+import {useRouter} from "next/navigation";
+import type {Catalog} from "@/lib/bunny-catalog";
+import {saveFolder} from "./actions";
+import BunnyUpload,{videoAction} from "./BunnyUpload";
+import "./library.css";
 
-type Video={title:string;video_id:string;purpose:string;ready_at:string|null;published_at:string|null;library_id:string};
-export default function Library({videos,live}:{videos:Video[];live:string|null}) {
-  const [message,setMessage]=useState("");
+const clean=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+export default function Library({data}:{data:Catalog}){
+  const {videos,folders,live,library,hubDown,incomplete}=data;
+  const [query,search]=useState("");
+  const [folder,choose]=useState("*");
+  const [filter,setFilter]=useState("all");
+  const [open,expand]=useState("");
+  const [target,setTarget]=useState("");
+  const [upload,setUpload]=useState(false);
   const [busy,setBusy]=useState(false);
-  async function act(id:string,publish=false){
-    if(publish&&!confirm("¿Mostrar este vídeo en la página pública del análisis? El correo comercial seguirá sin enviarse."))return;
+  const [message,setMessage]=useState("");
+  const [pending,start]=useTransition();
+  const router=useRouter();
+  const refresh=()=>start(()=>router.refresh());
+  const locked=busy||pending;
+  const current=folders.find(f=>f.guid===folder);
+  const name=(id:string)=>id?folders.find(f=>f.guid===id)?.name||"Carpeta desconocida":"Sin carpeta";
+  const shown=videos.filter(v=>(folder==="*"||folder===v.folder)&&
+    (filter==="all"||(filter==="none"?!v.uses.length:filter==="used"?v.uses.length:!v.ready))&&
+    clean([v.title,v.id,name(v.folder),...v.uses.map(u=>u.label)].join(" ")).includes(clean(query.trim())));
+  async function change(action:string,id="",previous="",value=""){
+    if(action!=="move"){
+      value=prompt(action==="create"?"Nombre de la nueva carpeta en Bunny":"Cambiar nombre en Bunny",previous)?.trim()||"";
+      if(!value||value===previous)return;
+      if(value.length>120||folders.some(f=>f.guid!==id&&clean(f.name)===clean(value)))return setMessage("Usa un nombre único de hasta 120 caracteres.");
+      if(action==="rename"&&!confirm("¿Renombrar «"+previous+"» como «"+value+"» en Bunny?"))return;
+    }
     setBusy(true);
-    try {
-      const result=await videoAction(publish?"publish":"status",{id});
-      if(result.ready) location.reload();
-      else setMessage(result.failed?"Bunny no ha podido procesar el archivo.":"El vídeo aún no está listo. Procesado al "+result.progress+" %.");
-    } catch(e) {setMessage(e instanceof Error?e.message:"Vuelve a intentarlo.")}
-    finally {setBusy(false)}
+    try{
+      if(!await saveFolder(action,id,value,previous))throw Error();
+      setMessage(action==="move"?"Vídeo movido a "+name(value):"Carpeta guardada en Bunny.");
+      if(action==="move"){choose(value);setTarget("")}
+    }catch{setMessage("No se pudo confirmar el cambio. Comprueba el catálogo antes de repetirlo.")}
+    finally{refresh();setBusy(false)}
   }
-  return <div>
-    <p role="status">{message}</p>
-    {videos.map(v=>{
-      const id=v.video_id, campaign=v.purpose==="scouting-example";
-      return <article key={id} style={{borderBottom:"1px solid var(--borde)",paddingBlock:18}}>
-        <strong>{v.title}</strong>
-        <p style={{fontSize:13,marginBlock:6,color:"var(--texto-suave)"}}>{campaign?"Scouting · 3 de enero":v.purpose==="lesson"?"Lección":"Biblioteca"} · {id===live?"Publicado en el análisis":v.ready_at?"Listo":"Pendiente de verificar"}</p>
-        <div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:14}}>
-          {!v.ready_at?<button className="bu-link" disabled={busy} onClick={()=>act(id)}>Comprobar procesado</button>:<>
-            <a className="bu-link" href={campaign?"/analisis/del-video-al-entrenamiento?preview=1&video="+id:`https://iframe.mediadelivery.net/embed/${v.library_id}/${id}?autoplay=false`} target="_blank" rel="noreferrer">Previsualizar</a>
-            <button className="bu-link" onClick={async()=>{await navigator.clipboard.writeText(id);setMessage("Identificador de Bunny copiado.")}}>Copiar ID</button>
-            {campaign&&id!==live&&<button className="bu-link" disabled={busy} onClick={()=>act(id,true)}>Publicar en la página del análisis</button>}
-          </>}
-        </div>
-      </article>
-    })}
-  </div>;
+  async function act(id:string,publish=false){
+    if(publish&&!confirm("¿Publicar el vídeo en la página del análisis? El correo comercial seguirá sin enviarse."))return;
+    setBusy(true);
+    try{
+      const result=await videoAction(publish?"publish":"status",{id});
+      setMessage(result.ready?(publish?"Vídeo publicado.":"Vídeo listo."):"Bunny aún no confirma la reproducción.");
+      refresh();
+    }catch{setMessage("No se pudo completar la operación.")}
+    finally{setBusy(false)}
+  }
+  return <section className="jlLib">
+    <header><div><small>BUNNY STREAM · {videos.length} VÍDEOS</small><h1>Vídeos</h1></div>
+      <button disabled={locked||upload} onClick={()=>{setMessage("");refresh()}}>{pending?"Consultando…":"Sincronizar"}</button>
+      <button className="gold" disabled={locked} onClick={()=>setUpload(!upload)}>{upload?"Cerrar formulario":"+ Subir vídeo"}</button>
+    </header>
+    {upload&&<BunnyUpload folders={folders} initialFolder={current?.guid} onBusy={setBusy}/>}
+    <p role="status">{message||"Última consulta · "+new Date(data.updated).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid"})+" Madrid"}</p>
+    {(hubDown||incomplete)&&<p role="alert">Usos incompletos · No se pudo consultar todo {hubDown?"Hub":""} {incomplete?"el catálogo de la web":""}. Sincroniza antes de mover vídeos.</p>}
+    <div className="shelf"><aside><small>CARPETAS</small>
+      {[{guid:"*",name:"Todos los vídeos"},...folders,{guid:"",name:"Sin carpeta"}].map(f=><button key={f.guid} aria-pressed={folder===f.guid} onClick={()=>{choose(f.guid);expand("");search("");setFilter("all")}}>
+        {f.name}<span>{videos.filter(v=>f.guid==="*"||v.folder===f.guid).length}</span></button>)}
+      <button className="link" disabled={locked||upload} onClick={()=>change("create")}>+ Nueva carpeta</button>
+      {current&&<button className="link" disabled={locked||upload} onClick={()=>change("rename",current.guid,current.name)}>Renombrar carpeta actual</button>}
+    </aside>
+    <div className="results">
+      <div className="tools"><input type="search" aria-label="Buscar vídeo" placeholder="Buscar por vídeo, curso o uso…" value={query} onChange={e=>search(e.target.value)}/>
+      <select aria-label="Filtrar vídeos" value={filter} onChange={e=>setFilter(e.target.value)}>
+        <option value="all">Todos los estados</option><option value="used">Con usos</option><option value="none">Sin usos detectados</option><option value="pending">Pendientes o fallidos</option>
+      </select></div>
+      <p>{shown.length} de {videos.length} vídeos · Selecciona un título para ver dónde se utiliza.</p>
+      {shown.map(v=><article key={v.id}>
+        <button className="row" aria-expanded={open===v.id} onClick={()=>{expand(open===v.id?"":v.id);setTarget("")}}>
+          <span><strong>{v.title}</strong><em>{name(v.folder)} · {Math.floor(v.seconds/60)}:{String(v.seconds%60).padStart(2,"0")} · {v.ready?"Listo":v.failed?"Error":"Pendiente"}</em></span>
+          <b>{v.uses.length} {v.uses.length===1?"uso":"usos"} {open===v.id?"−":"+"}</b>
+        </button>
+        {open===v.id&&<div className="detail"><strong>Dónde se utiliza</strong>
+          {v.uses.map(u=>u.url?<a key={u.url+u.label} href={u.url} target="_blank" rel="noreferrer">{u.label} ↗</a>:<span key={u.label}>{u.label}</span>)}
+          {!v.uses.length&&<p>Sin usos detectados en las fuentes consultadas.</p>}
+          <p>Incluye lecciones, vistas previas, páginas registradas, comunidad y referencias por ID en correos y campañas de Jorge Lorenzo en Hub. Los enlaces indirectos o externos pueden no aparecer.</p>
+          <div className="tools">
+            {v.ready&&<a href={"https://iframe.mediadelivery.net/embed/"+library+"/"+v.id+"?autoplay=false"} target="_blank" rel="noreferrer">Previsualizar ↗</a>}
+            <button onClick={async()=>{try{await navigator.clipboard.writeText(v.id);setMessage("ID copiado.")}catch{setMessage(v.id)}}}>Copiar ID</button>
+            {v.check&&<button disabled={locked} onClick={()=>act(v.id)}>Comprobar procesado</button>}
+            {v.campaign&&v.ready&&!v.check&&live!==v.id&&<button disabled={locked} onClick={()=>act(v.id,true)}>Publicar en la página del análisis</button>}
+          </div>
+          <div className="tools"><select aria-label="Carpeta de destino" value={target} onChange={e=>setTarget(e.target.value)}>
+            <option value="">Selecciona otra carpeta</option>{folders.filter(f=>f.guid!==v.folder).map(f=><option value={f.guid} key={f.guid}>{f.name}</option>)}</select>
+            <button disabled={!target||locked||hubDown||incomplete||upload} onClick={()=>{if(confirm("¿Mover «"+v.title+"» de «"+name(v.folder)+"» a «"+name(target)+"» en Bunny? Usos detectados: "+v.uses.length+"."))void change("move",v.id,v.folder,target)}}>Mover vídeo</button></div>
+        </div>}
+      </article>)}
+    </div></div>
+  </section>;
 }

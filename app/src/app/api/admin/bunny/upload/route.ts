@@ -10,7 +10,7 @@ export async function POST(request:Request) {
   try {
     if (body?.action==="create" && ["library","lesson","scouting-example"].includes(body.purpose)
       && typeof body.title==="string" && body.title.trim() && body.title.length<=150) {
-      return Response.json(await beginUpload(body.title.trim(),body.purpose,user.id),{headers:{"Cache-Control":"no-store"}});
+      return Response.json(await beginUpload(body.title.trim(),body.purpose,user.id,body.collectionId),{headers:{"Cache-Control":"no-store"}});
     }
     if (["status","publish"].includes(body?.action) && typeof body.id==="string" && uuid.test(body.id)) {
       const result=await checkVideo(body.id);

@@ -9,18 +9,19 @@ export function streamConfig() {
   if (!library || !/^\d+$/.test(library) || !key) throw Error("Bunny configuration unavailable");
   return {library,key};
 }
-async function bunny(path:string, title?:string) {
+async function bunny(path:string, title?:string,collectionId?:string) {
   const {library,key} = streamConfig();
   const res = await fetch("https://video.bunnycdn.com/library/"+library+"/videos"+path,{
     method:title ? "POST":"GET", headers:{AccessKey:key,Accept:"application/json","Content-Type":"application/json"},
-    body:title ? JSON.stringify({title}):undefined, cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)
+    body:title ? JSON.stringify({title,collectionId}):undefined, cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)
   });
   if (!res.ok) throw Error("Bunny request failed");
   return res.json();
 }
-export async function beginUpload(title:string,purpose:string,owner:string) {
+export async function beginUpload(title:string,purpose:string,owner:string,collectionId?:string) {
+  if(collectionId&&!uuid.test(collectionId))throw Error("Invalid folder");
   const {library,key} = streamConfig();
-  const {guid:id} = await bunny("",title);
+  const {guid:id} = await bunny("",title,collectionId||undefined);
   if (!uuid.test(id)) throw Error("Invalid Bunny ID");
   await createAdminClient().from("bunny_uploads").insert({
     video_id:id,library_id:library,title,purpose,created_by:owner
