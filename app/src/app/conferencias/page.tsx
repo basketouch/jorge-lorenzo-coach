@@ -11,7 +11,7 @@ export const metadata = {
 const services = [
   ["Conferencias y talleres", "¿Cómo comunicas a alguien que tendrá menos protagonismo? Trabajamos decisiones reales de la selección con tu equipo o tus alumnos, en persona o por videollamada.", "Proponer una charla", "Me gustaría organizar una sesión para…\nCiudad o modalidad online…\nFecha y público previsto…"],
   ["Mentoría para responsables de equipo", "Trae una conversación difícil o una decisión sobre tu equipo. En una sesión online revisamos tus opciones y preparamos el siguiente paso.", "Consultar disponibilidad", "Me gustaría trabajar contigo esta situación…"],
-  ["Asesoramiento para empresas", "Revisamos cómo trabaja tu equipo y elegimos un proceso concreto para mejorar. Por ejemplo, cómo automatizar un informe semanal o dónde puede ayudar la IA.", "Contarme tu proyecto", "En nuestra empresa dedicamos demasiado tiempo a…"],
+  ["Asesoramiento para empresas", "Acompaño a empresas y equipos directivos en la mejora de sus procesos de trabajo, la gestión del talento y la toma de decisiones. Combino mi experiencia en el deporte de alto rendimiento con el desarrollo de soluciones tecnológicas propias, la automatización y la aplicación estratégica de la inteligencia artificial.", "Cuéntame tu proyecto", "En nuestra empresa dedicamos demasiado tiempo a…"],
 ];
 
 export default function Conferencias() {
