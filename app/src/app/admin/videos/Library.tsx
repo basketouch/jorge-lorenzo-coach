@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import type {Catalog} from "@/lib/bunny-catalog";
 import {saveFolder} from "./actions";
 import BunnyUpload,{videoAction} from "./BunnyUpload";
+import FolderPanel from "./FolderPanel";
 import "./library.css";
 
 const clean=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -25,6 +26,9 @@ export default function Library({data,course}:{data:Catalog;course?:{id:number;f
   const name=(id:string)=>id?folders.find(f=>f.guid===id)?.name||"Carpeta desconocida":"Sin carpeta";
   const belongs=(v:Catalog["videos"][number])=>!!course&&
     ((!!course.folder&&v.folder===course.folder)||v.uses.some(u=>u.url==="/admin/cursos/"+course.id));
+  const counts=new Map<string,number>([["*",videos.length]]);
+  for(const video of videos)counts.set(video.folder,(counts.get(video.folder)??0)+1);
+  if(course)counts.set("course",videos.filter(belongs).length);
   const shown=videos.filter(v=>(folder==="*"||folder===v.folder||(folder==="course"&&belongs(v)))&&
     (filter==="all"||(filter==="none"?!v.uses.length:filter==="used"?v.uses.length:!v.ready))&&
     clean([v.title,v.id,name(v.folder),...v.uses.map(u=>u.label)].join(" ")).includes(clean(query.trim())));
@@ -65,13 +69,11 @@ export default function Library({data,course}:{data:Catalog;course?:{id:number;f
     {upload&&<BunnyUpload course={course} folders={folders} initialFolder={current?.guid} onBusy={busy=>{setBusy(busy);if(!busy&&course)refresh()}}/>}
     <p role="status">{message||"Última consulta · "+new Date(data.updated).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid"})+" Madrid"}</p>
     {(hubDown||incomplete)&&<p role="alert">Usos incompletos · No se pudo consultar todo {hubDown?"Hub":""} {incomplete?"el catálogo de la web":""}. Sincroniza antes de mover vídeos.</p>}
-    <div className="shelf"><aside><small>CARPETAS</small>
-      {course&&<button aria-pressed={folder==="course"} onClick={()=>{choose("course");expand("");search("");setFilter("all")}}>Vídeos del curso<span>{videos.filter(belongs).length}</span></button>}
-      {[{guid:"*",name:"Todos los vídeos"},...folders,{guid:"",name:"Sin carpeta"}].map(f=><button key={f.guid} aria-pressed={folder===f.guid} onClick={()=>{choose(f.guid);expand("");search("");setFilter("all")}}>
-        {f.name}<span>{videos.filter(v=>f.guid==="*"||v.folder===f.guid).length}</span></button>)}
-      <button className="link" disabled={locked||upload} onClick={()=>change("create")}>+ Nueva carpeta</button>
-      {current&&<button className="link" disabled={locked||upload} onClick={()=>change("rename",current.guid,current.name)}>Renombrar carpeta actual</button>}
-    </aside>
+    <div className="shelf">
+    <FolderPanel folders={folders} counts={counts} selected={folder} disabled={locked||upload}
+      onSelect={id=>{choose(id);expand("");search("");setFilter("all")}}
+      onCreate={()=>change("create")}
+      onRename={()=>{if(current)void change("rename",current.guid,current.name)}}/>
     <div className="results">
       <div className="tools"><input type="search" aria-label="Buscar vídeo" placeholder="Buscar por vídeo, curso o uso…" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Filtrar vídeos" value={filter} onChange={e=>setFilter(e.target.value)}>
