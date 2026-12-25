@@ -1,0 +1,39 @@
+body:has(.jl-luka){margin:0;background:#0a0a0a}
+.jl-luka{--gold:#e2c06e;max-width:1180px;margin:auto;padding:0 5%;font:16px/1.5 "Helvetica Neue",Arial,sans-serif;color:#fafafa;box-sizing:content-box}
+.jl-luka *{box-sizing:border-box}
+.jl-luka a{color:inherit;text-decoration:none}
+.jl-luka a:hover{text-decoration:underline}
+.jl-luka header,.jl-luka footer,.jl-luka .caption{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.jl-luka header,.jl-luka footer{padding:22px 0;border-bottom:1px solid #303030}
+.jl-luka .brand{font-size:23px;font-weight:800;letter-spacing:-1px}
+.jl-luka span,.jl-luka small,.jl-luka strong,.jl-luka .drill a{color:var(--gold)}
+.jl-luka small{font:bold 12px/1.5 Arial;letter-spacing:2px;text-transform:uppercase}
+.jl-luka section{padding:clamp(44px,6vw,88px) 0;border-bottom:1px solid #303030}
+.jl-luka .jl-preview,.jl-luka .luka-hero,.jl-luka .lesson,.jl-luka .drill{display:grid;grid-template-columns:42fr 52fr;align-items:center;gap:6%}
+.jl-luka h1,.jl-luka h2{color:white;font-weight:800;line-height:1.04;letter-spacing:-.05em;margin:18px 0;text-align:left}
+.jl-luka h1{font-size:clamp(48px,6vw,82px)}
+.jl-luka h2{font-size:clamp(34px,3.6vw,48px)}
+.jl-luka p{color:#c3c4c6;font-size:18px;line-height:1.55;margin:16px 0 26px}
+.jl-luka .gold{display:inline-block;background:var(--gold);color:#111;font-weight:700;padding:15px 22px;border-radius:6px}
+.jl-luka .fine,.jl-luka .caption,.jl-luka footer{color:#aaa;font-size:13px;margin-top:12px}
+.jl-luka summary,.jl-luka .times div{padding:20px 0;list-style:none;border-bottom:1px solid #383838;font-size:clamp(17px,1.6vw,22px);font-weight:bold}
+.jl-luka summary{cursor:pointer}
+.jl-luka summary::-webkit-details-marker{display:none}
+.jl-luka summary span,.jl-luka strong{display:inline-block;width:16%;font-size:16px}
+.jl-luka summary:after{content:'+';float:right;color:var(--gold)}
+.jl-luka details[open] summary:after{content:'−'}
+ .jl-luka .jl-club{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.jl-luka .jl-week{padding:clamp(20px,3vw,40px);background:#16191f;border-top:3px solid var(--gold)}
+.jl-luka dl{margin:24px 0}
+.jl-luka dt{font-weight:bold;margin-top:18px}
+.jl-luka dd{margin:4px 0 0;color:#cbced3}
+.jl-luka .jl-week a{color:var(--gold);font-weight:bold}
+.jl-luka .jl-signature{max-width:760px;padding:40px 0;border:0}
+.jl-luka .jl-signature h2{font-size:28px}
+.jl-luka .jl-signature a{color:#ccc;font-size:15px;text-decoration:underline}
+.jl-luka .fine a{font-size:15px;color:#ddd}
+@media(max-width:800px){.jl-luka .jl-club{grid-template-columns:1fr;gap:32px}}
+@media(max-width:800px){.jl-luka .jl-preview,.jl-luka .luka-hero,.jl-luka .lesson,.jl-luka .drill{grid-template-columns:1fr;gap:28px}.jl-luka h1{font-size:clamp(48px,12vw,70px)}.jl-luka p{font-size:16px}.jl-luka .gold{padding:14px 15px}.jl-luka strong{width:22%}}
+.jl-luka .jl-player{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:10px;background:#111}
+.jl-luka .jl-preview a{color:var(--gold)}
+.jl-luka .drill a{color:#ddd;font-size:15px}

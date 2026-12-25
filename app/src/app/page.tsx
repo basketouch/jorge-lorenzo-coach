@@ -215,16 +215,16 @@ export default async function Home() {
             </div>
             <div className="tier-card">
               <p className="tier-nivel">VIP</p>
-              <p className="tier-nombre">Análisis Personalizado</p>
-              <div className="tier-precio">117€ <span>/mes</span></div>
-              <p className="tier-precio-anual">$129/mes · Plazas limitadas</p>
-              <p className="tier-desc">Análisis detallado de tus partidos y sesiones con feedback directo sobre tu sistema de juego.</p>
+              <p className="tier-nombre">Sesiones individuales</p>
+              <div className="tier-precio">$75 <span>/mes</span></div>
+              <p className="tier-precio-anual">o $750/año</p>
+              <p className="tier-desc">Trabajamos juntos sobre situaciones reales de tu equipo.</p>
               <ul className="tier-lista">
                 <li>Todo lo del plan Premium</li>
-                <li>3 análisis de vídeo al mes · tus partidos y entrenamientos</li>
-                <li>Feedback escrito y en vídeo sobre tus decisiones tácticas</li>
+                <li>3 sesiones individuales al mes · 45 min</li>
+                <li>Te ayudo a leer tus partidos y tomar mejores decisiones</li>
                 <li>Prioridad total en respuestas</li>
-                <li>Archivo completo del Laboratorio al final de temporada*</li>
+                <li>Archivo completo del Laboratorio al final de temporada</li>
                 <li>Plazas limitadas</li>
               </ul>
               <a href="https://www.skool.com/jorge-lorenzo-coach/plans" target="_blank" rel="noopener noreferrer" className="tier-cta tier-cta-secondary">Entrar en VIP</a>
