@@ -18,7 +18,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json();
   const admin = createAdminClient();
 
-  await admin.from("lecciones_curso").update(body).eq("id", parseInt(id));
+  const { error } = await admin.from("lecciones_curso").update(body).eq("id", parseInt(id)).select("id").single();
+  if (error) return NextResponse.json({error:"No se pudo guardar la lección."},{status:500});
 
   return NextResponse.json({ ok: true });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import BunnyUpload from "../videos/BunnyUpload";
 import { useState } from "react";
 
 interface Leccion {
@@ -14,6 +15,7 @@ interface Leccion {
 export default function LeccionEditor({ leccion, cursoSlug }: { leccion: Leccion; cursoSlug: string }) {
   const [editando, setEditando] = useState(false);
   const [data, setData] = useState(leccion);
+  const [uploading,setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [eliminando, setEliminando] = useState(false);
@@ -34,7 +36,7 @@ export default function LeccionEditor({ leccion, cursoSlug }: { leccion: Leccion
 
   async function guardar() {
     setLoading(true);
-    await fetch(`/api/admin/leccion/${data.id}`, {
+    const result = await fetch(`/api/admin/leccion/${data.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -45,6 +47,7 @@ export default function LeccionEditor({ leccion, cursoSlug }: { leccion: Leccion
       }),
     });
     setLoading(false);
+    if (!result.ok) { alert("No se pudo guardar la lección. El vídeo sigue en la biblioteca."); return; }
     setEditando(false);
   }
 
@@ -80,6 +83,7 @@ export default function LeccionEditor({ leccion, cursoSlug }: { leccion: Leccion
 
   return (
     <div style={{ padding: "12px 0", borderBottom: "1px solid var(--borde)" }}>
+      <BunnyUpload lessonTitle={data.titulo} onBusy={setUploading} onReady={id=>setData(current=>({...current,video_id:id}))}/>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
         <input value={data.titulo} onChange={(e) => setData({ ...data, titulo: e.target.value })}
           placeholder="Título" style={{ ...inputStyle, width: 220, flexShrink: 0 }} />
@@ -92,10 +96,10 @@ export default function LeccionEditor({ leccion, cursoSlug }: { leccion: Leccion
           </label>
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto", paddingTop: 2 }}>
-          <button onClick={() => setEditando(false)} style={{ fontSize: 12, color: "var(--texto-suave)", background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
+          <button onClick={() => {setUploading(false);setData(leccion);setEditando(false)}} style={{ fontSize: 12, color: "var(--texto-suave)", background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
             Cancelar
           </button>
-          <button onClick={guardar} disabled={loading} className="btn-primary" style={{ fontSize: 12, padding: "6px 14px", border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
+          <button onClick={guardar} disabled={loading || uploading} className="btn-primary" style={{ fontSize: 12, padding: "6px 14px", border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
             {loading ? "..." : "Guardar"}
           </button>
         </div>

@@ -8,6 +8,7 @@ const navLinks = [
   { href: "/admin", label: "Dashboard", icon: "◉" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "👥" },
   { href: "/admin/cursos", label: "Contenido", icon: "📚" },
+  { href: "/admin/videos", label: "Vídeos", icon: "▶" },
   { href: "/admin/directos", label: "Directos", icon: "◉" },
   { href: "/admin/mentorias", label: "Mentorías", icon: "◷" },
   { href: "/admin/ventas", label: "Ventas", icon: "💳" },

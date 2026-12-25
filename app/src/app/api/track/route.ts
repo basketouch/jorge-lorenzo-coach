@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     if ((analysis || attribution?.utm_campaign) && await isInternalTest()) return NextResponse.json({ ok: true, skipped: "prueba interna" });
   }
   if (analysis) {
-    const id = analysisVideoId();
+    const id = await analysisVideoId();
     if (!id) return NextResponse.json({ ok: true });
     const video = body.event_name === "video_progress";
     const click = body.event_name === "cta_clicked";
