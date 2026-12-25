@@ -37,16 +37,20 @@ export async function checkVideo(id:string) {
     .eq("video_id",id).eq("library_id",library).single().throwOnError();
   const video=await bunny("/"+id);
   if (video.guid!==id) throw Error("Invalid Bunny response");
-  const ready=video.status===3 && video.length>0 && video.encodeProgress===100;
-  if (!ready && video.encodeProgress >= 100) {
-    console.info("Bunny processing check", JSON.stringify({
-      status:video.status, duration:video.length, progress:video.encodeProgress,
-      resolutions:video.availableResolutions, bytes:video.storageSize
-    }));
-  }
+  const ready=isBunnyPlayable(video);
   if (ready && !row.ready_at) {
     await db.from("bunny_uploads").update({ready_at:new Date().toISOString()})
       .eq("video_id",id).is("ready_at",null).throwOnError();
   }
   return {id,library,purpose:row.purpose,ready,failed:[5,8].includes(video.status),progress:video.encodeProgress};
+}
+
+// Status 4 can persist after encoding. Require an actual rendition at 100%.
+export function isBunnyPlayable(video: {
+  status:number; length:number; encodeProgress:number; availableResolutions?:string;
+}) {
+  if (!Number.isFinite(video.length) || video.length <= 0 || video.encodeProgress !== 100) return false;
+  return video.status === 3 || (video.status === 4 &&
+    typeof video.availableResolutions === "string" &&
+    video.availableResolutions.split(",").some(r => /^[1-9][0-9]*p$/.test(r.trim())));
 }

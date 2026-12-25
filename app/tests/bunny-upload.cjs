@@ -25,6 +25,11 @@ new Function("exports","require","process","fetch",code)(exportsForTest,k=>k==="
    assert.equal(v.failed,[5,8].includes(status));
  }
  assert.equal(db.change,undefined);
+ const sample={status:4,length:31,encodeProgress:100,availableResolutions:"480p,720p,240p,1080p,360p"};
+ assert.equal(exportsForTest.isBunnyPlayable(sample),true);
+ for(const change of [{length:0},{encodeProgress:99},{availableResolutions:""},{status:5},{status:2}]){
+   assert.equal(exportsForTest.isBunnyPlayable({...sample,...change}),false);
+ }
  status=3;
  assert.equal((await exportsForTest.checkVideo(id)).ready,true);
  assert.ok(db.change.ready_at);

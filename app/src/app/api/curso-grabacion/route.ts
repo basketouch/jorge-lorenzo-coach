@@ -1,3 +1,4 @@
+import {isBunnyPlayable} from "@/lib/bunny-upload";
 import { createAdminClient } from "@/lib/supabase-admin";
 
 // Hub asks about a lesson, never a caller-supplied Bunny URL or video.
@@ -20,5 +21,5 @@ export async function POST(request: Request) {
   });
   if (!res.ok) return Response.json({ready:false},{status:503});
   const video = await res.json();
-  return Response.json({ready:video.guid===id && video.status===3 && video.length>0 && video.encodeProgress===100});
+  return Response.json({ready:video.guid===id && isBunnyPlayable(video)});
 }
