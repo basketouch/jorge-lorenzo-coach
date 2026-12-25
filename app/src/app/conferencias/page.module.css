@@ -12,9 +12,11 @@
 .page .button{margin-top:24px;padding-inline:clamp(14px,3vw,36px);text-align:center}
 .page section{padding:0;scroll-margin-top:94px}
 .page h2{font-weight:800;margin:48px 0 20px;font-size:clamp(29px,3vw,40px);line-height:1.15;letter-spacing:-.035em}
-.page article{display:grid;grid-template-columns:26% 1fr 21%;gap:24px;padding:24px 0;border-top:1px solid var(--borde);align-items:center}
+.page article{display:grid;grid-template-columns:26% minmax(0,1fr) clamp(190px,19vw,216px);gap:24px;padding:24px 0;border-top:1px solid var(--borde);align-items:center}
 .page h3{font-weight:700;font-size:23px;line-height:1.2}
 .page article a{text-align:right}
+.page article p{text-wrap:pretty}
+@media(min-width:761px){.page article{min-height:132px}.page article h3{text-wrap:balance}}
 .page aside{border-top:1px solid var(--borde);padding-top:26px}
 .page aside p{max-width:880px;margin-bottom:12px}
 @media(max-width:760px){
