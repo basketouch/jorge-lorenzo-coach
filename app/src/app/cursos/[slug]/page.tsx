@@ -132,7 +132,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
       {/* HERO */}
       <div style={{ paddingTop: 64, background: "var(--oscuro)", borderBottom: "1px solid var(--borde)" }}>
         <div data-opening={access.allowed?"general":"restricted"} data-course={slug} className="container" style={{ maxWidth: 1140, paddingTop: 30, paddingBottom: 36 }}>
-          {!access.allowed&&!tieneAcceso&&<p role="status">Inscripción restringida. Si tienes acceso anticipado, abre el enlace de tu correo.</p>}
+          {!access.allowed&&!tieneAcceso&&<p role="status">Inscripción restringida. Abre tu invitación por correo o <a style={{color:"var(--oro-claro)"}} href={`/skool/${slug}`}>verifica tu membresía de pago en Skool</a>.</p>}
           <a href="/cursos" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
             ← Todos los cursos
           </a>
