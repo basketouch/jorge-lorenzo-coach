@@ -2,10 +2,11 @@ import {openingAccess} from "@/lib/course-opening";
 import { scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { SCOUTING_ID, SCOUTING_SLUG, scoutingOffer } from "@/lib/scouting-payment-links";
+import { SCOUTING_ID, SCOUTING_SLUG, checkoutForInvite, scoutingOffer } from "@/lib/scouting-payment-links";
 
 export const dynamic = "force-dynamic";
-export async function GET(req: NextRequest) {
+export async function POST(req: NextRequest) {
+  if(req.headers.get("origin")!==req.nextUrl.origin&&req.headers.get("origin")!=="https://www.jorgelorenzo.coach")return new Response(null,{status:403});
   const page = new URL("/cursos/" + SCOUTING_SLUG, req.url);
   const ref = req.nextUrl.searchParams.get("ref");
   const tags = scoutingAttribution(ref);
@@ -23,13 +24,16 @@ export async function GET(req: NextRequest) {
     if (!open) return back();
     const access=await openingAccess(SCOUTING_SLUG);
     if(!access.allowed)return back();
-    const offer = await scoutingOffer();
+    const offer = await scoutingOffer(access.priority,access.invitation);
     if(access.priority&&offer.estado==="disponible"&&offer.precio!==9999)return back();
     // Si cambia el precio, volver a la ficha para que el cliente confirme el nuevo importe.
     if (offer.estado !== "disponible" || String(offer.precio) !== req.nextUrl.searchParams.get("price")) return back();
-    const checkout = new URL(offer.url);
-    if(access.email)checkout.searchParams.set("locked_prefilled_email",access.email);
-    if(ref && tags.utm_campaign) checkout.searchParams.set("client_reference_id",ref);
+    const target=access.priority
+      ?access.invitation&&await checkoutForInvite(access.invitation,ref&&tags.utm_campaign?ref:undefined)
+      :offer.url;
+    if(!target)return back();
+    const checkout=new URL(target);
+    if(!access.priority&&ref && tags.utm_campaign) checkout.searchParams.set("client_reference_id",ref);
     const response = NextResponse.redirect(checkout, 303);
     response.headers.set("Cache-Control", "no-store");
     return response;

@@ -76,7 +76,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
 
   // Precios: usar campos específicos si existen, si no caer a precio base
   const esScouting = curso.id === SCOUTING_ID || slug === SCOUTING_SLUG;
-  const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer() : null;
+  const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer(access.priority,"invitation" in access?access.invitation:undefined) : null;
   const ofertaScouting=access.priority&&currentOffer?.estado==="disponible"&&currentOffer.precio!==9999?{estado:"agotado" as const}:currentOffer;
   const webPrecio = ofertaScouting?.estado === "disponible" ? ofertaScouting.precio : (curso.web_precio ?? curso.precio);
   const webPrecioOrig = curso.web_precio_original ?? null;
