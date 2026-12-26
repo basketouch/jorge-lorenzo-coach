@@ -6,6 +6,7 @@ import {registerHooks} from "node:module";
 const fixture={calls:[],price:"price_lab",outbox:true,dispatch:true,existing:true,event:null};
 globalThis.__courseWebhookFixture=fixture;
 const stubs={
+  "@/lib/scouting-source":"export const scoutingAttribution=()=>({});",
   "next/server":"export const NextResponse={json:(body,options={})=>({body,status:options.status??200})}; export const NextRequest=class {}",
   "stripe":"const f=globalThis.__courseWebhookFixture; export default class Stripe {webhooks={constructEvent:()=>f.event}; checkout={sessions:{listLineItems:async()=>({data:[{quantity:1,price:{id:f.price}}],has_more:false})}}}",
   "@/lib/supabase-admin":`const f=globalThis.__courseWebhookFixture;

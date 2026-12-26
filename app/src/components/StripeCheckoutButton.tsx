@@ -65,9 +65,8 @@ export default function StripeCheckoutButton({
 // Mantiene la navegación nativa, incluso sin JS. El clic no acredita que Stripe haya cargado.
 export function CoursePurchaseLink({href, children}: {href: string; children: React.ReactNode}) {
   return (
-    <a className="btn-primary" style={{display:"block",textAlign:"center",padding:"12px 4px",fontSize:13}}
-      href={href} onClick={() => trackWeb("cta_clicked", {cta_name: "course_buy"})}>
+    <form method="post" action={href}><button type="submit" className="btn-primary" style={{display:"block",width:"100%",textAlign:"center",padding:"12px 4px",fontSize:13}} onClick={() => trackWeb("cta_clicked", {cta_name: "course_buy"})}>
       {children}
-    </a>
+    </button></form>
   );
 }

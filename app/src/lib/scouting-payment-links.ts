@@ -1,4 +1,6 @@
 import Stripe from "stripe";
+import {createAdminClient} from "@/lib/supabase-admin";
+import {inventory,privateCheckout,confirmPrivateSeat} from "./scouting-private";
 
 export const SCOUTING_ID = 6;
 export const SCOUTING_SLUG = "scouting-del-analisis-al-plan-de-partido";
@@ -63,39 +65,65 @@ async function paidCount(stripe: Stripe, linkId: string) {
   return sessions.data.filter(s => s.payment_status === "paid").length;
 }
 
-// Stripe controla el límite de pagos. La web únicamente muestra el tramo disponible.
-// Un enlace pausado a mano antes de completar su cupo NO abre el siguiente tramo.
-export async function scoutingOffer(): Promise<Offer> {
-  const [early, regular] = tramos();
-  // El operador solo habilita esta variable tras activar y probar la bienvenida en Hub.
-  if (process.env.SCOUTING_HUB_WELCOME_READY !== "1") return { estado: "cerrado" };
-  if (!process.env.STRIPE_SECRET_KEY || !early.linkId || !regular.linkId || early.linkId === regular.linkId) return { estado: "cerrado" };
-  try {
-    const stripe = getStripe();
-    const [a,b] = await Promise.all([checkedLink(stripe,early), checkedLink(stripe,regular)]);
-    if (a.active) return { estado: "disponible", precio: early.price, url: a.url };
-    if (await paidCount(stripe,a.id) < early.limit) return { estado: "cerrado" };
-    if (b.active) return { estado: "disponible", precio: regular.price, url: b.url };
-    return { estado: await paidCount(stripe,b.id) >= regular.limit ? "agotado" : "cerrado" };
-  } catch (error) {
-    console.error("No se pudo verificar disponibilidad de scouting", error);
-    return { estado: "cerrado" };
+// One-time retirement is restricted to the known live link while the course is still hidden.
+export async function protectScouting(){
+  const stripe=getStripe(),[early]=tramos();
+  const link=await checkedLink(stripe,early);
+  if(!link.livemode||link.id!==liveLinks[0]||early.priceId!==livePrices[0])throw Error("Enlace inesperado");
+  if(await paidCount(stripe,link.id))throw Error("Revisar pagos anteriores");
+  const db=createAdminClient();
+  const {data:plan}=await db.from("course_openings").select("phase").eq("slug",SCOUTING_SLUG).single().throwOnError();
+  if(plan?.phase==="waiting"&&process.env.VERCEL_ENV==="production"){
+    const {data:c}=await db.from("cursos").select("activo,en_venta").eq("id",SCOUTING_ID).single().throwOnError();
+    if(c&&!c.activo&&!c.en_venta){
+      if(link.active)await stripe.paymentLinks.update(link.id,{active:false});
+      for await(const session of stripe.checkout.sessions.list({payment_link:link.id,status:"open",limit:100})){
+        await stripe.checkout.sessions.expire(session.id);
+      }
+    }
   }
+  const check=await stripe.paymentLinks.retrieve(link.id);
+  const open=await stripe.checkout.sessions.list({payment_link:link.id,status:"open",limit:1});
+  if(check.active||open.data.length||await paidCount(stripe,link.id))throw Error("Enlace anterior sin cerrar");
+  const price=await stripe.prices.retrieve(early.priceId,{expand:["product"]});
+  if(!price.active||price.unit_amount!==9999||price.currency!=="eur"||typeof price.product==="string"||
+      price.product.deleted||!price.product.active)throw Error("Precio privado inactivo");
+  return (await inventory(stripe)).length;
 }
 
-export function scoutingSession(session: Stripe.Checkout.Session) {
-  const id = typeof session.payment_link === "string" ? session.payment_link : session.payment_link?.id;
-  return id ? tramos().find(t => t.linkId === id) : undefined;
+export async function scoutingOffer(priority=false,invitation?:string):Promise<Offer>{
+  if(process.env.SCOUTING_HUB_WELCOME_READY!=="1")return {estado:"cerrado"};
+  const stripe=getStripe(),[early,regular]=tramos();
+  try{
+    if(priority){
+      const link=await checkedLink(stripe,early);
+      if(link.active)return {estado:"cerrado"};
+      const rows=await inventory(stripe);
+      const own=rows.find(row=>row.invitation===invitation);
+      if(own?.paid_at||(!own&&rows.length>=10))return {estado:"agotado"};
+      return {estado:"disponible",precio:early.price,url:""};
+    }
+    const link=await checkedLink(stripe,regular);
+    if(link.active)return {estado:"disponible",precio:regular.price,url:link.url};
+    return {estado:await paidCount(stripe,link.id)>=regular.limit?"agotado":"cerrado"};
+  }catch{return {estado:"cerrado"}}
 }
-
-// La pertenencia al enlace configurado y el pago completo se verifican en servidor.
-export async function verifyScoutingPayment(session: Stripe.Checkout.Session) {
-  const t = scoutingSession(session);
-  if (!t || session.mode !== "payment" || session.status !== "complete" || session.payment_status !== "paid" ||
-      session.amount_total !== t.price || session.currency !== "eur") return false;
-  const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 2 });
-  return !items.has_more && items.data.length === 1 && items.data[0].quantity === 1 &&
-    items.data[0].price?.id === t.priceId;
+export function checkoutForInvite(token:string,ref?:string){
+  return privateCheckout(getStripe(),token,tramos()[0].priceId,SCOUTING_SLUG,ref);
+}
+export function scoutingSession(session:Stripe.Checkout.Session){
+  const id=typeof session.payment_link==="string"?session.payment_link:session.payment_link?.id;
+  const [early,regular]=tramos();
+  if(id)return id===regular.linkId?regular:undefined;
+  return session.metadata?.scouting_reservation&&session.metadata.slug===SCOUTING_SLUG?early:undefined;
+}
+export async function verifyScoutingPayment(session:Stripe.Checkout.Session){
+  const t=scoutingSession(session);
+  if(!t||session.mode!=="payment"||session.status!=="complete"||session.payment_status!=="paid"||
+      session.amount_total!==t.price||session.currency!=="eur")return false;
+  const items=await getStripe().checkout.sessions.listLineItems(session.id,{limit:2});
+  if(items.has_more||items.data.length!==1||items.data[0].quantity!==1||items.data[0].price?.id!==t.priceId)return false;
+  return t.limit===10?confirmPrivateSeat(session):true;
 }
 
 // Herramienta privada del curso: consulta sin modificar Stripe; no devuelve claves ni datos personales.
