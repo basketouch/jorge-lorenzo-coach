@@ -3,13 +3,13 @@ import {useState} from "react";
 import {videoAction} from "./videoAction";
 import "./hub-picker.css";
 
-type Item={id:string;name:string;project:string;language?:string;editable?:boolean;status:string};
+type Item={preset?:{email:string;url:string;replace:boolean;saved:boolean;locked:boolean;analysis:boolean};id:string;name:string;project:string;language?:string;editable?:boolean;status:string};
 export type Choice={growth:string;email:string;replace:boolean;url:string};
 export function validChoice(c:Choice){
   return !!(c.growth||c.email)&&(!c.replace||/^https:\/\/\S+$/.test(c.url));
 }
 export function confirmChoice(c:Choice){
-  return !c.replace||confirm("¿Sustituir el botón del borrador seleccionado por «Ver vídeo» con destino a "+c.url+" cuando el vídeo esté listo? El cambio se guarda aunque cierres esta página.");
+  return !c.replace||confirm("¿Actualizar el enlace del botón del borrador seleccionado con destino a "+c.url+" cuando el vídeo esté listo? El cambio se guarda aunque cierres esta página.");
 }
 
 export default function HubPicker({video,choice,onChange,disabled=false}:{
@@ -50,6 +50,16 @@ export default function HubPicker({video,choice,onChange,disabled=false}:{
     finally{lock(false)}
   }
   const key=(e:Item)=>e.id+":"+e.language;
+  const preset=items?.campaigns.find(i=>i.id===c?.growth)?.preset;
+  function pick(growth:string){
+    const settings=items?.campaigns.find(i=>i.id===growth)?.preset;
+    change({growth,email:settings?.email||"",url:settings?.url||"",replace:!!settings?.replace});
+  }
+  function pickEmail(email:string){
+    if(!c)return;
+    const same=!!email&&preset?.email===email;
+    change({...c,email,replace:same&&!!preset?.replace,url:same?preset.url:""});
+  }
   const draft=items?.emails.find(e=>key(e)===c?.email);
   const match=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const matches=(e:Item)=>match(e.name+" "+e.project).includes(match(search.trim()));
@@ -61,15 +71,19 @@ export default function HubPicker({video,choice,onChange,disabled=false}:{
     {items&&c&&!queued&&<fieldset disabled={disabled||busy}>
       <legend>Vinculación con Hub</legend>
       <label>Buscar por título o proyecto<input type="search" value={search} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}} onChange={e=>find(e.target.value)} placeholder="Buscar campañas y correos"/></label>
-      <label>Campaña<select value={c.growth} onChange={e=>change({...c,growth:e.target.value})}>
+      <label>Campaña<select value={c.growth} onChange={e=>pick(e.target.value)}>
         <option value="">Sin campaña</option>
         {items.campaigns.filter(i=>matches(i)||i.id===c.growth).map(i=><option key={i.id} value={i.id}>{i.name} · {i.project}</option>)}
       </select></label>
-      <label>Correo e idioma<select value={c.email} onChange={e=>change({...c,email:e.target.value,replace:false,url:""})}>
+      <label>Correo e idioma<select value={c.email} onChange={e=>pickEmail(e.target.value)}>
         <option value="">Sin correo · Solo vídeo</option>
         {items.emails.filter(i=>matches(i)||key(i)===c.email).map(i=><option key={key(i)} value={key(i)}>{i.name} · {i.language?.toUpperCase()} · {i.project} · {i.status}</option>)}
       </select></label>
+      {preset&&<p>{preset.locked?"El borrador ya no admite cambios. Revisa la selección antes de continuar.":preset.saved?"Ajustes de campaña cargados.":"Sin correo predefinido. Puedes guardar los ajustes en Hub · Marketing · Vídeos."}</p>}
+      {preset?.analysis&&c.email===preset.email&&c.replace&&c.url===preset.url&&!video&&<p>Scouting · Correo del 3 de enero. El enlace se actualizará al terminar el procesado. La publicación requiere tu aprobación.</p>}
       {draft?.editable&&<label className="coach-check"><input type="checkbox" checked={c.replace} onChange={e=>change({...c,replace:e.target.checked})}/>Actualizar el botón de este borrador en el idioma elegido</label>}
+      {!c.replace&&c.url&&<p>Página de destino · {c.url} · El botón se conserva.</p>}
+      {c.replace&&c.url.includes("VIDEO_ID")&&<p>VIDEO_ID se sustituirá por el identificador de Bunny.</p>}
       {c.replace&&<label>Página pública del vídeo<input type="text" inputMode="url" placeholder="https://…" value={c.url} onChange={e=>change({...c,url:e.target.value.trim()})}/></label>}
       <p>{!c.email&&!c.growth?"Elige una campaña, un correo o ambos. ":""}Hub comprueba los vídeos cada 5 minutos. Recibirás una prueba privada cuando esté listo. No se publica ni se envía a la audiencia.</p>
       {video&&<button type="button" disabled={!validChoice(c)} onClick={link}>Vincular y enviarme la prueba</button>}

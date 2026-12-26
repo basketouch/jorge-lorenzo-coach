@@ -38,9 +38,9 @@ export async function POST(request:Request) {
       }
       const job=body.hub?await validateRequest(body.hub).catch(()=>null):null;
       if(body.hub&&!job)return Response.json({error:"Revisa los destinos de Hub y la dirección pública antes de subir."},{status:409});
-      const upload=await beginUpload(body.title.trim(),body.purpose,user.id,folder);
-      if(job)await queueVideo(upload.id,job);
-      return Response.json(upload,{headers:{"Cache-Control":"no-store"}});
+      const upload=await beginUpload(body.title.trim(),job?.analysis?"scouting-example":body.purpose,user.id,folder);
+      if(job)await queueVideo(upload.id,job,true);
+      return Response.json({...upload,analysis:!!job?.analysis},{headers:{"Cache-Control":"no-store"}});
     }
     if (["status","publish"].includes(body?.action) && typeof body.id==="string" && uuid.test(body.id)) {
       const result=await checkVideo(body.id);
