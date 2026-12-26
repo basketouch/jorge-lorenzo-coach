@@ -58,6 +58,13 @@ export async function POST(req: NextRequest) {
     if (!special && !abierto) return NextResponse.json({error:"Curso no disponible para compra"},{status:400});
     const access=await openingAccess(data.slug);
     if(!access.allowed)return NextResponse.json({error:"Abre tu invitación de acceso anticipado"},{status:403});
+    if("capacity" in access&&access.capacity){
+      if(promotionCode)return NextResponse.json({error:"Este curso tiene un precio fijo."},{status:400});
+      const {limitedCheckout}=await import("@/lib/course-capacity");
+      const url=await limitedCheckout(getStripe(),data.slug,access.priority,access.invitation,
+        access.priority?access.email:customerEmail,priceId,access.amount!,finalMetadata);
+      return url?NextResponse.json({url}):NextResponse.json({error:"No quedan plazas disponibles en esta fase."},{status:409});
+    }
     if(access.priority)customerEmail=access.email;
     finalMetadata.slug = data.slug;
   }
