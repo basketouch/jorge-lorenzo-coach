@@ -19,12 +19,17 @@ async function confirmar(form:FormData){
   const horas=opciones.map((_,i)=>Number(form.get("h"+i)));
   if(!horas.every((h,i)=>opciones[i].includes(h)) || form.get("ok")!=="on") return;
   const {error}=await admin.from("scouting_horario").insert({curso_id:6,horas});
-  if(error) redirect(ruta+"?error=1");
+  if(error) {
+    await admin.from("course_schedule_notices").upsert({event_key:"scouting-2027-failed"},{onConflict:"event_key",ignoreDuplicates:true});
+    redirect(ruta+"?error=1");
+  }
   await avisar(admin,ids,horas);
   redirect(ruta);
 }
 
 async function avisar(admin:Awaited<ReturnType<typeof requireAdmin>>["admin"],ids:string[],horas:number[]){
+  const check=await admin.rpc("scouting_classes_ready");
+  if(check.error || check.data!==true) redirect(ruta+"?error=1");
   const sent=await admin.from("scouting_avisos").select("user_id").throwOnError();
   const done=new Set(sent.data?.map(row=>row.user_id));
   const html=correoCoach({
@@ -67,7 +72,7 @@ export default async function Horarios({searchParams}:{searchParams:Promise<{err
     <h1>Preferencias de horario · Scouting</h1>
     <p>{votos.length} de {ids.length} compradores han respondido. Sin respuesta: {ids.length-votos.length}. Se excluyen las pruebas y los permisos sin compra.</p>
     <p>Hora de Madrid · Consulta hasta el 9 de enero de 2027 incluido. Resultados orientativos. Tú eliges cada horario.</p>
-    {(await searchParams).error && <p role="alert">No se ha podido confirmar. Revisa si ya existe un horario.</p>}
+    {(await searchParams).error && <p role="alert">No se han enviado avisos en este intento. Revisa los horarios y los directos del aula antes de reintentar.</p>}
     <h2>Preferencias para los tres directos</h2>
     {preferencias.map(f=><p key={f.id}>{f.etiqueta} · <strong>{votos.filter(v=>seleccion(v)===f.id).length}</strong></p>)}
     {final ? <>
@@ -88,9 +93,9 @@ export default async function Horarios({searchParams}:{searchParams:Promise<{err
         </fieldset>;
       })}
       </div>
-      <p>La confirmación es definitiva. Cierra la consulta, publica los horarios y avisa por correo a los compradores. Los directos se configuran aparte.</p>
+      <p>La confirmación es definitiva. Cierra la consulta, programa y verifica los tres directos de 120 minutos con entrada 15 minutos antes, publica los horarios y avisa por correo a los compradores.</p>
       <label style={{display:"block",margin:"18px 0"}}><input type="checkbox" required name="ok"/> Confirmo las tres franjas y el envío a {ids.length} compradores.</label>
-      <button className="btn-primary">Confirmar horarios y avisar</button>
+      <button className="btn-primary">Confirmar horarios, programar y avisar</button>
     </form>}
   </section>;
 }
