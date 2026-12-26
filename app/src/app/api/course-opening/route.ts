@@ -27,7 +27,7 @@ export async function POST(request:Request){
       const report=priority
         ? (10-reserved.used)+"/10 anticipadas a 99,99 € · Aforo 30 · Las sobrantes pasan a 120 €"
         : reserved.paid+" anticipadas pagadas · "+reserved.held+" reservadas · "+reserved.released+" incorporadas · "+available+"/"+reserved.limit+" disponibles a 120 €";
-      return Response.json({ok:true,report,pending:!priority&&reserved.held>0});
+      return Response.json({ok:true,amount:tier.price,available:tier.limit-tier.paid,report,pending:!priority&&reserved.held>0});
     }
     if(!c.stripe_price_id||isScoutingPrice(c.stripe_price_id)||c.skool_url)return fail("Revisa la configuración de venta directa con Stripe");
     const price=await new Stripe(process.env.STRIPE_SECRET_KEY!).prices.retrieve(c.stripe_price_id,{expand:["product"]});
@@ -39,9 +39,9 @@ export async function POST(request:Request){
       const counts=await seatCounts(new Stripe(process.env.STRIPE_SECRET_KEY!),slug);
       const available=(priority?plan.priority_capacity:plan.capacity)-counts.total;
       if(available<=0)return fail("Sin plazas disponibles");
-      return Response.json({ok:true,pending:!priority&&counts.held>0,report:available+" disponibles a "+(price.unit_amount/100).toFixed(2)+" € · Aforo "+plan.capacity+
+      return Response.json({ok:true,amount:price.unit_amount,available,pending:!priority&&counts.held>0,report:available+" disponibles a "+(price.unit_amount/100).toFixed(2)+" € · Aforo "+plan.capacity+
         (priority?" · Cupo anticipado "+plan.priority_capacity:" · "+(plan.priority_capacity-counts.early)+" incorporadas · "+counts.held+" reservas anticipadas")});
     }
-    return Response.json({ok:true,report:(price.unit_amount/100).toFixed(2)+" € · venta directa sin cupo configurado"});
+    return Response.json({ok:true,amount:price.unit_amount,available:null,report:(price.unit_amount/100).toFixed(2)+" € · venta directa sin cupo configurado"});
   }catch{return fail("Error al consultar precios y plazas en Stripe")}
 }
