@@ -1,3 +1,4 @@
+import {openingAccess} from "@/lib/course-opening";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isInternalTest } from "@/lib/admin-test";
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({error:"No se pudo validar el módulo."},{status:500});
     if (!data || data.curso_id === SCOUTING_ID || data.stripe_price_id !== priceId || !data.fecha_apertura || Date.parse(data.fecha_apertura)>ahora || (data.fecha_cierre_venta && Date.parse(data.fecha_cierre_venta)<=ahora))
       return NextResponse.json({error:"Módulo o precio inválido"},{status:400});
+    const parent=await admin.from("cursos").select("slug").eq("id",data.curso_id).single();
+    if(!parent.data||(await openingAccess(parent.data.slug)).priority)return NextResponse.json({error:"Módulo no disponible"},{status:403});
     finalMetadata.modulo_id = String(id);
   } else {
     if (typeof metadata?.slug !== "string") return NextResponse.json({error:"Curso obligatorio"},{status:400});
@@ -53,6 +56,9 @@ export async function POST(req: NextRequest) {
     const special = data.activo && data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));
     const abierto = data.activo && (data.en_venta || (data.fecha_apertura && Date.parse(data.fecha_apertura)<=ahora)) && (!data.fecha_cierre || Date.parse(data.fecha_cierre)>ahora);
     if (!special && !abierto) return NextResponse.json({error:"Curso no disponible para compra"},{status:400});
+    const access=await openingAccess(data.slug);
+    if(!access.allowed)return NextResponse.json({error:"Abre tu invitación de acceso anticipado"},{status:403});
+    if(access.priority)customerEmail=access.email;
     finalMetadata.slug = data.slug;
   }
 

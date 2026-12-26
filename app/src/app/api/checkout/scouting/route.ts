@@ -1,3 +1,4 @@
+import {openingAccess} from "@/lib/course-opening";
 import { scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -20,10 +21,14 @@ export async function GET(req: NextRequest) {
     const open = (curso.en_venta || (curso.fecha_apertura && new Date(curso.fecha_apertura) <= new Date())) &&
       !(curso.fecha_cierre && new Date(curso.fecha_cierre) <= new Date());
     if (!open) return back();
+    const access=await openingAccess(SCOUTING_SLUG);
+    if(!access.allowed)return back();
     const offer = await scoutingOffer();
+    if(access.priority&&offer.estado==="disponible"&&offer.precio!==9999)return back();
     // Si cambia el precio, volver a la ficha para que el cliente confirme el nuevo importe.
     if (offer.estado !== "disponible" || String(offer.precio) !== req.nextUrl.searchParams.get("price")) return back();
     const checkout = new URL(offer.url);
+    if(access.email)checkout.searchParams.set("locked_prefilled_email",access.email);
     if(ref && tags.utm_campaign) checkout.searchParams.set("client_reference_id",ref);
     const response = NextResponse.redirect(checkout, 303);
     response.headers.set("Cache-Control", "no-store");
