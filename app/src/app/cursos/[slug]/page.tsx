@@ -1,3 +1,4 @@
+import {openingAccess} from "@/lib/course-opening";
 import { scoutingRef } from "@/lib/scouting-source";
 import { calendario, franjas, tramo, resumen, cierre } from "@/lib/scouting-horas";
 import Image from "next/image";
@@ -68,13 +69,15 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   // Venta activa: (manual o fecha_apertura pasada) Y fecha_cierre no pasada
   const enVentaAuto = curso.fecha_apertura ? new Date(curso.fecha_apertura) <= new Date() : false;
   const cierrePasado = curso.fecha_cierre ? new Date(curso.fecha_cierre) <= new Date() : false;
-  const enVentaReal = (curso.en_venta || enVentaAuto) && !cierrePasado;
+  const access=previsualizacion?{allowed:true,priority:false}:await openingAccess(slug);
+  const enVentaReal = access.allowed && (curso.en_venta || enVentaAuto) && !cierrePasado;
   // Simulate the commercial layout without actually opening sales.
   const enVenta = previsualizacion || enVentaReal;
 
   // Precios: usar campos específicos si existen, si no caer a precio base
   const esScouting = curso.id === SCOUTING_ID || slug === SCOUTING_SLUG;
-  const ofertaScouting = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer() : null;
+  const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer() : null;
+  const ofertaScouting=access.priority&&currentOffer?.estado==="disponible"&&currentOffer.precio!==9999?{estado:"agotado" as const}:currentOffer;
   const webPrecio = ofertaScouting?.estado === "disponible" ? ofertaScouting.precio : (curso.web_precio ?? curso.precio);
   const webPrecioOrig = curso.web_precio_original ?? null;
   const skoolPrecio = curso.skool_precio ?? null;
@@ -121,7 +124,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
 
       {/* HERO */}
       <div style={{ paddingTop: 64, background: "var(--oscuro)", borderBottom: "1px solid var(--borde)" }}>
-        <div className="container" style={{ maxWidth: 1140, paddingTop: 30, paddingBottom: 36 }}>
+        <div data-opening={access.allowed?"general":"restricted"} data-course={slug} className="container" style={{ maxWidth: 1140, paddingTop: 30, paddingBottom: 36 }}>
+          {!access.allowed&&!tieneAcceso&&<p role="status">Inscripción restringida. Si tienes acceso anticipado, abre el enlace de tu correo.</p>}
           <a href="/cursos" style={{ color: "var(--texto-suave)", fontSize: 13, textDecoration: "none", display: "inline-block", marginBottom: 24 }}>
             ← Todos los cursos
           </a>
