@@ -18,7 +18,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
   const [hub,selectHub]=useState<Choice>();
   const [file,setFile]=useState<File|null>(null);
   const [title,setTitle]=useState("");
-  const [purpose,setPurpose]=useState(onReady?"lesson":"library");
+  const purpose=onReady?"lesson":"library";
   const [stage,setStage]=useState<"idle"|"starting"|"upload"|"paused"|"processing"|"ready"|"failed">("idle");
   const [progress,setProgress]=useState(0);
   const [id,setId]=useState("");
@@ -31,7 +31,7 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
     return ()=>{alive.current=false;if(timer.current) clearTimeout(timer.current);void transfer.current?.abort()};
   },[]);
   const busy=!["idle","failed","ready"].includes(stage);
-  const campaign=purpose==="scouting-example";
+  const [campaign,setCampaign]=useState(false);
   async function poll(video:string) {
     try {
       const result=await videoAction("status",{id:video});
@@ -47,13 +47,12 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
   async function start(){
     if(!file || !title.trim() || busy) return;
     if(hub&&(!validChoice(hub)||!confirmChoice(hub)))return;
-    if(campaign && !confirm("¿Vincular este vídeo al correo del 3 de enero y recibir una prueba privada cuando esté listo?")) return;
     setStage("starting");setNotice("");setProgress(0);setId("");onBusy?.(true);
     try {
       const {Upload}=await import("tus-js-client");
       const data=await videoAction("create",{purpose,title:title.trim(),...(hub?{hub:{...hub,request:crypto.randomUUID()}}:{}),...(courseId?{courseId:String(courseId)}:{collectionId})});
       if(!alive.current)return;
-      setId(data.id);
+      setCampaign(data.analysis);setId(data.id);
       const upload=new Upload(file,{
         endpoint:"https://video.bunnycdn.com/tusupload",headers:data.headers,
         metadata:{filetype:file.type||"video/mp4",title:title.trim()},
@@ -74,25 +73,18 @@ export default function BunnyUpload({lessonTitle,onReady,onBusy,folders=[],initi
     {!courseId&&!!folders.length&&<label>Carpeta en Bunny<select disabled={busy||stage==="ready"} value={collectionId} onChange={e=>setFolder(e.target.value)}>
       <option value="">Sin carpeta</option>{folders.map(f=><option key={f.guid} value={f.guid}>{f.name}</option>)}
     </select></label>}
-    {!onReady&&!courseId&&!hub&&<label>Destino
-      <select value={purpose} disabled={busy||stage==="ready"} onChange={e=>{setPurpose(e.target.value);setTitle(e.target.value==="scouting-example"?"Del vídeo al entrenamiento":(file?.name.replace(/\.[^.]+$/,"")||"").slice(0,150))}}>
-        <option value="library">Biblioteca de vídeos</option>
-        <option value="scouting-example">Scouting · Del vídeo al entrenamiento · 3 de enero</option>
-      </select>
-    </label>}
-    {campaign&&<p>Al terminar el procesado, Hub actualizará el borrador y te enviará una prueba privada. La publicación y el envío comercial requieren tu aprobación.</p>}
     {stage!=="ready"&&<>
-      {!campaign&&<HubPicker choice={hub} onChange={selectHub} disabled={busy}/>}
+      <HubPicker choice={hub} onChange={selectHub} disabled={busy}/>
       <label>Archivo de vídeo
         <input type="file" accept="video/*,.mov,.mkv,.m4v" disabled={busy} onChange={e=>{
           const f=e.target.files?.[0]??null;
           setFile(f);setNotice("");setStage("idle");
-          if(f&&!campaign)setTitle((lessonTitle?.trim()||f.name.replace(/\.[^.]+$/,"")).slice(0,150));
+          if(f)setTitle((lessonTitle?.trim()||f.name.replace(/\.[^.]+$/,"")).slice(0,150));
         }}/>
       </label>
       {file&&<label>Título en Bunny<input value={title} disabled={busy} maxLength={150} onChange={e=>setTitle(e.target.value)}/></label>}
       {!busy&&<button type="button" className="btn-primary" style={{justifySelf:"start"}} disabled={!file?.size||!title.trim()||!!hub&&!validChoice(hub)} onClick={start}>
-        {campaign||hub?"Subir a Bunny y preparar prueba":"Subir vídeo a Bunny"}</button>}
+        {hub?"Subir a Bunny y preparar prueba":"Subir vídeo a Bunny"}</button>}
       {stage==="starting"&&<p>Preparando la subida…</p>}
       {(stage==="upload"||stage==="paused")&&<>
         <progress value={progress} max={100} style={{width:"100%",accentColor:"var(--oro)"}}/>
