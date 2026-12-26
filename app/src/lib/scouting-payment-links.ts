@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {allocation,expandLink} from "./course-capacity";
 import {createAdminClient} from "@/lib/supabase-admin";
 import {inventory,privateCheckout,confirmPrivateSeat} from "./scouting-private";
 
@@ -49,7 +50,7 @@ async function checkedLink(stripe: Stripe, t: Tramo, requireCard = true) {
   const restriction = (link as Stripe.PaymentLink & StripeRestrictions).restrictions?.completed_sessions?.limit;
   const tier = t.limit === 10 ? "Preventa" : "Venta ordinaria";
   const fail = (reason: string): never => { throw new ScoutingDiagnosticError(tier + ": " + reason); };
-  if (restriction !== t.limit) fail("el límite recibido de Stripe es " + (restriction === undefined ? "no informado" : String(restriction)) + "; se esperaba " + t.limit + ".");
+  if (restriction !== t.limit && !(t.limit===20&&restriction&&restriction>20&&restriction<=30)) fail("el límite recibido de Stripe es " + (restriction === undefined ? "no informado" : String(restriction)) + "; se esperaba " + t.limit + ".");
   if (items.has_more || items.data.length !== 1 || !item || item.quantity !== 1) fail("se esperaba un único artículo con cantidad fija 1.");
   if (item.price?.id !== t.priceId) fail("el identificador del precio no coincide con el configurado.");
   if (item.price?.unit_amount !== t.price || item.price?.currency !== "eur" || item.price?.type !== "one_time") fail("el importe, moneda o tipo de pago no coincide.");
@@ -88,7 +89,15 @@ export async function protectScouting(){
   const price=await stripe.prices.retrieve(early.priceId,{expand:["product"]});
   if(!price.active||price.unit_amount!==9999||price.currency!=="eur"||typeof price.product==="string"||
       price.product.deleted||!price.product.active)throw Error("Precio privado inactivo");
-  return (await inventory(stripe)).length;
+  await inventory(stripe);
+  const {data:snapshot}=await db.rpc("scouting_capacity_snapshot").throwOnError();
+  if(snapshot.capacity!==30||snapshot.priority!==10||snapshot.amount!==12000)throw Error("Aforo incorrecto");
+  const result=allocation(snapshot);
+  const regular=await checkedLink(stripe,tramos()[1]);
+  if(snapshot.general&&process.env.VERCEL_ENV==="production"&&regular.id===liveLinks[1]&&regular.livemode){
+    await expandLink(stripe,regular,result.limit);
+  }
+  return {...result,used:snapshot.used};
 }
 
 export async function scoutingOffer(priority=false,invitation?:string):Promise<Offer>{
@@ -105,7 +114,7 @@ export async function scoutingOffer(priority=false,invitation?:string):Promise<O
     }
     const link=await checkedLink(stripe,regular);
     if(link.active)return {estado:"disponible",precio:regular.price,url:link.url};
-    return {estado:await paidCount(stripe,link.id)>=regular.limit?"agotado":"cerrado"};
+    return {estado:await paidCount(stripe,link.id)>=(link.restrictions?.completed_sessions.limit??regular.limit)?"agotado":"cerrado"};
   }catch{return {estado:"cerrado"}}
 }
 export function checkoutForInvite(token:string,ref?:string){
@@ -134,7 +143,7 @@ export async function inspectScoutingLinks() {
   return Promise.all(configured.map(async t => {
     const link = await checkedLink(stripe,t,false);
     return {
-      id: link.id, price:t.price, limit:t.limit, active:link.active, live:link.livemode,
+      id: link.id, price:t.price, limit:link.restrictions?.completed_sessions.limit??t.limit, active:link.active, live:link.livemode,
       methods:link.payment_method_types?.join(", ") || "Configuración dinámica",
       cardOnly:cardOnly(link), paid:await paidCount(stripe,link.id),
       invoice:link.invoice_creation?.enabled === true,

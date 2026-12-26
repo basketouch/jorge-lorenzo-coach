@@ -76,6 +76,13 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
 
   // Precios: usar campos específicos si existen, si no caer a precio base
   const esScouting = curso.id === SCOUTING_ID || slug === SCOUTING_SLUG;
+  let full=false;
+  if(!esScouting&&enVentaReal&&"capacity" in access&&access.capacity&&!tieneAcceso){
+    const {seatCounts}=await import("@/lib/course-capacity");
+    const {default:Stripe}=await import("stripe");
+    const counts=await seatCounts(new Stripe(process.env.STRIPE_SECRET_KEY!),slug);
+    full=counts.total>=(access.priority?access.priorityCapacity!:access.capacity);
+  }
   const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer(access.priority,"invitation" in access?access.invitation:undefined) : null;
   const ofertaScouting=access.priority&&currentOffer?.estado==="disponible"&&currentOffer.precio!==9999?{estado:"agotado" as const}:currentOffer;
   const webPrecio = ofertaScouting?.estado === "disponible" ? ofertaScouting.precio : (curso.web_precio ?? curso.precio);
@@ -302,7 +309,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                       {L.btnGratis} →
                     </a>
                   )
-                ) : esScouting && !previsualizacion && enVentaReal && ofertaScouting?.estado !== "disponible" ? (
+                ) : full ? <p role="status">No quedan plazas disponibles en esta fase.</p> : esScouting && !previsualizacion && enVentaReal && ofertaScouting?.estado !== "disponible" ? (
                   <div style={{marginBottom:20,padding:16,border:"1px solid var(--borde)",borderRadius:8,textAlign:"center",color:"var(--texto-suave)"}} role="status">{ofertaScouting?.estado === "agotado" ? "Plazas agotadas" : "Inscripciones temporalmente no disponibles. Vuelve a consultar más tarde."}</div>
                 ) : !enVenta ? (
                   /* Curso no en venta → Próximamente */

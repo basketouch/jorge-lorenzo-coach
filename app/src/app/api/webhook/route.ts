@@ -128,6 +128,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({error:"Precio de catálogo incorrecto"},{status:409});
     } catch { return NextResponse.json({error:"No se pudo comprobar el precio"},{status:503}); }
   }
+  if(!scouting&&metadata.course_seat){
+    const seat=await supabase.from("course_seats").update({paid_at:new Date().toISOString()})
+      .eq("reservation",metadata.course_seat).eq("slug",productSlug).eq("session_id",sessionId).select("reservation").single();
+    if(seat.error||!seat.data)return NextResponse.json({error:"Reserva no verificada"},{status:409});
+  }
   const [nombre = "", ...apellidoParts] = customerName.trim().split(" ");
   const apellido = apellidoParts.join(" ");
 
