@@ -45,6 +45,19 @@ export type Entidad = {
 
 export const entidades: Entidad[] = [
   {
+    slug: "aeeb",
+    nombre: "Asociación Española de Entrenadores de Baloncesto",
+    nombreCorto: "AEEB",
+    logo: "/colaboraciones/aeeb.png",
+    codigo: "AEEB",
+    tipo: "Asociación",
+    sinNotaHoras: true,
+    titular: "para los miembros de la AEEB.",
+    dato: "La asociación de entrenadores de baloncesto de ámbito nacional.",
+    descripcion: "La Asociación Española de Entrenadores de Baloncesto reúne a los profesionales y técnicos del baloncesto. Los miembros de la AEEB pueden acceder al Laboratorio del Entrenador en condiciones especiales.",
+    web: "https://www.aeeb.es/",
+  },
+  {
     slug: "aaeeb",
     nombre: "Asociación Aragonesa de Entrenadoras y Entrenadores de Baloncesto",
     nombreCorto: "AAEEB",

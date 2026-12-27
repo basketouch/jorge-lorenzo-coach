@@ -1,6 +1,7 @@
 import {openingAccess} from "@/lib/course-opening";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { aeebPromotion } from "@/lib/aeeb-promotion";
 import { isInternalTest } from "@/lib/admin-test";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -75,9 +76,16 @@ export async function POST(req: NextRequest) {
 
   let promotionCodeId: string | undefined;
   if (typeof promotionCode === "string" && promotionCode) {
-    const found = await getStripe().promotionCodes.list({ code: promotionCode, active: true, limit: 1 });
-    if (!found.data[0]) return NextResponse.json({ error: "La promoción no está disponible." }, { status: 400 });
-    promotionCodeId = found.data[0].id;
+    if (promotionCode.toUpperCase() === "AEEB") {
+      if (entidad?.slug !== "aeeb" || finalMetadata.slug !== "laboratorio-2526" || metadata?.modulo_id != null) {
+        return NextResponse.json({ error: "La promoción no está disponible para este curso." }, { status: 400 });
+      }
+      promotionCodeId = await aeebPromotion(getStripe(), priceId) ?? undefined;
+    } else {
+      const found = await getStripe().promotionCodes.list({ code: promotionCode, active: true, limit: 1 });
+      promotionCodeId = found.data[0]?.id;
+    }
+    if (!promotionCodeId) return NextResponse.json({ error: "La promoción no está disponible." }, { status: 400 });
   }
   // Compra desde la página de una entidad: se avisa en el pago de que la entidad puede recibir el informe de visionado.
   if (entidad) {
