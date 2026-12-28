@@ -21,13 +21,12 @@ export async function POST(request:Request){
       const offer=await scoutingOffer(priority);
       if(offer.estado!=="disponible")return fail("Venta no disponible. Revisa bienvenida, Stripe y plazas.");
       if(priority&&offer.precio!==9999)return fail("Agotadas las plazas anticipadas");
-      const tier=links.find(l=>l.price===offer.precio);
-      if(!tier||(tier.price===12000&&!tier.active)||tier.paid>=tier.limit)return fail("Sin plazas disponibles");
-      const available=links[1].limit-links[1].paid;
-      const report=priority
-        ? (10-reserved.used)+"/10 anticipadas a 99,99 € · Aforo 30 · Las sobrantes pasan a 120 €"
-        : reserved.paid+" anticipadas pagadas · "+reserved.held+" reservadas · "+reserved.released+" incorporadas · "+available+"/"+reserved.limit+" disponibles a 120 €";
-      return Response.json({ok:true,amount:tier.price,available:tier.limit-tier.paid,report,pending:!priority&&reserved.held>0});
+      const available=offer.precio===9999?(priority?10-reserved.used:offer.remaining):links[1].limit-links[1].paid;
+      if(!available||available<1)return fail("Sin plazas disponibles");
+      const report=offer.precio===9999
+        ? available+" de las 10 primeras plazas a 99,99 € · hasta el 31 de diciembre a las 23:59 de Madrid · después 120 €"
+        : available+" plazas disponibles a 120 €";
+      return Response.json({ok:true,amount:offer.precio,available,report,pending:!priority&&reserved.held>0});
     }
     if(!c.stripe_price_id||isScoutingPrice(c.stripe_price_id)||c.skool_url)return fail("Revisa la configuración de venta directa con Stripe");
     const price=await new Stripe(process.env.STRIPE_SECRET_KEY!).prices.retrieve(c.stripe_price_id,{expand:["product"]});

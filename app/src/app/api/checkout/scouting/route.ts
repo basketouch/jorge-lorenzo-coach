@@ -2,7 +2,7 @@ import {openingAccess} from "@/lib/course-opening";
 import { scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { SCOUTING_ID, SCOUTING_SLUG, checkoutForInvite, scoutingOffer } from "@/lib/scouting-payment-links";
+import { SCOUTING_ID, SCOUTING_SLUG, checkoutForInvite, checkoutDecember, scoutingOffer } from "@/lib/scouting-payment-links";
 
 export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
@@ -30,10 +30,10 @@ export async function POST(req: NextRequest) {
     if (offer.estado !== "disponible" || String(offer.precio) !== req.nextUrl.searchParams.get("price")) return back();
     const target=access.priority
       ?access.invitation&&await checkoutForInvite(access.invitation,ref&&tags.utm_campaign?ref:undefined)
-      :offer.url;
+      :offer.precio===9999?await checkoutDecember(ref&&tags.utm_campaign?ref:undefined):offer.url;
     if(!target)return back();
     const checkout=new URL(target);
-    if(!access.priority&&ref && tags.utm_campaign) checkout.searchParams.set("client_reference_id",ref);
+    if(offer.precio===12000&&ref && tags.utm_campaign) checkout.searchParams.set("client_reference_id",ref);
     const response = NextResponse.redirect(checkout, 303);
     response.headers.set("Cache-Control", "no-store");
     return response;

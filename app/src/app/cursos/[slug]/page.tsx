@@ -85,6 +85,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   }
   const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer(access.priority,"invitation" in access?access.invitation:undefined) : null;
   const ofertaScouting=access.priority&&currentOffer?.estado==="disponible"&&currentOffer.precio!==9999?{estado:"agotado" as const}:currentOffer;
+  const remaining=ofertaScouting?.estado==="disponible"?ofertaScouting.remaining:undefined;
+  const promotion=remaining?(remaining===1?"Queda 1 plaza":"Quedan "+remaining+" plazas")+" de las 10 primeras a 99,99 €. Hasta el 31 de diciembre a las 23:59 (hora de Madrid) o hasta agotarlas. Después, 120 €.":null;
   const webPrecio = ofertaScouting?.estado === "disponible" ? ofertaScouting.precio : (curso.web_precio ?? curso.precio);
   const webPrecioOrig = curso.web_precio_original ?? null;
   const skoolPrecio = curso.skool_precio ?? null;
@@ -160,7 +162,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 {mostrarPrecio && !tieneAcceso && (
                   <div style={{ marginBottom: 15 }}>
                     {tieneSkool && <p style={{ fontSize:12,color:"var(--texto-suave)" }}>{L.pagoDetalle}</p>}
-                    {(previsualizacion || (esScouting && ofertaScouting?.estado === "disponible" && ofertaScouting.precio === 9999)) && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
+                    {promotion?<p style={{fontSize:15,color:"var(--oro)",lineHeight:1.55}}>{promotion}</p>:(previsualizacion || (esScouting && ofertaScouting?.estado === "disponible" && ofertaScouting.precio === 9999)) && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
                     <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
                       {webPrecioOrig != null && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
@@ -290,6 +292,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
             <div id="inscripcion" className="curso-sidebar" style={{ position: "sticky", top: 100, scrollMarginTop: 100 }}>
               <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 12, padding: 28, boxShadow: "0 4px 24px rgba(0,0,0,0.3)" }}>
                 {L.inscripcion && <h2 style={{ fontSize: 25, marginBottom: 18 }}>{L.inscripcion}</h2>}
+                {promotion && <p style={{color:"var(--oro)",marginBottom:12}}>{promotion}</p>}
                 {previsualizacion && L.ofertaDetalle && <p style={{ color: "var(--oro)", fontSize: 13, marginBottom: 12 }}>{L.ofertaDetalle}</p>}
                 {/* Cuenta atrás — solo cuando la venta está activa y hay fecha de cierre */}
                 {enVentaReal && curso.fecha_cierre && !cierrePasado && (
@@ -378,7 +381,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                     )}
 
                     {/* Compra directa */}
-                    {(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
+                    {promotion?<p style={{fontSize:15,color:"var(--oro)",lineHeight:1.55}}>{promotion}</p>:(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
                       <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "16px 20px", marginBottom: 10 }}>
                         <div style={{ marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
