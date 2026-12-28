@@ -381,7 +381,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                     )}
 
                     {/* Compra directa */}
-                    {promotion?<p style={{fontSize:15,color:"var(--oro)",lineHeight:1.55}}>{promotion}</p>:(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
+                    {(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
                       <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "16px 20px", marginBottom: 10 }}>
                         <div style={{ marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
