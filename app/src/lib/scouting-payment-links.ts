@@ -1,5 +1,6 @@
 import Stripe from "stripe";
-import {allocation,expandLink} from "./course-capacity";
+import {decemberStock,decemberCheckout,confirmDecember,deadline} from "./scouting-december";
+import {allocation,expandLink,seatCounts} from "./course-capacity";
 import {createAdminClient} from "@/lib/supabase-admin";
 import {inventory,privateCheckout,confirmPrivateSeat} from "./scouting-private";
 
@@ -37,7 +38,7 @@ export function isScoutingPrice(price: string) {
   return livePrices.includes(price) || tramos().some(t => t.priceId === price);
 }
 type Tramo = ReturnType<typeof tramos>[number];
-type Offer = { estado: "disponible"; precio: number; url: string } | { estado: "cerrado" | "agotado" };
+type Offer = { estado: "disponible"; precio: number; url: string; remaining?:number } | { estado: "cerrado" | "agotado" };
 type StripeRestrictions = { restrictions?: { completed_sessions?: { limit?: number } } | null };
 
 function cardOnly(link: Stripe.PaymentLink) { return link.payment_method_types?.length === 1 && link.payment_method_types[0] === "card"; }
@@ -94,10 +95,22 @@ export async function protectScouting(){
   if(snapshot.capacity!==30||snapshot.priority!==10||snapshot.amount!==12000)throw Error("Aforo incorrecto");
   const result=allocation(snapshot);
   const regular=await checkedLink(stripe,tramos()[1]);
-  if(snapshot.general&&process.env.VERCEL_ENV==="production"&&regular.id===liveLinks[1]&&regular.livemode){
-    await expandLink(stripe,regular,result.limit);
+  if(!snapshot.general)return {...result,used:snapshot.used,discounted:0};
+  const counts=await seatCounts(stripe,SCOUTING_SLUG);
+  const stock=decemberStock(snapshot.used,counts.total);
+  const {count:pending}=await db.from("course_seats").select("reservation",{count:"exact",head:true})
+    .eq("slug",SCOUTING_SLUG).is("paid_at",null).throwOnError();
+  if(process.env.VERCEL_ENV==="production"&&regular.id===liveLinks[1]&&regular.livemode){
+    const current=regular.restrictions?.completed_sessions;
+    if(!current||current.count>stock.regular)throw Error("Cupo general incorrecto");
+    if(current.limit>stock.regular){
+      if(stock.regular!==20||Date.now()>=deadline)throw Error("Revisar el límite de Stripe");
+      await stripe.paymentLinks.update(regular.id,{restrictions:{completed_sessions:{limit:20}}});
+    }else await expandLink(stripe,regular,stock.regular);
   }
-  return {...result,used:snapshot.used};
+  return {...result,used:snapshot.used,limit:stock.regular,discounted:stock.discounted,
+    held:snapshot.held+(pending??0),paid:result.paid+counts.total-(pending??0)};
+
 }
 
 export async function scoutingOffer(priority=false,invitation?:string):Promise<Offer>{
@@ -113,9 +126,21 @@ export async function scoutingOffer(priority=false,invitation?:string):Promise<O
       return {estado:"disponible",precio:early.price,url:""};
     }
     const link=await checkedLink(stripe,regular);
+    if(Date.now()<deadline){
+      const privateRows=await inventory(stripe);
+      const counts=await seatCounts(stripe,SCOUTING_SLUG);
+      const stock=decemberStock(privateRows.length,counts.total);
+      if(stock.discounted){
+        if(link.restrictions?.completed_sessions.limit!==20)return {estado:"cerrado"};
+        return {estado:"disponible",precio:early.price,url:"",remaining:stock.discounted};
+      }
+    }
     if(link.active)return {estado:"disponible",precio:regular.price,url:link.url};
     return {estado:await paidCount(stripe,link.id)>=(link.restrictions?.completed_sessions.limit??regular.limit)?"agotado":"cerrado"};
   }catch{return {estado:"cerrado"}}
+}
+export function checkoutDecember(ref?:string){
+  return decemberCheckout(getStripe(),tramos()[0].priceId,SCOUTING_SLUG,ref);
 }
 export function checkoutForInvite(token:string,ref?:string){
   return privateCheckout(getStripe(),token,tramos()[0].priceId,SCOUTING_SLUG,ref);
@@ -124,7 +149,7 @@ export function scoutingSession(session:Stripe.Checkout.Session){
   const id=typeof session.payment_link==="string"?session.payment_link:session.payment_link?.id;
   const [early,regular]=tramos();
   if(id)return id===regular.linkId?regular:undefined;
-  return session.metadata?.scouting_reservation&&session.metadata.slug===SCOUTING_SLUG?early:undefined;
+  return (session.metadata?.scouting_reservation||session.metadata?.scouting_december)&&session.metadata.slug===SCOUTING_SLUG?early:undefined;
 }
 export async function verifyScoutingPayment(session:Stripe.Checkout.Session){
   const t=scoutingSession(session);
@@ -132,6 +157,7 @@ export async function verifyScoutingPayment(session:Stripe.Checkout.Session){
       session.amount_total!==t.price||session.currency!=="eur")return false;
   const items=await getStripe().checkout.sessions.listLineItems(session.id,{limit:2});
   if(items.has_more||items.data.length!==1||items.data[0].quantity!==1||items.data[0].price?.id!==t.priceId)return false;
+  if(t.limit===10&&session.metadata?.scouting_december)return confirmDecember(session,SCOUTING_SLUG);
   return t.limit===10?confirmPrivateSeat(session):true;
 }
 
