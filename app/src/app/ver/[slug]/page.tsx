@@ -1,3 +1,4 @@
+import ScoutingCut from "./ScoutingCut";
 import { programa, minutosPrograma } from "@/lib/edicion-directos";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import AulaScouting from "./AulaScouting";
@@ -115,6 +116,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
       <AulaScouting individual={individual} notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
       <div className="container" style={{paddingBottom:80}}>
+        {acceso && user.email && <ScoutingCut email={user.email}/> }
         {certificadoPanel}
         {!acceso && modulos?.length === 3 && modulos.every((m:{id:number})=>permisos.has(m.id)) &&
           <section style={{border:"1px solid var(--borde)",borderRadius:14,padding:24}}>
