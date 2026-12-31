@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
       "./node_modules/@expo-google-fonts/jost/500Medium/*.ttf",
       "./node_modules/@expo-google-fonts/jost/800ExtraBold/*.ttf",
       "./public/fotos/jorge-formacion-fiba.jpeg",
+      "./public/fotos/seleccion-ricky.webp",
       "./public/fotos/china.webp",
       "./public/fotos/Eurobasket banquillo 2025.JPG",
       "./public/fotos/clinic-fiba.webp",
