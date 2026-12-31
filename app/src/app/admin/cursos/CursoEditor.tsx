@@ -212,6 +212,12 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
             <Row label="Descripción corta">
               <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={2} style={{ ...iS, resize: "vertical" }} placeholder="Una línea visible en la card" />
             </Row>
+            <Row label="Tarjeta para compartir">
+              <div>
+                <a href={`/admin/cursos/${curso.id}/tarjeta`} target="_blank" rel="noopener noreferrer" style={{color:"var(--oro)"}}>Ver tarjeta de 1200 × 630 ↗</a>
+                <p style={{fontSize:12,color:"var(--texto-suave)",marginTop:4}}>Vista privada de la última versión guardada. Para compartir el curso, usa el enlace de su ficha pública.</p>
+              </div>
+            </Row>
             <Row label="Portada del curso">
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
                 {portada && (

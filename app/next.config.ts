@@ -1,6 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/**/tarjeta": [
+      "./src/brand/*.png",
+      "./node_modules/@expo-google-fonts/jost/500Medium/*.ttf",
+      "./node_modules/@expo-google-fonts/jost/800ExtraBold/*.ttf",
+      "./public/fotos/jorge-formacion-fiba.jpeg",
+      "./public/fotos/china.webp",
+      "./public/fotos/Eurobasket banquillo 2025.JPG",
+      "./public/fotos/clinic-fiba.webp",
+      "./public/scouting/scouting-social-v1.jpg",
+    ],
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "otsbpiukzftacmvmkajy.supabase.co" },
