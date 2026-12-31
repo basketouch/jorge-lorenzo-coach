@@ -1,4 +1,4 @@
-import { checkBotId } from "botid/server";
+import { verifyLead } from "@/lib/verify-lead";
 import { NextRequest, NextResponse } from "next/server";
 import { MARKETING_CONSENT_VERSION, ORIGEN_HUB, type OrigenCaptacion } from "@/lib/marketing-consent";
 
@@ -9,7 +9,7 @@ import { MARKETING_CONSENT_VERSION, ORIGEN_HUB, type OrigenCaptacion } from "@/l
  */
 export async function POST(req: NextRequest) {
   try {
-    const { email, nombre, apellido, origen, consentimiento } = await req.json();
+    const { turnstileToken, email, nombre, apellido, origen, consentimiento } = await req.json();
 
     if (typeof email !== "string" || !email.trim()) {
       return NextResponse.json({ error: "Email requerido" }, { status: 400 });
@@ -19,10 +19,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, guardado: false });
     }
 
-    const verdict = await checkBotId();
-    if (verdict.isBot) {
-      return NextResponse.json({ error: "No se pudo verificar el alta" }, { status: 403 });
-    }
+    const blocked = await verifyLead(req, "preview", turnstileToken);
+    if (blocked) return blocked;
 
     const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
     const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;

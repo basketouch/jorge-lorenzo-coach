@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeadCheck } from "@/components/LeadCheck";
+
 import { useState, useEffect } from "react";
 import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 
@@ -62,8 +64,11 @@ export default function PreviewGate({
     }
   }, [leccion.id]);
 
+  const check = useLeadCheck("preview");
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (aceptaMarketing && check.pending) return;
     if (!email.trim()) return;
     if (esDominioDesechable(email)) {
       setError("Usa tu email real para acceder al vídeo.");
@@ -75,7 +80,7 @@ export default function PreviewGate({
       await fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), origen: "leccion", consentimiento: aceptaMarketing }),
+        body: JSON.stringify({ turnstileToken: check.token, email: email.trim(), nombre: nombre.trim(), origen: "leccion", consentimiento: aceptaMarketing }),
       });
     } finally {
       localStorage.setItem(`preview_${leccion.id}`, "1");
@@ -245,7 +250,9 @@ export default function PreviewGate({
                 <input type="checkbox" checked={aceptaMarketing} onChange={(e) => setAceptaMarketing(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
                 <span>{MARKETING_CONSENT_TEXT}</span>
               </label>
-              <button type="submit" disabled={loading} className="btn-primary"
+              {check.widget}
+              {aceptaMarketing && check.pending && <small role="status">Verificando la suscripción. Puedes continuar sin ella desmarcando la casilla.</small>}
+              <button type="submit" disabled={loading || (aceptaMarketing && check.pending)} className="btn-primary"
                 style={{ padding: "13px", fontSize: 15, fontWeight: 600, border: "none", cursor: "pointer", marginTop: 4, borderRadius: 8 }}>
                 {loading ? "..." : "Ver lección gratis →"}
               </button>

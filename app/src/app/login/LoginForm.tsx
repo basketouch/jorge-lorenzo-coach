@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeadCheck } from "@/components/LeadCheck";
+
 import { useState } from "react";
 import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 import { useSearchParams } from "next/navigation";
@@ -23,8 +25,11 @@ export default function LoginForm({ activation = false }: { activation?: boolean
 
   const supabase = createClient();
 
+  const check = useLeadCheck("preview", modo === "registro");
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (aceptaMarketing && check.pending) return;
     const fields = new FormData(e.currentTarget);
     const email = String(fields.get("email") ?? "").trim();
     const password = String(fields.get("password") ?? "");
@@ -116,7 +121,7 @@ export default function LoginForm({ activation = false }: { activation?: boolean
       fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), apellido: apellido.trim(), origen: "registro", consentimiento: aceptaMarketing }),
+        body: JSON.stringify({ turnstileToken: check.token, email: email.trim(), nombre: nombre.trim(), apellido: apellido.trim(), origen: "registro", consentimiento: aceptaMarketing }),
       }).catch(() => {});
 
       setEnviado(true);
@@ -276,7 +281,9 @@ export default function LoginForm({ activation = false }: { activation?: boolean
 
       {error && <p style={{ color: "#e05c5c", fontSize: 14 }}>{error}</p>}
 
-      <button type="submit" disabled={loading} className="btn-primary"
+      {check.widget}
+      {aceptaMarketing && check.pending && <small role="status">Verificando la suscripción. Puedes continuar sin ella desmarcando la casilla.</small>}
+      <button type="submit" disabled={loading || (aceptaMarketing && check.pending)} className="btn-primary"
         style={{ width: "100%", border: "none", cursor: "pointer" }}>
         {loading ? "..." : modo === "login" ? "Entrar" : "Crear cuenta"}
       </button>

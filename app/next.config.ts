@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
       "./public/scouting/scouting-social-v1.jpg",
     ],
   },
+  // Build both sides in the same mode. Only the public key can enter the client bundle.
+  env: {
+    NEXT_PUBLIC_LEAD_WIDGET: process.env.TURNSTILE_SECRET_KEY?.trim()
+      ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "" : "",
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "otsbpiukzftacmvmkajy.supabase.co" },

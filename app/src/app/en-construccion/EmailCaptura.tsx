@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeadCheck } from "@/components/LeadCheck";
+
 import { useState } from "react";
 import { MARKETING_CONSENT_TEXT } from "@/lib/marketing-consent";
 
@@ -11,21 +13,25 @@ export default function EmailCaptura() {
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState("");
 
+  const check = useLeadCheck("preview");
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
     setError("");
     try {
-      await fetch("/api/preview-lead", {
+      const response = await fetch("/api/preview-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), nombre: nombre.trim(), origen: "espera", consentimiento: aceptaMarketing }),
+        body: JSON.stringify({ turnstileToken: check.token, email: email.trim(), nombre: nombre.trim(), origen: "espera", consentimiento: aceptaMarketing }),
       });
+      if (!response.ok || !(await response.json()).guardado) throw new Error();
       setEnviado(true);
     } catch {
       setError("Algo ha fallado. Inténtalo de nuevo.");
     } finally {
+      check.reset();
       setLoading(false);
     }
   }
@@ -57,7 +63,9 @@ export default function EmailCaptura() {
         <span>{MARKETING_CONSENT_TEXT}</span>
       </label>
       {error && <p style={{ fontSize: 12, color: "#e06" }}>{error}</p>}
-      <button type="submit" disabled={loading} className="btn-primary"
+      {check.widget}
+      {check.pending && <small role="status">Verificando el alta…</small>}
+      <button type="submit" disabled={loading || check.pending} className="btn-primary"
         style={{ padding: "13px", fontSize: 15, fontWeight: 600, border: "none", cursor: "pointer", borderRadius: 8, marginTop: 4 }}>
         {loading ? "..." : "Avisarme →"}
       </button>
