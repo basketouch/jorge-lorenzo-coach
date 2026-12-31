@@ -60,14 +60,14 @@ export default async function AdminVentas({searchParams}:{searchParams:Promise<{
       </select>
       <button>Filtrar</button>
     </form>
-    {manual?<p>{count} accesos sin sesión de pago real de Stripe. Se excluyen de la facturación.</p>:
+    {manual?<p>{count} {count===1?"acceso sin venta":"accesos sin venta"} · Fuera de la facturación de Stripe.</p>:
       <div className={styles.summary}>
         <div>Ventas verificadas{count>size?" en esta página":""}<strong>{paid.length}</strong></div>
         <div>Cobrado tras reembolsos{count>size?" en esta página":""}
           <strong>{Array.from(totals,([currency,value])=>money(value,currency)).join(" · ")||"—"}</strong>
           <small>Antes de comisiones</small></div>
       </div>}
-    {!manual && paid.length!==rows.length && <p role="alert">Stripe no ha confirmado {rows.length-paid.length} operaciones. Sus importes quedan fuera del total. <a href={url(false,page)}>Reintentar</a></p>}
+    {!manual && paid.length!==rows.length && <p role="alert">Operaciones pendientes de verificar en Stripe: {rows.length-paid.length}. El total solo incluye importes confirmados. <a href={url(false,page)}>Reintentar</a></p>}
     {profiles.error && <p role="alert">No se han podido cargar los perfiles de los alumnos.</p>}
     <div className={styles.scroll}>
       <table><thead><tr><th>Fecha</th><th>Alumno</th><th>Curso</th>
