@@ -59,6 +59,7 @@ export default async function AdminVentas({searchParams}:{searchParams:Promise<{
         {courses.data.map(c=><option key={c.id} value={c.id}>{c.titulo}</option>)}
       </select>
       <button>Filtrar</button>
+      {curso > 0 && <a href={"/admin/ventas/prueba?curso="+curso}>Probar sin reservar plaza</a>}
     </form>
     {manual?<p>{count} {count===1?"acceso sin venta":"accesos sin venta"} · Fuera de la facturación de Stripe.</p>:
       <div className={styles.summary}>

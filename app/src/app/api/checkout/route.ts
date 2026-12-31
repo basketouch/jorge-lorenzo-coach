@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
     if(!access.allowed)return NextResponse.json({error:"Abre tu invitación de acceso anticipado"},{status:403});
     if("capacity" in access&&access.capacity){
       if(promotionCode)return NextResponse.json({error:"Este curso tiene un precio fijo."},{status:400});
+      if (await isInternalTest()) return NextResponse.json({url:"/admin/ventas/prueba?curso="+data.id});
       const {limitedCheckout}=await import("@/lib/course-capacity");
       const url=await limitedCheckout(getStripe(),data.slug,access.priority,access.invitation,
         access.priority?access.email:customerEmail,priceId,access.amount!,finalMetadata);
