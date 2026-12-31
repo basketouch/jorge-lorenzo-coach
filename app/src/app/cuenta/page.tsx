@@ -27,6 +27,13 @@ export default async function CuentaPage() {
     admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url, cursos(slug, titulo, portada_url))").eq("user_id", user.id),
   ]);
 
+  // Existing gifts remain available after the campaign is switched off. Older
+  // environments without the migration degrade gracefully: no link is shown.
+  const giftsEnabled = process.env.SCOUTING_GIFT_ENABLED === "1";
+  const giftLookup = giftsEnabled ? null : await admin.from("course_gifts")
+    .select("id", { count: "exact", head: true }).eq("buyer_user_id", user.id);
+  const showGiftLink = giftsEnabled || (!giftLookup?.error && (giftLookup?.count ?? 0) > 0);
+
   // Móvil y aceptación de WhatsApp que ya tengamos de esta persona (si el Hub no responde, se muestra vacío).
   const whatsapp = await getWhatsappStatusFromHub(user.email!.toLowerCase());
 
@@ -115,6 +122,13 @@ export default async function CuentaPage() {
       {/* CURSOS */}
       <section style={{ paddingTop: 48, paddingBottom: 80 }}>
         <div className="container">
+          {showGiftLink && (
+            // Use a full document navigation: the private gift area has no global tracking layout.
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a href="/cuenta/regalos" style={{ display: "block", marginBottom: 22, textDecoration: "none", border: "1px solid var(--oro)", borderRadius: 10, padding: 18, color: "var(--oro)", fontWeight: 700 }}>
+              Mis regalos de Scouting · Personalizar y compartir →
+            </a>
+          )}
           <p className="section-label">Mis cursos</p>
 
           {(courses.size > 0 || individuales.length > 0) ? (
