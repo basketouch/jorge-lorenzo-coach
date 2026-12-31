@@ -34,7 +34,7 @@ export async function privateCheckout(stripe:Stripe,invitation:string,price:stri
   const customer=await stripe.customers.create({email:seat.email},{idempotencyKey:key+"-customer"});
   if(normalize(customer.email)!==seat.email)throw Error("Destinatario incorrecto");
   const session=await stripe.checkout.sessions.create({
-    mode:"payment",customer:customer.id,payment_method_types:["card"],
+    mode:"payment",customer:customer.id,payment_method_types:["card","klarna"],
     line_items:[{price,quantity:1}],metadata:{slug,scouting_reservation:seat.reservation},
     client_reference_id:ref,expires_at:Math.floor(Date.parse(seat.created_at)/1000)+2400,
     billing_address_collection:"required",invoice_creation:{enabled:true},

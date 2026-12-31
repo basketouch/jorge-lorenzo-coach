@@ -12,7 +12,7 @@ for(let n=0;n<=9;n++){
 }
 assert.throws(()=>decemberStock(1,10));
 let calls=0;
-const stripe={checkout:{sessions:{create:async opts=>{calls++;assert.equal(opts.line_items[0].price,"promo");assert.equal(opts.line_items[0].quantity,1);return {id:"session",status:"open",currency:"eur",amount_total:9999,url:"stripe",expires_at:opts.expires_at}}}}};
+const stripe={checkout:{sessions:{create:async opts=>{calls++;assert.deepEqual(opts.payment_method_types,["card","klarna"]);assert.equal(opts.line_items[0].price,"promo");assert.equal(opts.line_items[0].quantity,1);return {id:"session",status:"open",currency:"eur",amount_total:9999,url:"stripe",expires_at:opts.expires_at}}}}};
 (async()=>{
  Date.now=()=>deadline-3600000;
  assert.equal(await decemberCheckout(stripe,"promo","slug"),"stripe");

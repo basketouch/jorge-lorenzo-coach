@@ -43,6 +43,11 @@ type StripeRestrictions = { restrictions?: { completed_sessions?: { limit?: numb
 
 function cardOnly(link: Stripe.PaymentLink) { return link.payment_method_types?.length === 1 && link.payment_method_types[0] === "card"; }
 
+function withKlarna(link: Stripe.PaymentLink) {
+  const methods = link.payment_method_types;
+  return methods?.length === 2 && methods.includes("card") && methods.includes("klarna");
+}
+
 async function checkedLink(stripe: Stripe, t: Tramo, requireCard = true) {
   if (!t.linkId || !t.linkId.startsWith("plink_")) throw new ScoutingDiagnosticError("Falta configurar el enlace de pago correspondiente.");
   const link = await stripe.paymentLinks.retrieve(t.linkId);
@@ -56,7 +61,7 @@ async function checkedLink(stripe: Stripe, t: Tramo, requireCard = true) {
   if (item.price?.id !== t.priceId) fail("el identificador del precio no coincide con el configurado.");
   if (item.price?.unit_amount !== t.price || item.price?.currency !== "eur" || item.price?.type !== "one_time") fail("el importe, moneda o tipo de pago no coincide.");
   if (link.allow_promotion_codes) fail("el enlace permite códigos promocionales.");
-  if (requireCard && !cardOnly(link)) fail("los métodos de pago no están limitados a tarjeta.");
+  if (requireCard && !(cardOnly(link)||withKlarna(link))) fail("Métodos de pago inesperados.");
   if (!link.url.startsWith("https://buy.stripe.com/")) fail("la URL del enlace no pertenece al dominio esperado.");
   return link;
 }
@@ -171,7 +176,7 @@ export async function inspectScoutingLinks() {
     return {
       id: link.id, price:t.price, limit:link.restrictions?.completed_sessions.limit??t.limit, active:link.active, live:link.livemode,
       methods:link.payment_method_types?.join(", ") || "Configuración dinámica",
-      cardOnly:cardOnly(link), paid:await paidCount(stripe,link.id),
+      cardOnly:cardOnly(link), klarna:withKlarna(link), paid:await paidCount(stripe,link.id),
       invoice:link.invoice_creation?.enabled === true,
       billing:link.billing_address_collection,
       redirect:link.after_completion?.type === "redirect" ? link.after_completion.redirect?.url : null,
@@ -181,16 +186,12 @@ export async function inspectScoutingLinks() {
 
 // Invocada únicamente por una acción autenticada de administrador, con el curso aún en borrador.
 // Verificar ambos enlaces antes de tocar nada y preservar activo, precio, aforo y facturación.
-export async function configureScoutingCardOnly() {
+export async function enableScoutingKlarna() {
   const stripe = getStripe();
-  const configured = tramos();
-  if (!configured[0].linkId || !configured[1].linkId || configured[0].linkId === configured[1].linkId) throw new ScoutingDiagnosticError(/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? "") ? "Este entorno utiliza Stripe en modo prueba, pero no tiene configurados los identificadores de los dos enlaces y precios de prueba." : "Faltan los identificadores de dos enlaces distintos en la configuración.");
-  const links = await Promise.all(configured.map(t=>checkedLink(stripe,t,false)));
-  for (const link of links) {
-    if (await paidCount(stripe,link.id) !== 0) throw new ScoutingDiagnosticError("Ya hay compras: revisar manualmente antes de cambiar medios de pago.");
-  }
-  for (const link of links) {
-    if (!cardOnly(link)) await stripe.paymentLinks.update(link.id,{payment_method_types:["card"]});
-  }
-  await Promise.all(configured.map(t=>checkedLink(stripe,t,true)));
+  const regular = tramos()[1];
+  const link = await checkedLink(stripe, regular);
+  if (link.livemode && (process.env.VERCEL_ENV !== "production" || link.id !== liveLinks[1] || regular.priceId !== livePrices[1]))
+    throw new ScoutingDiagnosticError("Enlace de producción inesperado.");
+  if (cardOnly(link)) await stripe.paymentLinks.update(link.id, {payment_method_types:["card","klarna"]});
+  if (!withKlarna(await checkedLink(stripe,regular))) throw new ScoutingDiagnosticError("No se pudo verificar Klarna.");
 }

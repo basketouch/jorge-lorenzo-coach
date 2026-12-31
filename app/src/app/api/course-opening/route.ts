@@ -17,7 +17,7 @@ export async function POST(request:Request){
       if(links[0].active||links[0].paid)return fail("Revisa el enlace antiguo de preventa");
       if(links[1].limit!==reserved.limit)return fail("Revisa el aforo general de Stripe");
       links[0].paid=reserved.used;
-      if(links.some(l=>!l.live||!l.cardOnly||l.paid>l.limit||(l.price===12000&&!l.active&&l.paid<l.limit)))return fail("Revisa cupos y enlaces de Stripe");
+      if(links.some(l=>!l.live||(!l.cardOnly&&!l.klarna)||l.paid>l.limit||(l.price===12000&&!l.active&&l.paid<l.limit)))return fail("Revisa cupos y enlaces de Stripe");
       const offer=await scoutingOffer(priority);
       if(offer.estado!=="disponible")return fail("Venta no disponible. Revisa bienvenida, Stripe y plazas.");
       if(priority&&offer.precio!==9999)return fail("Agotadas las plazas anticipadas");
