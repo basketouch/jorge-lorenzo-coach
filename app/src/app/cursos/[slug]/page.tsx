@@ -99,10 +99,25 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const esGratuito = !esScouting && webPrecio === 0;
   const landing = resolveLanding(curso);
   const L = landing.labels;
-  const pagoDetalle = !esScouting ? L.pagoDetalle
-    : ofertaScouting?.estado === "disponible" && ofertaScouting.klarna
-      ? "Pago con tarjeta o a plazos con Klarna (previa aprobación)."
-      : "Pago con tarjeta · Sin suscripción";
+  let klarna = ofertaScouting?.estado === "disponible" && ofertaScouting.klarna;
+  if (!esScouting && !previsualizacion && !tieneAcceso && !full && enVentaReal &&
+      !skoolUrl && curso.stripe_price_id && webPrecio > 0) {
+    try {
+      const {default: Stripe} = await import("stripe");
+      const {limitedMethods, dynamicKlarna} = await import("@/lib/course-payment-methods");
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+      const price = await stripe.prices.retrieve(curso.stripe_price_id, {}, {timeout:4000,maxNetworkRetries:0});
+      klarna = price.active && price.unit_amount === webPrecio && price.currency === "eur" && price.type === "one_time" &&
+        ("capacity" in access && access.capacity ? limitedMethods(price).includes("klarna") : await dynamicKlarna(stripe));
+    } catch {
+      klarna = false;
+    }
+  }
+  const pagoDetalle = klarna ? (
+    <>Puedes pagar con tarjeta o cómodamente a plazos con Klarna.
+      <small style={{display:"block",fontSize:12,lineHeight:1.5,marginTop:4}}>Pago a plazos sujeto a la aprobación de Klarna.</small>
+    </>
+  ) : esScouting ? "Pago con tarjeta · Sin suscripción" : L.pagoDetalle;
   const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))));
   const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && (tieneSkool || esScouting));
   const [tituloPrincipal, ...partesSubtitulo] = curso.titulo.split(": ");
@@ -171,7 +186,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                       <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
                       {webPrecioOrig != null && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
                     </div>
-                    {esScouting && <p style={{fontSize:14,color:"var(--texto-suave)",marginTop:4}}>{pagoDetalle}</p>}
+                    {(esScouting || klarna) && <p style={{fontSize:14,color:"var(--texto-suave)",marginTop:4}}>{pagoDetalle}</p>}
                   </div>
                 )}
                 <a href={hayInscripcion ? "#inscripcion" : "#programa"} className="btn-primary" style={{ padding: "12px 22px", fontSize: 13 }}>{tieneAcceso ? L.btnContinuar : hayInscripcion ? L.btnInscripcion : L.btnPrograma} →</a>
@@ -399,7 +414,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                               </span>
                             )}
                           </div>
-                          <p style={{ fontSize: esScouting ? 14 : 11, color: "var(--texto-suave)", marginTop: 3 }}>{pagoDetalle}</p>
+                          <p style={{ fontSize: esScouting || klarna ? 14 : 11, color: "var(--texto-suave)", marginTop: 3 }}>{pagoDetalle}</p>
                         </div>
                         {previsualizacion ? (
                           <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: 800, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--negro)", background: "var(--oro)", cursor: "not-allowed", width: "100%" }}>
