@@ -1,0 +1,24 @@
+.panel {max-width:1180px;margin:auto;color:var(--blanco);font-size:14px}
+.panel header,.panel nav,.panel form,.summary,.panel footer {display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.panel header {justify-content:space-between}
+.panel h2 {font-size:clamp(26px,3vw,40px);letter-spacing:-.04em}
+.panel p,.panel small,.panel th,.summary{color:var(--texto-suave)}
+.panel p {margin:8px 0}
+.panel a {color:var(--oro);white-space:nowrap}
+.panel nav {border-bottom:1px solid var(--borde)}
+.panel nav a{padding:10px 0;color:var(--texto-suave)}
+.panel nav a[aria-current]{color:var(--oro);border-bottom:2px solid}
+.panel select,.panel button,.summary div,.scroll{background:var(--card);border:1px solid var(--borde);border-radius:10px}
+.panel select,.panel button{padding:10px 14px;color:inherit;font:inherit;max-width:100%}
+.panel button{background:var(--oro);color:var(--negro);cursor:pointer;font-weight:700}
+.summary{align-items:stretch}
+.summary div{flex:1 1 220px;padding:20px}
+.summary strong{display:block;color:var(--blanco);font-size:30px;margin-top:8px}
+.panel small{display:block;font-size:12px;margin-top:5px}
+.scroll{overflow:auto;margin:18px 0;max-width:calc(100vw - 320px)}
+.panel table{width:100%;border-collapse:collapse;text-align:left}
+.panel td,.panel th,.scroll p{padding:16px}
+.panel td{border-top:1px solid var(--borde)}
+.panel td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums}
+.panel [role=alert]{color:var(--oro)}
+@media(max-width:900px){.scroll{max-width:calc(100vw - 48px)}}

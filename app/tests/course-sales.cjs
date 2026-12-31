@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),ts=require("typescript"),fs=require("fs");
+const api={};
+new Function("exports",ts.transpileModule(fs.readFileSync("src/lib/course-sales.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(api);
+const session={livemode:true,payment_status:"paid",amount_total:9999,currency:"eur",payment_intent:{id:"pi_example",latest_charge:{paid:true,amount_captured:9999,currency:"eur",amount_refunded:0}}};
+const check=api.paymentInfo;
+assert.equal(check(session).amount*2,19998);
+for(const change of [{livemode:false},{payment_status:"unpaid"},{payment_intent:null},{amount_total:12000}]) assert.equal(check({...session,...change}),null);
+session.payment_intent.latest_charge.amount_refunded=100;
+assert.equal(check(session).status,"Reembolso parcial");
+session.payment_intent.latest_charge.amount_refunded=9999;
+assert.equal(check(session).status,"Reembolsada");
+console.log("OK · cobros, discrepancias, pagos pendientes y reembolsos");
