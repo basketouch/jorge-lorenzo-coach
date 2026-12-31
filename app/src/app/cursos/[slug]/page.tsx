@@ -99,6 +99,10 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
   const esGratuito = !esScouting && webPrecio === 0;
   const landing = resolveLanding(curso);
   const L = landing.labels;
+  const pagoDetalle = !esScouting ? L.pagoDetalle
+    : ofertaScouting?.estado === "disponible" && ofertaScouting.klarna
+      ? "Pago con tarjeta o a plazos con Klarna (previa aprobación)."
+      : "Pago con tarjeta · Sin suscripción";
   const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))));
   const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && (tieneSkool || esScouting));
   const [tituloPrincipal, ...partesSubtitulo] = curso.titulo.split(": ");
@@ -161,12 +165,13 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 </div>}
                 {mostrarPrecio && !tieneAcceso && (
                   <div style={{ marginBottom: 15 }}>
-                    {tieneSkool && <p style={{ fontSize:12,color:"var(--texto-suave)" }}>{L.pagoDetalle}</p>}
+                    {tieneSkool && !esScouting && <p style={{ fontSize:12,color:"var(--texto-suave)" }}>{pagoDetalle}</p>}
                     {promotion?<p style={{fontSize:15,color:"var(--oro)",lineHeight:1.55}}>{promotion}</p>:(previsualizacion || (esScouting && ofertaScouting?.estado === "disponible" && ofertaScouting.precio === 9999)) && L.ofertaEtiqueta && <p style={{ fontSize: 12, color: "var(--oro)", fontWeight: 700 }}>{L.ofertaEtiqueta}</p>}
                     <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 34, fontWeight: 800, color: "var(--blanco)" }}>{formatPrecio(webPrecio)}€</span>
                       {webPrecioOrig != null && webPrecioOrig > webPrecio && <span style={{ fontSize: 14, color: "var(--texto-suave)" }}>{formatPrecio(webPrecioOrig)}€ {L.precioReferencia}</span>}
                     </div>
+                    {esScouting && <p style={{fontSize:14,color:"var(--texto-suave)",marginTop:4}}>{pagoDetalle}</p>}
                   </div>
                 )}
                 <a href={hayInscripcion ? "#inscripcion" : "#programa"} className="btn-primary" style={{ padding: "12px 22px", fontSize: 13 }}>{tieneAcceso ? L.btnContinuar : hayInscripcion ? L.btnInscripcion : L.btnPrograma} →</a>
@@ -394,7 +399,7 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                               </span>
                             )}
                           </div>
-                          <p style={{ fontSize: 11, color: "var(--texto-suave)", marginTop: 3 }}>{L.pagoDetalle}</p>
+                          <p style={{ fontSize: esScouting ? 14 : 11, color: "var(--texto-suave)", marginTop: 3 }}>{pagoDetalle}</p>
                         </div>
                         {previsualizacion ? (
                           <button disabled style={{ display: "block", textAlign: "center", fontSize: 13, fontWeight: 800, padding: "12px", border: "1px solid var(--borde)", borderRadius: 6, color: "var(--negro)", background: "var(--oro)", cursor: "not-allowed", width: "100%" }}>
