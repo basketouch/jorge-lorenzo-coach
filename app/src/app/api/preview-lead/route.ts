@@ -1,3 +1,4 @@
+import { checkBotId } from "botid/server";
 import { NextRequest, NextResponse } from "next/server";
 import { MARKETING_CONSENT_VERSION, ORIGEN_HUB, type OrigenCaptacion } from "@/lib/marketing-consent";
 
@@ -16,6 +17,11 @@ export async function POST(req: NextRequest) {
 
     if (consentimiento !== true) {
       return NextResponse.json({ ok: true, guardado: false });
+    }
+
+    const verdict = await checkBotId();
+    if (verdict.isBot) {
+      return NextResponse.json({ error: "No se pudo verificar el alta" }, { status: 403 });
     }
 
     const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
