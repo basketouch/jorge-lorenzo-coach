@@ -1,3 +1,4 @@
+import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import ScoutingCut from "./ScoutingCut";
 import { programa, minutosPrograma } from "@/lib/edicion-directos";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
@@ -111,12 +112,13 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
   const etiquetaCurso = edicion ? `Curso · ${edicion}` : "Curso";
   const modulos = curso.modulos?.sort((a: { orden: number }, b: { orden: number }) => a.orden - b.orden);
   if (slug === SCOUTING_SLUG) {
+    const cutCode=acceso&&user.email_confirmed_at?await scoutingCutCode(user.id):null;
     return <>
       <NavBar logoHref="/cuenta" links={[{ label: "Mis cursos", href: "/cuenta" }]} />
       <AulaScouting individual={individual} notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
       <div className="container" style={{paddingBottom:80}}>
-        {acceso && user.email && <ScoutingCut email={user.email}/> }
+        {cutCode && user.email && <ScoutingCut email={user.email} code={cutCode}/> }
         {certificadoPanel}
         {!acceso && modulos?.length === 3 && modulos.every((m:{id:number})=>permisos.has(m.id)) &&
           <section style={{border:"1px solid var(--borde)",borderRadius:14,padding:24}}>

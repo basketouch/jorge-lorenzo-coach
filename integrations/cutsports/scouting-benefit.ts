@@ -20,7 +20,7 @@ Deno.serve(async req=>{
    }));
    return json(results);
  }
- const {student,email,action}=input;
+ const {student,email,action,code}=input;
  if(!/^[a-f0-9-]{36}$/.test(student)||!email?.includes("@")||!["inspect","renew","buy"].includes(action))return json({},400);
  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
  const claims=()=>db.from("scouting_cutsports_claims");
@@ -65,17 +65,24 @@ Deno.serve(async req=>{
    const price=await paddle("prices/"+priceId);
    if(price.status!=="active"||price.unit_price.amount!=="19900"||price.unit_price.currency_code!=="EUR"||price.billing_cycle?.interval!=="year"||price.billing_cycle.frequency!==1||(!sub&&(trial?(price.trial_period?.interval!=="day"||price.trial_period.frequency!==30):!!price.trial_period)))return json({state:"review"});
    const state=sub?"renew":"buy";
-   if(action!==state)return json({state,trial,date:sub?.next_billed_at});
+   if(action!==state&&(action!=="inspect"||sub))return json({state,trial,date:sub?.next_billed_at});
+   if(!/^SCOUTING[A-F0-9]{16}$/.test(code))return json({state:"retry"});
    if(!prior)await claims().insert({student,email}).throwOnError();
    const {data:row}=await claims().update({lock_id:lock,locked_until:new Date(Date.now()+180000).toISOString()}).eq("student",student).eq("email",email).is("claimed_at",null).is("transaction_id",null).or("locked_until.is.null,locked_until.lt."+new Date().toISOString()).select("*").maybeSingle().throwOnError();
    if(!row)return json({state:"retry"});
    locked=true;
    let discount=row.discount_id;
    if(!discount){
-     const created=await paddle("discounts",{description:"Scouting · CutSports Pro anual",type:"percentage",amount:"15",recur:false,usage_limit:1,enabled_for_checkout:false,restrict_to:prices});
+     const created=await paddle("discounts",{description:"Scouting · CutSports Pro anual",type:"percentage",amount:"15",recur:false,usage_limit:1,enabled_for_checkout:!sub,...(sub?{custom_data:{scouting_code:code}}:{code}),restrict_to:prices});
      discount=created.id;
      await update({discount_id:discount});
    }
+   if(row.discount_id){
+     const existing=await paddle("discounts/"+discount);
+     if(existing.times_used>0)return json({state:"used"});
+     if(existing.status!=="active"||existing.amount!=="15"||existing.recur||existing.usage_limit!==1||(!sub&&existing.code?.toUpperCase()!==code))return json({state:"review"});
+   }
+   if(action==="inspect")return json({state,trial});
    if(sub){
      const fresh=await paddle("subscriptions/"+sub.id);
      if(fresh.discount||fresh.updated_at!==sub.updated_at)return json({state:"review"});
