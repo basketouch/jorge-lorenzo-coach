@@ -1,5 +1,5 @@
 import {createClient} from "@/lib/supabase-server";
-import {createAdminClient} from "@/lib/supabase-admin";
+import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import {SCOUTING_ID} from "@/lib/scouting-payment-links";
 
 const reply=(state:string,status=200)=>Response.json({state},{status,headers:{"Cache-Control":"private, no-store"}});
@@ -12,16 +12,14 @@ export async function POST(req:Request){
   if(!user?.email_confirmed_at||!user.email)return reply("denied",403);
   const {data:access}=await client.rpc("tiene_acceso",{p_curso_id:SCOUTING_ID});
   if(!access)return reply("denied",403);
-  const {data,error}=await createAdminClient().from("compras").select("user_id")
-    .eq("user_id",user.id).eq("curso_id",SCOUTING_ID).limit(1);
-  if(error)return reply("retry",503);
-  if(!data?.length)return reply("review");
+  const code=await scoutingCutCode(user.id);
+  if(!code)return reply(code===null?"review":"retry");
   const secret=process.env.SCOUTING_CUT_SECRET?.trim();
   if(!secret)return reply("pending");
   try{
     const r=await fetch("https://zezvxjrjpufvpqneafhr.supabase.co/functions/v1/scouting-benefit",{
       method:"POST",cache:"no-store",redirect:"error",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},
-      body:JSON.stringify({action,student:user.id,email:user.email.trim().toLowerCase()}),signal:AbortSignal.timeout(55000)});
+      body:JSON.stringify({action,code,student:user.id,email:user.email.trim().toLowerCase()}),signal:AbortSignal.timeout(55000)});
     if(!r.ok)return reply("retry",503);
     const result=await r.json();
     if(result.state==="checkout"&&!/^https:\/\/cutsports\.app\/pricing\/\?_ptxn=txn_[a-z0-9]{26}$/.test(result.url))return reply("review");

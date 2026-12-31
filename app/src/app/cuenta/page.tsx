@@ -1,3 +1,5 @@
+import ScoutingCut from "../ver/[slug]/ScoutingCut";
+import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -27,6 +29,7 @@ export default async function CuentaPage() {
     admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url, cursos(slug, titulo, portada_url))").eq("user_id", user.id),
   ]);
 
+  const cutCode=user.email_confirmed_at&&compras?.some(c=>c.curso_id===6)?await scoutingCutCode(user.id):null;
   // Existing gifts remain available after the campaign is switched off. Older
   // environments without the migration degrade gracefully: no link is shown.
   const giftsEnabled = process.env.SCOUTING_GIFT_ENABLED === "1";
@@ -122,6 +125,10 @@ export default async function CuentaPage() {
       {/* CURSOS */}
       <section style={{ paddingTop: 48, paddingBottom: 80 }}>
         <div className="container">
+          {cutCode && user.email && <div id="mis-ventajas">
+            <h2 style={{marginBottom:16}}>Mis ventajas · Scouting</h2>
+            <ScoutingCut email={user.email} code={cutCode}/>
+          </div>}
           {showGiftLink && (
             // Use a full document navigation: the private gift area has no global tracking layout.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
