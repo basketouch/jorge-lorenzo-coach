@@ -29,14 +29,15 @@ function mensajeDeError(error: { code?: string; name?: string; message?: string 
 }
 
 export default function NuevaContrasenaForm() {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const fields = new FormData(e.currentTarget);
+    const password = String(fields.get("password") ?? "");
+    const confirm = String(fields.get("confirm") ?? "");
     setError("");
 
     if (password.length < 6) {
@@ -74,15 +75,14 @@ export default function NuevaContrasenaForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <form method="post" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <p style={{ fontSize: 14, color: "var(--texto-suave)" }}>
         Elige una nueva contraseña para tu cuenta.
       </p>
       <input
         type="password"
         placeholder="Nueva contraseña"
-        value={password}
-        onChange={e => setPassword(e.target.value)}
+        name="password" autoComplete="new-password"
         required
         minLength={6}
         style={inputStyle}
@@ -90,8 +90,7 @@ export default function NuevaContrasenaForm() {
       <input
         type="password"
         placeholder="Repetir contraseña"
-        value={confirm}
-        onChange={e => setConfirm(e.target.value)}
+        name="confirm" autoComplete="new-password"
         required
         style={inputStyle}
       />
