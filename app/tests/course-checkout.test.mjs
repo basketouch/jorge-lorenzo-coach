@@ -11,6 +11,7 @@ const fixtures = {
 };
 globalThis.__courseCheckoutFixture = fixtures;
 const stubs = {
+  "@/lib/aeeb-promotion":"export const aeebPromotion=async()=>null",
   "@/lib/admin-test":"export const isInternalTest=async()=>false",
   "@/lib/course-opening":"export const openingAccess=async()=>globalThis.__courseCheckoutFixture.access??({allowed:true,priority:false})",
   "next/server": "export const NextResponse={json:(body,options={})=>({body,status:options.status??200})}; export const NextRequest=class {}",

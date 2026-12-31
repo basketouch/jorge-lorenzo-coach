@@ -1,3 +1,4 @@
+import {newGiftSalesEnabled,GIFT_CONTENT} from "@/lib/course-gifts";
 import { publishedCourse, shareMetadata } from "@/lib/course-share";
 import {openingAccess} from "@/lib/course-opening";
 import { scoutingRef } from "@/lib/scouting-source";
@@ -26,11 +27,12 @@ type CursoPageProps = {
 };
 
 export async function generateMetadata({ params, searchParams }: CursoPageProps): Promise<Metadata> {
-  if ((await searchParams).preview === "1") {
+  const query=await searchParams;
+  if (query.preview === "1") {
     return { robots: { index: false, follow: false, noarchive: true } };
   }
   const course = await publishedCourse((await params).slug);
-  return course ? shareMetadata(course) : {};
+  return course ? shareMetadata(course, query.utm_content) : {};
 }
 
 export default async function CursoPage({ params, searchParams }: CursoPageProps) {
@@ -87,6 +89,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
     full=counts.total>=(access.priority?access.priorityCapacity!:access.capacity);
   }
   const currentOffer = esScouting && !previsualizacion && enVentaReal && !tieneAcceso ? await scoutingOffer(access.priority,"invitation" in access?access.invitation:undefined) : null;
+  const giftOffer=esScouting&&paramsWeb.utm_content===GIFT_CONTENT&&!previsualizacion&&enVentaReal&&!access.priority&&newGiftSalesEnabled()?(currentOffer??await scoutingOffer(false)):null;
+  const showGift=giftOffer?.estado==="disponible"&&giftOffer.precio===12000;
   const ofertaScouting=access.priority&&currentOffer?.estado==="disponible"&&currentOffer.precio!==9999?{estado:"agotado" as const}:currentOffer;
   const remaining=ofertaScouting?.estado==="disponible"?ofertaScouting.remaining:undefined;
   const promotion=remaining?(remaining===1?"Queda 1 plaza":"Quedan "+remaining+" plazas")+" de las 10 primeras a 99,99 €. Hasta el 31 de diciembre a las 23:59 (hora de Madrid) o hasta agotarlas. Después, 120 €.":null;
@@ -318,6 +322,14 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                 {enVentaReal && curso.fecha_cierre && !cierrePasado && (
                   <CuentaAtras fechaCierre={curso.fecha_cierre} />
                 )}
+
+                {showGift && <div style={{marginBottom:20,padding:16,border:"1px solid var(--oro)",borderRadius:10}}>
+                  <p style={{fontWeight:800,color:"var(--oro)",marginBottom:8}}>Regala formación · 120 €</p>
+                  <p style={{fontSize:13,lineHeight:1.55,marginBottom:12,color:"var(--texto-suave)"}}>Compra para otro entrenador, personaliza su tarjeta y comparte una experiencia 3D. Una plaza para el destinatario.</p>
+                  <form method="post" action={`/api/checkout/scouting-gift?price=12000${sourceRef?"&ref="+sourceRef:""}&utm_content=${GIFT_CONTENT}`}>
+                    <button className="btn-primary" type="submit" style={{width:"100%"}}>Comprar para regalar →</button>
+                  </form>
+                </div>}
 
                 {/* CTA */}
                 {tieneAcceso ? (
