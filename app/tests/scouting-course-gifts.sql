@@ -18,14 +18,18 @@ begin
     or has_table_privilege('authenticated','public.gift_recipient_events','insert')
     or has_table_privilege('anon','public.gift_erased_sessions','select')
     or has_table_privilege('authenticated','public.gift_erased_sessions','select')
-    or has_table_privilege('service_role','public.gift_erased_sessions','insert') then
+    or has_table_privilege('service_role','public.gift_erased_sessions','insert')
+    or has_table_privilege('anon','public.gift_checkout_rate_limits','select')
+    or has_table_privilege('authenticated','public.gift_checkout_rate_limits','insert') then
     raise exception 'Gift table unexpectedly exposed';
   end if;
   if has_function_privilege('anon','public.claim_course_gift(text,text,integer,uuid)','execute')
     or has_function_privilege('authenticated','public.issue_course_gift(uuid,uuid,text,text,integer,text,text)','execute')
     or has_function_privilege('authenticated','public.register_paid_gift(text,uuid,integer,text)','execute')
     or has_function_privilege('anon','public.remember_erased_gift_session()','execute')
-    or has_function_privilege('authenticated','public.remember_erased_gift_session()','execute') then
+    or has_function_privilege('authenticated','public.remember_erased_gift_session()','execute')
+    or has_function_privilege('anon','public.reserve_gift_checkout_attempt(text)','execute')
+    or has_function_privilege('authenticated','public.reserve_gift_checkout_attempt(text)','execute') then
     raise exception 'Gift RPC unexpectedly exposed';
   end if;
 end $$;
@@ -130,3 +134,45 @@ begin
     raise exception 'Ordinary deletion incorrectly stamped';
   end if;
 end $$;
+
+-- Rate limiter: validate opaque digest, per-client and global caps, bounded cleanup.
+set role service_role;
+do $$
+declare bucket_now timestamptz:=date_bin(interval '5 minutes',clock_timestamp(),'2000-01-01 00:00:00+00'::timestamptz);
+  client constant text:=repeat('a',64); i integer;
+begin
+  if public.reserve_gift_checkout_attempt(null) or public.reserve_gift_checkout_attempt('127.0.0.1')
+     or public.reserve_gift_checkout_attempt(repeat('A',64)) then raise exception 'Invalid client accepted'; end if;
+  if exists(select 1 from public.gift_checkout_rate_limits) then raise exception 'Invalid client wrote rate rows'; end if;
+  insert into public.gift_checkout_rate_limits(bucket,scope,count)
+    select bucket_now-interval '25 hours','client:'||lpad(to_hex(n),64,'0'),1 from generate_series(1,105) n;
+  insert into public.gift_checkout_rate_limits(bucket,scope,count) values(bucket_now-interval '23 hours','global',7);
+  for i in 1..6 loop
+    if not public.reserve_gift_checkout_attempt(client) then raise exception 'Allowed client attempt rejected'; end if;
+    if i=1 and (select count(*) from public.gift_checkout_rate_limits where bucket=bucket_now-interval '25 hours')<>5 then
+      raise exception 'Cleanup not bounded at 100';
+    end if;
+  end loop;
+  if exists(select 1 from public.gift_checkout_rate_limits where bucket=bucket_now-interval '25 hours') then
+    raise exception 'Expired cleanup did not finish';
+  end if;
+  if not exists(select 1 from public.gift_checkout_rate_limits where bucket=bucket_now-interval '23 hours') then
+    raise exception 'Recent bucket removed';
+  end if;
+  if public.reserve_gift_checkout_attempt(client) then raise exception 'Seventh client attempt accepted'; end if;
+  if (select count from public.gift_checkout_rate_limits where bucket=bucket_now and scope='global')<>6 then
+    raise exception 'Rejected client consumed shared slot';
+  end if;
+  for i in 1..34 loop
+    if not public.reserve_gift_checkout_attempt(lpad(to_hex(i),64,'0')) then raise exception 'Allowed global attempt rejected'; end if;
+  end loop;
+  if public.reserve_gift_checkout_attempt(repeat('b',64)) then raise exception '41st distributed attempt accepted'; end if;
+  if (select count from public.gift_checkout_rate_limits where bucket=bucket_now and scope='global')<>40
+    or (select sum(count) from public.gift_checkout_rate_limits where bucket=bucket_now and scope like 'client:%')<>40 then
+    raise exception 'Global accounting incorrect';
+  end if;
+  if exists(select 1 from public.gift_checkout_rate_limits where bucket=bucket_now and scope='client:'||repeat('b',64)) then
+    raise exception 'Globally blocked client wrote new rows';
+  end if;
+end $$;
+reset role;

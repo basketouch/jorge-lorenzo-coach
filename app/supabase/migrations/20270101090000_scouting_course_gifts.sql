@@ -50,15 +50,60 @@ create table public.gift_recipient_events (
 );
 create index gift_recipient_events_pending on public.gift_recipient_events(next_attempt_at)
   where completed_at is null;
+-- Cheap DB throttle before calling Stripe or allocating checkout intents. Scope is
+-- either the shared global bucket or an opaque server-HMAC client identifier.
+create table public.gift_checkout_rate_limits (
+  bucket timestamptz not null,
+  scope text not null,
+  count integer not null,
+  primary key(bucket,scope),
+  check ((scope='global' and count between 0 and 40) or
+    (scope ~ '^client:[0-9a-f]{64}$' and count between 1 and 6))
+);
 create index course_gifts_buyer_idx on public.course_gifts(buyer_user_id,created_at desc);
 alter table public.gift_checkout_intents enable row level security;
 alter table public.course_gifts enable row level security;
 alter table public.gift_revoked_sessions enable row level security;
 alter table public.gift_erased_sessions enable row level security;
 alter table public.gift_recipient_events enable row level security;
-revoke all on public.gift_checkout_intents, public.course_gifts, public.gift_revoked_sessions, public.gift_recipient_events, public.gift_erased_sessions from public, anon, authenticated;
+alter table public.gift_checkout_rate_limits enable row level security;
+revoke all on public.gift_checkout_intents, public.course_gifts, public.gift_revoked_sessions, public.gift_recipient_events, public.gift_erased_sessions, public.gift_checkout_rate_limits from public, anon, authenticated;
 grant select,insert,update on public.gift_checkout_intents, public.course_gifts, public.gift_revoked_sessions, public.gift_recipient_events to service_role;
 grant select on public.gift_erased_sessions to service_role;
+grant select,insert,update,delete on public.gift_checkout_rate_limits to service_role;
+
+create function public.reserve_gift_checkout_attempt(p_client_hash text)
+returns boolean language plpgsql security invoker set search_path = '' as $$
+declare v_bucket timestamptz; v_reserved integer;
+begin
+  if p_client_hash is null or p_client_hash !~ '^[0-9a-f]{64}$' then return false; end if;
+  v_bucket:=date_bin(interval '5 minutes',clock_timestamp(),'2000-01-01 00:00:00+00'::timestamptz);
+  -- Bound opportunistic cleanup; the composite PK starts with bucket.
+  with expired as (
+    select bucket,scope from public.gift_checkout_rate_limits where bucket<v_bucket-interval '24 hours'
+    order by bucket,scope limit 100 for update skip locked
+  )
+  delete from public.gift_checkout_rate_limits r using expired e
+   where r.bucket=e.bucket and r.scope=e.scope;
+  -- Reserve the shared slot first, serializing concurrent attempts across client hashes.
+  insert into public.gift_checkout_rate_limits(bucket,scope,count) values(v_bucket,'global',1)
+  on conflict(bucket,scope) do update set count=gift_checkout_rate_limits.count+1
+    where gift_checkout_rate_limits.count<40 returning count into v_reserved;
+  if v_reserved is null then return false; end if;
+  insert into public.gift_checkout_rate_limits(bucket,scope,count) values(v_bucket,'client:'||p_client_hash,1)
+  on conflict(bucket,scope) do update set count=gift_checkout_rate_limits.count+1
+    where gift_checkout_rate_limits.count<6 returning count into v_reserved;
+  if v_reserved is null then
+    -- This client was capped: release its tentative shared slot in the same transaction.
+    update public.gift_checkout_rate_limits set count=count-1 where bucket=v_bucket and scope='global';
+    return false;
+  end if;
+  return true;
+end;
+$$;
+revoke all on function public.reserve_gift_checkout_attempt(text) from public,anon,authenticated;
+grant execute on function public.reserve_gift_checkout_attempt(text) to service_role;
+
 
 -- Executes before compra deletion (including auth.users cascading deletion), while the gift
 -- still exists. Trigger owner alone writes this restricted tombstone. No ordinary purchase

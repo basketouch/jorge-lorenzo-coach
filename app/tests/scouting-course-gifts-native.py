@@ -124,5 +124,18 @@ simultaneous(register('register-first'),delete_recipient,non_null,non_null,'paid
 assert d.one(register('register-first')) is None
 assert d.one("select count(*)::text from public.gift_erased_sessions where session_id='register-first'")=='1'
 assert d.one("select count(*)::text from public.compras where stripe_session_id='register-first'")=='0'
+reset()
+d.q("truncate public.gift_checkout_rate_limits")
+limiter=lambda x:f"select public.reserve_gift_checkout_attempt('{x}')"
+client='a'*64
+for _ in range(5):assert d.one(limiter(client))=='t'
+simultaneous(limiter(client),limiter(client),is_true,lambda x:x=='f','concurrent sixth/seventh attempt per client')
+assert d.one("select count::text from public.gift_checkout_rate_limits where scope='global'")=='6'
+assert d.one("select count::text from public.gift_checkout_rate_limits where scope='client:"+client+"'")=='6'
+d.q("truncate public.gift_checkout_rate_limits")
+for j in range(39):assert d.one(limiter(f'{j:064x}'))=='t'
+simultaneous(limiter('a'*64),limiter('b'*64),is_true,lambda x:x=='f','concurrent 40th/41st attempts distributed global')
+assert d.one("select count::text from public.gift_checkout_rate_limits where scope='global'")=='40'
+assert d.one("select sum(count)::text from public.gift_checkout_rate_limits where scope like 'client:%'")=='40'
 print('PASS all native PostgreSQL concurrency assertions')
 d.close()

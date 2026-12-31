@@ -1,4 +1,5 @@
-import {createHash} from "node:crypto";
+import {createHash,createHmac} from "node:crypto";
+import {isIP} from "node:net";
 import {isGiftToken,newGiftToken} from "./course-gift-token";
 
 export const GIFT_PREFIX="giftv1_";
@@ -18,6 +19,17 @@ export function giftEmailKey(){
   if(!encoded||!/^[A-Za-z0-9_-]+$/.test(encoded))return null;
   const key=Buffer.from(encoded,"base64url");
   return key.length>=32&&key.toString("base64url")===encoded?key:null;
+}
+/** Only Vercel's platform-provided client-IP header is trusted. Else use one
+ * shared conservative bucket; never accept arbitrary forwarded IPs or persist raw IPs. */
+export function giftCheckoutClientHash(headers:Pick<Headers,"get">){
+  const key=giftEmailKey();
+  if(!key)return null;
+  const first=process.env.VERCEL==="1"?(headers.get("x-vercel-forwarded-for")??"").split(",",1)[0].trim():"";
+  const ipVersion=first.includes("%")?0:isIP(first);
+  // Canonicalize valid IPv6 to prevent equivalent textual representations splitting buckets.
+  const client=ipVersion===4?first:ipVersion===6?new URL(`http://[${first}]/`).hostname.slice(1,-1):"unknown";
+  return createHmac("sha256",key).update("scouting-gift:v1:checkout-rate:"+client).digest("hex");
 }
 // Disable only the entry point; issued gifts remain redeemable and paid webhooks process.
 export function newGiftSalesEnabled(now=Date.now()){

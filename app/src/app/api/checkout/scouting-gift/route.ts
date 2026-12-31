@@ -4,7 +4,7 @@ import {openingAccess} from "@/lib/course-opening";
 import {createAdminClient} from "@/lib/supabase-admin";
 import {SCOUTING_ID,SCOUTING_SLUG,scoutingOffer} from "@/lib/scouting-payment-links";
 import {scoutingAttribution} from "@/lib/scouting-source";
-import {GIFT_CONTENT,newGiftIntent,newGiftSalesEnabled,giftRequestAllowed} from "@/lib/course-gifts";
+import {GIFT_CONTENT,newGiftIntent,newGiftSalesEnabled,giftRequestAllowed,giftCheckoutClientHash} from "@/lib/course-gifts";
 
 export const dynamic="force-dynamic";
 export async function POST(req:NextRequest){
@@ -20,6 +20,20 @@ export async function POST(req:NextRequest){
   try{
     if(await isInternalTest())return back(); // No real Stripe links for owner preview.
     const db=createAdminClient();
+    // Gate only the gift checkout before database/Stripe offer work. IP is never
+    // logged or persisted: the RPC receives a keyed digest, not a raw address.
+    const unavailable=()=>new Response("No se puede iniciar el regalo en este momento. Inténtalo más tarde.",{
+      status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"300"},
+    });
+    const clientHash=giftCheckoutClientHash(req.headers);
+    if(!clientHash)return unavailable();
+    try{
+      const attempt=await db.rpc("reserve_gift_checkout_attempt",{p_client_hash:clientHash});
+      if(attempt.error||typeof attempt.data!=="boolean")return unavailable();
+      if(!attempt.data)return new Response("Has alcanzado el límite temporal de intentos. Espera 5 minutos y vuelve a intentarlo desde la página de regalo.",{
+        status:429,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"300"},
+      });
+    }catch{return unavailable();}
     const {data:course,error}=await db.from("cursos").select("activo,en_venta,fecha_apertura,fecha_cierre")
       .eq("id",SCOUTING_ID).eq("slug",SCOUTING_SLUG).maybeSingle();
     if(error||!course?.activo)return back();
