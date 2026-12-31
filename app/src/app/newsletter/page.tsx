@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeadCheck } from "@/components/LeadCheck";
+
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { NEWSLETTER_CONSENT_VERSION } from "@/lib/marketing-consent";
@@ -23,6 +25,8 @@ export default function NewsletterPage() {
     openedAt.current = performance.now();
   }, []);
 
+  const check = useLeadCheck("newsletter");
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -33,6 +37,7 @@ export default function NewsletterPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          turnstileToken: check.token,
           nombre, email, optIn: true, telefono, whatsapp: !!telefono.trim() && whatsapp, website,
           consentVersion: NEWSLETTER_CONSENT_VERSION,
           elapsedMs: openedAt.current === null ? 0 : performance.now() - openedAt.current,
@@ -47,6 +52,7 @@ export default function NewsletterPage() {
     } catch {
       setError("Ha habido un problema. Inténtalo de nuevo.");
     } finally {
+      check.reset();
       setLoading(false);
     }
   }
@@ -200,9 +206,11 @@ export default function NewsletterPage() {
 
                   {error && <p role="alert" style={{ color: "#e05c5c", fontSize: 14 }}>{error}</p>}
 
+                  {check.widget}
+                  {check.pending && <small role="status">Verificando el alta…</small>}
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || check.pending}
                     className="btn-primary"
                     style={{ border: "none", cursor: "pointer", fontSize: 15, padding: "14px 28px" }}
                   >

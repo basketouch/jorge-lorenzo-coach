@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeadCheck } from "@/components/LeadCheck";
+
 import { FormEvent, useState } from "react";
 import { normalizePhone, WHATSAPP_CONSENT_TEXT } from "@/lib/whatsapp-consent";
 import { trackMeta } from "@/lib/meta-pixel";
@@ -19,6 +21,8 @@ export default function BlackFridayNotifyForm() {
   const [phoneStatus, setPhoneStatus] = useState<PhoneStatus>("none");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const check = useLeadCheck("bf_aviso");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +44,7 @@ export default function BlackFridayNotifyForm() {
       const response = await fetch("/api/black-friday-aviso", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, telefono: phone, whatsapp: phone.trim() ? whatsapp : false }),
+        body: JSON.stringify({ turnstileToken: check.token, name, email, telefono: phone, whatsapp: phone.trim() ? whatsapp : false }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "No se pudo guardar tu email.");
@@ -50,6 +54,7 @@ export default function BlackFridayNotifyForm() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar tu email.");
     } finally {
+      check.reset();
       setLoading(false);
     }
   }
@@ -88,7 +93,9 @@ export default function BlackFridayNotifyForm() {
       {phone.trim() ? (
         <label className={styles.consent}><input type="checkbox" checked={whatsapp} onChange={(event) => setWhatsapp(event.target.checked)} /> {WHATSAPP_CONSENT_TEXT}</label>
       ) : null}
-      <button type="submit" disabled={loading}>{loading ? "Guardando..." : "Avísame cuando empiece →"}</button>
+      {check.widget}
+      {check.pending && <small role="status">Verificando el alta…</small>}
+      <button type="submit" disabled={loading || check.pending}>{loading ? "Guardando..." : "Avísame cuando empiece →"}</button>
       <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, opacity: 0.75 }}>Al pulsar el botón aceptas que te avise por email cuando empiece el Black Friday y la <a href="/privacidad" target="_blank">política de privacidad</a>.</p>
       {error ? <p role="alert">{error}</p> : null}
     </form>

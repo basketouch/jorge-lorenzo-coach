@@ -1,3 +1,4 @@
+import { verifyLead } from "@/lib/verify-lead";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { NEWSLETTER_CONSENT_VERSION } from "@/lib/marketing-consent";
 import { NextResponse } from "next/server";
@@ -96,6 +97,9 @@ export async function POST(request: Request) {
   if (!firstName || !/^\S+@\S+\.\S+$/.test(email) || !optIn) {
     return NextResponse.json({ error: "Revisa los datos y acepta los términos para suscribirte." }, { status: 400 });
   }
+
+  const blocked = await verifyLead(request, "newsletter", payload.turnstileToken);
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const { data: existing, error: readError } = await admin

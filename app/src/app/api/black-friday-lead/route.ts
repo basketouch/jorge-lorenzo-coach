@@ -1,15 +1,19 @@
+import { verifyLead } from "@/lib/verify-lead";
 import { NextRequest, NextResponse } from "next/server";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email } = await request.json();
+    const { turnstileToken, name, email } = await request.json();
     const firstName = typeof name === "string" ? name.trim().slice(0, 120) : "";
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
     if (!firstName || !EMAIL_PATTERN.test(normalizedEmail)) {
       return NextResponse.json({ error: "Indica tu nombre y un email válido." }, { status: 400 });
     }
+
+    const blocked = await verifyLead(request, "bf_lead", turnstileToken);
+    if (blocked) return blocked;
 
     const endpoint = process.env.HUB_CONTACT_EVENTS_URL;
     const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;

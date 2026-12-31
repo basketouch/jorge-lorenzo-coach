@@ -31,6 +31,7 @@ function setup() {
     upsert(row) { writes.push(row); return { error: null }; },
   };
   const { POST } = load("app/api/newsletter/subscribe/route.ts", {
+    "@/lib/verify-lead": { verifyLead: async () => null },
     "@/lib/marketing-consent": consent,
     "@/lib/supabase-admin": { createAdminClient: () => db },
     "@/lib/whatsapp-consent": { normalizePhone: () => null },
@@ -50,6 +51,7 @@ test("El primer envío cuenta desde que se abre la página y solo confirma un al
   let time = 0, index = 0;
   const state = [base.nombre, base.email];
   const page = load("app/newsletter/page.tsx", {
+    "@/components/LeadCheck": { useLeadCheck: () => ({ reset() {} }) },
     react: {
       useState(value) {
         const i = index++;
