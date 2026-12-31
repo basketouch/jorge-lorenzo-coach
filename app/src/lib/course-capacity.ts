@@ -1,3 +1,4 @@
+import {limitedMethods} from "./course-payment-methods";
 import type Stripe from "stripe";
 import {createAdminClient} from "@/lib/supabase-admin";
 
@@ -44,6 +45,7 @@ export async function seatCounts(stripe:Stripe,slug:string){
 export async function limitedCheckout(stripe:Stripe,slug:string,priority:boolean,token:string|undefined,
   email:string|undefined,priceId:string,amount:number,tags:Record<string,string>){
   const db=createAdminClient();
+  const methods=limitedMethods(await stripe.prices.retrieve(priceId));
   await seatCounts(stripe,slug);
   const {data}=await db.rpc("reserve_course_seat",{p_slug:slug,p_priority:priority,p_invitation:token||null})
     .maybeSingle().throwOnError();
@@ -58,7 +60,7 @@ export async function limitedCheckout(stripe:Stripe,slug:string,priority:boolean
   const customer=priority?await stripe.customers.create({email},{idempotencyKey:key+"-customer"}):null;
   const site="https://www.jorgelorenzo.coach";
   const session=await stripe.checkout.sessions.create({
-    mode:"payment",line_items:[{price:priceId,quantity:1}],payment_method_types:["card"],
+    mode:"payment",line_items:[{price:priceId,quantity:1}],payment_method_types:methods,
     ...(customer?{customer:customer.id,customer_update:{address:"auto",name:"auto"}}:{customer_creation:"always",customer_email:email}),
     metadata:{...tags,slug,course_seat:seat.reservation},expires_at:Math.floor(Date.parse(seat.created_at)/1000)+2400,
     automatic_tax:{enabled:true},tax_id_collection:{enabled:true},billing_address_collection:"required",

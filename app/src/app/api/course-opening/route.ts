@@ -1,3 +1,4 @@
+import {limitedMethods,dynamicKlarna} from "@/lib/course-payment-methods";
 import Stripe from "stripe";
 import {seatCounts} from "@/lib/course-capacity";
 import {createAdminClient} from "@/lib/supabase-admin";
@@ -26,10 +27,11 @@ export async function POST(request:Request){
       const report=offer.precio===9999
         ? available+" de las 10 primeras plazas a 99,99 € · hasta el 31 de diciembre a las 23:59 de Madrid · después 120 €"
         : available+" plazas disponibles a 120 €";
-      return Response.json({ok:true,amount:offer.precio,available,report,pending:!priority&&reserved.held>0});
+      return Response.json({ok:true,amount:offer.precio,klarna:offer.klarna,available,report,pending:!priority&&reserved.held>0});
     }
     if(!c.stripe_price_id||isScoutingPrice(c.stripe_price_id)||c.skool_url)return fail("Revisa la configuración de venta directa con Stripe");
-    const price=await new Stripe(process.env.STRIPE_SECRET_KEY!).prices.retrieve(c.stripe_price_id,{expand:["product"]});
+    const stripe=new Stripe(process.env.STRIPE_SECRET_KEY!);
+    const price=await stripe.prices.retrieve(c.stripe_price_id,{expand:["product"]});
     if(!price.livemode||!price.active||price.currency!=="eur"||price.type!=="one_time"||!price.unit_amount||
       price.unit_amount!==(c.web_precio??c.precio)||typeof price.product==="string"||price.product.deleted||!price.product.active)return fail("Importe o producto de Stripe incorrecto");
     const {data:plan}=await createAdminClient().from("course_openings").select("capacity,priority_capacity,general_cents").eq("slug",slug).single().throwOnError();
@@ -38,9 +40,9 @@ export async function POST(request:Request){
       const counts=await seatCounts(new Stripe(process.env.STRIPE_SECRET_KEY!),slug);
       const available=(priority?plan.priority_capacity:plan.capacity)-counts.total;
       if(available<=0)return fail("Sin plazas disponibles");
-      return Response.json({ok:true,amount:price.unit_amount,available,pending:!priority&&counts.held>0,report:available+" disponibles a "+(price.unit_amount/100).toFixed(2)+" € · Aforo "+plan.capacity+
+      return Response.json({ok:true,amount:price.unit_amount,klarna:limitedMethods(price).includes("klarna"),available,pending:!priority&&counts.held>0,report:available+" disponibles a "+(price.unit_amount/100).toFixed(2)+" € · Aforo "+plan.capacity+
         (priority?" · Cupo anticipado "+plan.priority_capacity:" · "+(plan.priority_capacity-counts.early)+" incorporadas · "+counts.held+" reservas anticipadas")});
     }
-    return Response.json({ok:true,amount:price.unit_amount,available:null,report:(price.unit_amount/100).toFixed(2)+" € · venta directa sin cupo configurado"});
+    return Response.json({ok:true,amount:price.unit_amount,klarna:await dynamicKlarna(stripe),available:null,report:(price.unit_amount/100).toFixed(2)+" € · venta directa sin cupo configurado"});
   }catch{return fail("Error al consultar precios y plazas en Stripe")}
 }
