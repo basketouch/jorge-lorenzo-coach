@@ -16,7 +16,7 @@ export async function decemberCheckout(stripe:Stripe,price:string,slug:string,re
   if(!seat?.reservation||Date.now()>=deadline)return null;
   const site="https://www.jorgelorenzo.coach";
   const session=await stripe.checkout.sessions.create({
-    mode:"payment",payment_method_types:["card"],customer_creation:"always",
+    mode:"payment",payment_method_types:["card","klarna"],customer_creation:"always",
     line_items:[{price,quantity:1}],metadata:{slug,scouting_december:seat.reservation},
     client_reference_id:ref,expires_at:Math.floor(Math.max(Date.now()+1860000,Math.min(deadline,Date.now()+2400000))/1000),
     billing_address_collection:"required",invoice_creation:{enabled:true},
