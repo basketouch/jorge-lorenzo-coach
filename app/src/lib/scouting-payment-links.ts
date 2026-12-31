@@ -38,7 +38,7 @@ export function isScoutingPrice(price: string) {
   return livePrices.includes(price) || tramos().some(t => t.priceId === price);
 }
 type Tramo = ReturnType<typeof tramos>[number];
-type Offer = { estado: "disponible"; precio: number; url: string; remaining?:number } | { estado: "cerrado" | "agotado" };
+type Offer = { estado: "disponible"; precio: number; url: string; klarna:boolean; remaining?:number } | { estado: "cerrado" | "agotado" };
 type StripeRestrictions = { restrictions?: { completed_sessions?: { limit?: number } } | null };
 
 function cardOnly(link: Stripe.PaymentLink) { return link.payment_method_types?.length === 1 && link.payment_method_types[0] === "card"; }
@@ -128,7 +128,7 @@ export async function scoutingOffer(priority=false,invitation?:string):Promise<O
       const rows=await inventory(stripe);
       const own=rows.find(row=>row.invitation===invitation);
       if(own?.paid_at||(!own&&rows.length>=10))return {estado:"agotado"};
-      return {estado:"disponible",precio:early.price,url:""};
+      return {estado:"disponible",precio:early.price,klarna:true,url:""};
     }
     const link=await checkedLink(stripe,regular);
     if(Date.now()<deadline){
@@ -137,10 +137,10 @@ export async function scoutingOffer(priority=false,invitation?:string):Promise<O
       const stock=decemberStock(privateRows.length,counts.total);
       if(stock.discounted){
         if(link.restrictions?.completed_sessions.limit!==20)return {estado:"cerrado"};
-        return {estado:"disponible",precio:early.price,url:"",remaining:stock.discounted};
+        return {estado:"disponible",precio:early.price,klarna:true,url:"",remaining:stock.discounted};
       }
     }
-    if(link.active)return {estado:"disponible",precio:regular.price,url:link.url};
+    if(link.active)return {estado:"disponible",precio:regular.price,klarna:withKlarna(link),url:link.url};
     return {estado:await paidCount(stripe,link.id)>=(link.restrictions?.completed_sessions.limit??regular.limit)?"agotado":"cerrado"};
   }catch{return {estado:"cerrado"}}
 }
