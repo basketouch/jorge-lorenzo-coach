@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import LandingEditor from "./LandingEditor";
+import SocialCardEditor from "./SocialCardEditor";
 import { resolveLanding } from "@/lib/curso-landing";
 
 interface ParaQuienItem { texto: string }
@@ -38,7 +39,7 @@ interface CursoData {
 
 export default function CursoEditor({ curso }: { curso: CursoData }) {
   const [abierto, setAbierto] = useState(true);
-  const [tab, setTab] = useState<"info" | "venta" | "pagina" | "landing">("info");
+  const [tab, setTab] = useState<"info" | "venta" | "pagina" | "landing" | "social">("info");
   const [guardando, setGuardando] = useState(false);
   const [ok, setOk] = useState(false);
   const [error, setError] = useState("");
@@ -185,8 +186,8 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
       {abierto && (
         <>
           {/* Tabs */}
-          <div style={{ display: "flex", borderTop: "1px solid rgba(201,168,76,0.2)", borderBottom: "1px solid rgba(201,168,76,0.2)" }}>
-            {(["info", "venta", "pagina", "landing"] as const).map(t => (
+          <div style={{ display: "flex", flexWrap:"wrap", borderTop: "1px solid rgba(201,168,76,0.2)", borderBottom: "1px solid rgba(201,168,76,0.2)" }}>
+            {(["info", "venta", "pagina", "landing", "social"] as const).map(t => (
               <button key={t} onClick={() => setTab(t)}
                 style={{
                   fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
@@ -194,7 +195,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
                   color: tab === t ? "var(--oro)" : "var(--texto-suave)",
                   borderBottom: tab === t ? "2px solid var(--oro)" : "2px solid transparent",
                 }}>
-                {t === "info" ? "⚙ Info" : t === "venta" ? "💳 Venta" : t === "pagina" ? "📄 Contenido" : "✎ Ficha comercial"}
+                {t === "info" ? "⚙ Info" : t === "venta" ? "💳 Venta" : t === "pagina" ? "📄 Contenido" : t==="social" ? "Tarjeta social" : "✎ Ficha comercial"}
               </button>
             ))}
           </div>
@@ -396,7 +397,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
           incluyeAuto={[`${curso.totalModulos} módulos · ${curso.totalLecciones} lecciones`, "Acceso permanente", "Vídeos en alta calidad", ...(curso.slug === "laboratorio-2526" ? ["Clase individual de 45 min con Jorge, por videollamada (sin coste)", "Certificado de formación completada: 24 h 09 min"] : [])]}
         />}
 
-        {/* Guardar */}
+        {tab==="social" ? <SocialCardEditor id={curso.id}/> : (
         <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center" }}>
           <button onClick={guardar} disabled={guardando || subiendoPortada}
             style={{
@@ -409,7 +410,7 @@ export default function CursoEditor({ curso }: { curso: CursoData }) {
             {guardando ? "Guardando…" : ok ? "✓ Guardado" : "Guardar curso"}
           </button>
           {error && <span style={{ fontSize: 12, color: "#e06" }}>{error}</span>}
-        </div>
+        </div>)}
       </div>
         </>
       )}

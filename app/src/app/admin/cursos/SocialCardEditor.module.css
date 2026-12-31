@@ -1,0 +1,13 @@
+.card{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start}
+.card fieldset{margin:0;padding:0;border:none;min-width:0}
+.card label{display:block;margin-bottom:12px}
+.card textarea,.card input{display:block;box-sizing:border-box;width:100%;margin-top:5px;font:inherit;accent-color:var(--oro)}
+.card textarea,.card button{background:#17191f;color:#fafafa;border:1px solid #474747;border-radius:6px;padding:8px 12px;resize:vertical}
+.card button{margin:0 6px 12px 0;cursor:pointer;font-weight:600}
+.view button:first-of-type{background:var(--oro);color:#111}
+.card button:disabled{opacity:.55;cursor:default}
+.view small,.card [role=status]{color:var(--oro)}
+.frame{aspect-ratio:1200/630;background:#101010;display:grid;place-items:center;margin:10px 0 16px}
+.frame img{width:100%;display:block}
+@media(min-width:1000px){.view{position:sticky;top:80px}}
