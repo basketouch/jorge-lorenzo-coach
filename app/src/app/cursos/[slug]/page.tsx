@@ -24,10 +24,31 @@ type CursoPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export async function generateMetadata({ searchParams }: CursoPageProps): Promise<Metadata> {
-  return (await searchParams).preview === "1"
-    ? { robots: { index: false, follow: false, noarchive: true } }
-    : {};
+export async function generateMetadata({ params, searchParams }: CursoPageProps): Promise<Metadata> {
+  if ((await searchParams).preview === "1") {
+    return { robots: { index: false, follow: false, noarchive: true } };
+  }
+  if ((await params).slug !== SCOUTING_SLUG) return {};
+
+  const site = "https://www.jorgelorenzo.coach";
+  const url = site + "/cursos/" + SCOUTING_SLUG;
+  const title = "Scouting de baloncesto · Del análisis al plan de partido";
+  const description = "Aprende con Jorge Lorenzo a analizar al rival, decidir qué entrenar y preparar tu plan de partido. Tres directos, una sesión individual de 45 minutos y grabaciones.";
+  const image = {
+    url: site + "/scouting/scouting-social-v1.jpg",
+    width: 1200, height: 630, type: "image/jpeg",
+    alt: "Scouting de baloncesto con Jorge Lorenzo en pista con un jugador de la selección española. Tres directos y una sesión individual de 45 minutos.",
+  };
+  return {
+    title: title + " | Jorge Lorenzo",
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website", locale: "es_ES", siteName: "Jorge Lorenzo Coach",
+      url, title, description, images: [image],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 export default async function CursoPage({ params, searchParams }: CursoPageProps) {
