@@ -12,7 +12,6 @@ export default function LoginForm({ activation = false }: { activation?: boolean
   const esDesdeSkool = redirect.includes("/drills/activar");
 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
   const [aceptaMarketing, setAceptaMarketing] = useState(false);
@@ -24,8 +23,12 @@ export default function LoginForm({ activation = false }: { activation?: boolean
 
   const supabase = createClient();
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const fields = new FormData(e.currentTarget);
+    const email = String(fields.get("email") ?? "").trim();
+    const password = String(fields.get("password") ?? "");
+    setEmail(email);
     setError("");
     setLoading(true);
 
@@ -40,8 +43,17 @@ export default function LoginForm({ activation = false }: { activation?: boolean
     }
 
     if (modo === "login") {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) { setError("Email o contraseña incorrectos."); setLoading(false); return; }
+      const unavailable = "No se pudo verificar el acceso. Comprueba la conexión y vuelve a intentarlo.";
+      const result = await supabase.auth.signInWithPassword({ email, password }).catch(() => null);
+      if (!result || result.error) {
+        const error = result?.error;
+        setError(error?.code === "invalid_credentials" ? "Email o contraseña incorrectos. Si el navegador los ha rellenado, comprueba los datos guardados."
+          : error?.status === 429 ? "Demasiados intentos. Espera unos minutos antes de volver a entrar."
+          : unavailable);
+        setLoading(false);
+        return;
+      }
+      const { data } = result;
 
       if (!data.session?.access_token || !data.session.refresh_token) {
         setError("No hemos podido iniciar la sesión. Vuelve a intentarlo.");
@@ -58,8 +70,8 @@ export default function LoginForm({ activation = false }: { activation?: boolean
           accessToken: data.session.access_token,
           refreshToken: data.session.refresh_token,
         }),
-      });
-      if (!sessionResponse.ok) {
+      }).catch(() => null);
+      if (!sessionResponse?.ok) {
         setError("No hemos podido guardar la sesión. Vuelve a intentarlo.");
         setLoading(false);
         return;
@@ -158,13 +170,13 @@ export default function LoginForm({ activation = false }: { activation?: boolean
   // Pantalla de recuperación
   if (modo === "recovery") {
     return (
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <form method="post" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {opcionesAcceso}
         <p style={{ fontSize: 14, color: "var(--texto-suave)", marginBottom: 4 }}>
           {activation ? "Introduce el correo que usaste al pagar. Te enviaremos un enlace para crear o recuperar tu contraseña. Ábrelo en este navegador." : "Introduce tu email y solicita un enlace para restablecer tu contraseña."}
         </p>
         <input
-          type="email" placeholder="Email" value={email}
+          type="email" name="email" autoComplete="username" placeholder="Email" defaultValue={email}
           onChange={(e) => setEmail(e.target.value)}
           required style={inputStyle}
         />
@@ -185,7 +197,7 @@ export default function LoginForm({ activation = false }: { activation?: boolean
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <form method="post" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {opcionesAcceso}
       {esDesdeSkool && (
         <div style={{
@@ -215,7 +227,7 @@ export default function LoginForm({ activation = false }: { activation?: boolean
         </div>
       )}
       <input
-        type="email" placeholder="Email" value={email}
+        type="email" name="email" autoComplete="username" placeholder="Email" defaultValue={email}
         onChange={(e) => setEmail(e.target.value)}
         required style={inputStyle}
       />
@@ -224,8 +236,8 @@ export default function LoginForm({ activation = false }: { activation?: boolean
       <div style={{ position: "relative" }}>
         <input
           type={verPassword ? "text" : "password"}
-          placeholder="Contraseña" value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          key={modo} name="password" placeholder="Contraseña"
+          autoComplete={modo === "login" ? "current-password" : "new-password"}
           required style={{ ...inputStyle, paddingRight: 44 }}
         />
         <button
