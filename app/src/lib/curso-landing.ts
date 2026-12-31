@@ -101,7 +101,7 @@ export function resolveLanding(curso: CursoLanding): LandingConfig {
       ofertaEtiqueta: "PREVENTA · PRIMERAS 10 PLAZAS", ofertaDetalle: "Preventa: 10 plazas · Después, 20 plazas a 120€",
       precioReferencia: "precio ordinario", btnComprar: "Reservar mi plaza",
       faqSubtitulo: "Lo que más nos preguntan.",
-      promosTitulo: "Ventajas para alumnos · herramientas opcionales",
+      promosTitulo: "Herramientas opcionales",
     });
     base.resumen = "Prepárate para competir mejor. Aprende a transformar el análisis del rival en decisiones útiles para tu equipo.";
     base.datos = ["3 sesiones online en directo", "6 h 45 min", "30 plazas máximo"];
@@ -118,8 +118,8 @@ export function resolveLanding(curso: CursoLanding): LandingConfig {
       { q: "¿A quién va dirigido?", a: "A entrenadores principales, ayudantes y analistas de cualquier categoría que quieran mejorar su preparación de partidos." },
     ];
     base.promociones = [
-      { nombre: "CutSports", oferta: "30 días gratis · 15 % el primer año", detalle: "Precio habitual: 199 €/año. Primer año con descuento: 169,15 €. Lo utilizaremos para demostrar el análisis de vídeo." },
-      { nombre: "DrawSports", oferta: "89,99 €/año · compra directa", detalle: "7 días de prueba a través de App Store. Tarifa especial de compra directa por Jorge. Herramienta opcional para la presentación de vídeo y el trabajo táctico." },
+      {"nombre":"CutSports","oferta":"15 % en el plan individual anual","detalle":"169,15 € en lugar de 199 €. Solicítalo desde el aula cuando quieras, incluso después del curso. Si ya tienes el plan, solicítalo antes de tu próxima renovación. Las nuevas altas sin prueba previa disponen de 30 días gratis."},
+      {"nombre":"DrawSports","oferta":"Pizarra táctica para iPad","detalle":"La utilizaremos para presentar vídeos y diseñar tareas de entrenamiento. Puedes seguir el curso con la herramienta que prefieras."},
     ];
   }
   if (curso.landing_config && typeof curso.landing_config === "object" && !Array.isArray(curso.landing_config)) {
