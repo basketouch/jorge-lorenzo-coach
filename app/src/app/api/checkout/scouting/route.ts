@@ -1,3 +1,4 @@
+import { isInternalTest } from "@/lib/admin-test";
 import {openingAccess} from "@/lib/course-opening";
 import { scoutingAttribution } from "@/lib/scouting-source";
 import { NextRequest, NextResponse } from "next/server";
@@ -28,6 +29,10 @@ export async function POST(req: NextRequest) {
     if(access.priority&&offer.estado==="disponible"&&offer.precio!==9999)return back();
     // Si cambia el precio, volver a la ficha para que el cliente confirme el nuevo importe.
     if (offer.estado !== "disponible" || String(offer.precio) !== req.nextUrl.searchParams.get("price")) return back();
+    // Never open a live link or reserve an invitation/seat for an admin preview.
+    if (await isInternalTest()) {
+      return NextResponse.redirect(new URL("/admin/ventas/prueba?curso="+SCOUTING_ID,req.url),303);
+    }
     const target=access.priority
       ?access.invitation&&await checkoutForInvite(access.invitation,ref&&tags.utm_campaign?ref:undefined)
       :offer.precio===9999?await checkoutDecember(ref&&tags.utm_campaign?ref:undefined):offer.url;

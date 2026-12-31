@@ -113,11 +113,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
       klarna = false;
     }
   }
-  const pagoDetalle = klarna ? (
-    <>Puedes pagar con tarjeta o cómodamente a plazos con Klarna.
-      <small style={{display:"block",fontSize:12,lineHeight:1.5,marginTop:4}}>Pago a plazos sujeto a la aprobación de Klarna.</small>
-    </>
-  ) : esScouting ? "Pago con tarjeta · Sin suscripción" : L.pagoDetalle;
+  const pagoDetalle = klarna ? "Puedes pagar con tarjeta o cómodamente a plazos con Klarna."
+    : esScouting ? "Pago con tarjeta · Sin suscripción" : L.pagoDetalle;
   const mostrarPrecio = !esGratuito && (previsualizacion || (enVentaReal && (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))));
   const hayInscripcion = tieneAcceso || esGratuito || mostrarPrecio || (enVentaReal && (tieneSkool || esScouting));
   const [tituloPrincipal, ...partesSubtitulo] = curso.titulo.split(": ");
