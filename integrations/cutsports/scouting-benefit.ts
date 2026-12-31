@@ -73,14 +73,20 @@ Deno.serve(async req=>{
    locked=true;
    let discount=row.discount_id;
    if(!discount){
-     const created=await paddle("discounts",{description:"Scouting · CutSports Pro anual",type:"percentage",amount:"15",recur:false,usage_limit:1,enabled_for_checkout:!sub,...(sub?{custom_data:{scouting_code:code}}:{code}),restrict_to:prices});
+     const created=await paddle("discounts",{description:"Scouting · CutSports Pro anual",type:"percentage",amount:"15",recur:!!sub,...(sub?{maximum_recurring_intervals:1}:{}),usage_limit:1,enabled_for_checkout:!sub,...(sub?{custom_data:{scouting_code:code}}:{code}),restrict_to:prices});
      discount=created.id;
      await update({discount_id:discount});
    }
-   if(row.discount_id){
+   if(row.discount_id||sub){
      const existing=await paddle("discounts/"+discount);
      if(existing.times_used>0)return json({state:"used"});
-     if(existing.status!=="active"||existing.amount!=="15"||existing.recur||existing.usage_limit!==1||(!sub&&existing.code?.toUpperCase()!==code))return json({state:"review"});
+     if(existing.status!=="active"||existing.amount!=="15"||existing.type!=="percentage"||existing.usage_limit!==1)return json({state:"review"});
+     if(sub){
+       // Only a private, single-period discount may be attached to a renewal.
+       if(existing.recur!==true||existing.maximum_recurring_intervals!==1||
+          existing.enabled_for_checkout!==false||existing.custom_data?.scouting_code!==code||
+          !existing.restrict_to?.includes(priceId))return json({state:"review"});
+     }else if(existing.recur!==false||existing.code?.toUpperCase()!==code)return json({state:"review"});
    }
    if(action==="inspect")return json({state,trial});
    if(sub){
