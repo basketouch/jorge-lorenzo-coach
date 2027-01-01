@@ -125,10 +125,6 @@ export default async function CuentaPage() {
       {/* CURSOS */}
       <section style={{ paddingTop: 48, paddingBottom: 80 }}>
         <div className="container">
-          {cutCode && user.email && <div id="mis-ventajas">
-            <h2 style={{marginBottom:16}}>Mis ventajas · Scouting</h2>
-            <ScoutingCut email={user.email} code={cutCode}/>
-          </div>}
           {showGiftLink && (
             // Use a full document navigation: the private gift area has no global tracking layout.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
@@ -208,6 +204,10 @@ export default async function CuentaPage() {
               </div>
             </div>
           )}
+          {cutCode && user.email && <div id="mis-ventajas" style={{marginTop:40,scrollMarginTop:100}}>
+            <h2 className="section-label">Mis ventajas</h2>
+            <ScoutingCut email={user.email} code={cutCode}/>
+          </div>}
         </div>
       </section>
 
