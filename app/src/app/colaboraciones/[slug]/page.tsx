@@ -1,3 +1,4 @@
+import MaterialAEEB from "./MaterialAEEB";
 import CollaborationVideo from "@/components/CollaborationVideo";
 import { COLLAB_VIDEO_EXAMPLES } from "@/lib/collaboration-analytics";
 import ClaseIndividualAviso from "@/components/ClaseIndividualAviso";
@@ -75,10 +76,11 @@ export default async function EntidadLanding({ params }: { params: Promise<{ slu
     <main className={styles.page}>
       <div className={styles.topbar}>
         <span>JORGE <strong>LORENZO</strong></span>
-        <span>CONDICIONES PARA MIEMBROS</span>
+        <span>{slug === "aeeb" ? "CLÍNIC AEEB · 2027" : "CONDICIONES PARA MIEMBROS"}</span>
       </div>
 
-      <section style={{ maxWidth: 1240, margin: "0 auto", padding: "8px 28px 0" }}>
+      {slug === "aeeb" && <MaterialAEEB />}
+      <section id="oferta-laboratorio" style={{ maxWidth: 1240, margin: "0 auto", padding: "8px 28px 0" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 36, flexWrap: "wrap", padding: "32px 28px", border: "1px solid #8a7a3a", borderRadius: 14, background: "rgba(216,179,63,0.06)" }}>
           {entidad.logo ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 22 }}>
