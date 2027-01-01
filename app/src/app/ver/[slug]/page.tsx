@@ -118,7 +118,10 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
       <AulaScouting individual={individual} notice={(await searchParams).horario} slug={slug} title={curso.titulo} edition={edicion}
         modules={(modulos ?? []).filter((m: { id: number }) => acceso || permisos.has(m.id))} />
       <div className="container" style={{paddingBottom:80}}>
-        {cutCode && user.email && <ScoutingCut email={user.email} code={cutCode}/> }
+        {cutCode && user.email && <>
+          <h2 className="section-label">Recursos del curso</h2>
+          <ScoutingCut email={user.email} code={cutCode}/>
+        </>}
         {certificadoPanel}
         {!acceso && modulos?.length === 3 && modulos.every((m:{id:number})=>permisos.has(m.id)) &&
           <section style={{border:"1px solid var(--borde)",borderRadius:14,padding:24}}>

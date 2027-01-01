@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import styles from "./ScoutingCut.module.css";
 import {useState} from "react";
 
 type Result={state:string;trial?:boolean;date?:string;url?:string};
@@ -30,9 +32,17 @@ export default function ScoutingCut({email,code}:{email:string;code:string}){
    denied:"Comprueba tu sesión, el correo verificado y el acceso al curso completo.",
    retry:"No hemos podido confirmar el estado. Vuelve a consultar antes de realizar otra compra."
  };
- return <section id="cutsports" style={{border:"1px solid var(--borde)",borderRadius:14,padding:24,marginBottom:24,display:"grid",gap:14}}>
-  <h2>CutSports Pro · 15 % de descuento</h2>
-  <p>Plan individual anual opcional. El primer año cuesta 169,15 € en lugar de 199 €. Si ya tienes el plan, el descuento se aplica en la próxima renovación. Después se recupera la tarifa habitual.</p>
+ return <details id="cutsports" className={styles.card}>
+  <summary>
+   <Image src="/scouting/logo-cutsports.png" width={42} height={42} alt="" unoptimized />
+   <span className={styles.name}><strong>CutSports Pro</strong> <b>−15 %</b>
+    <small>Ventaja para alumnos de Scouting</small>
+   </span>
+   <span className={styles.price}><s>199 €</s> <strong>169,15 €</strong> / año</span>
+   <span className={styles.toggle}><span>Ver mi descuento</span><span>Ocultar detalles</span></span>
+  </summary>
+  <div className={styles.body}>
+  <p>El descuento se aplica una sola vez al plan individual anual. Ahorras 29,85 € en el primer año o, si ya tienes el plan, en tu próxima renovación. Después se recupera la tarifa habitual.</p>
   <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
    <strong style={{fontSize:13}}>Código personal · un solo uso</strong>
    <code style={{color:"var(--oro)",fontSize:16,overflowWrap:"anywhere",userSelect:"all"}}>{code}</code>
@@ -51,5 +61,6 @@ export default function ScoutingCut({email,code}:{email:string;code:string}){
      </button>}
     <a style={{color:"var(--oro)"}} href="mailto:info@jorgelorenzo.coach?subject=Scouting%20%C2%B7%20Descuento%20CutSports">Consultar con Jorge</a>
   </div>
- </section>;
+  </div>
+ </details>;
 }
