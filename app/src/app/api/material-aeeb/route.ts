@@ -23,12 +23,15 @@ export async function GET(req: NextRequest) {
   const archivo = req.nextUrl.searchParams.get("archivo");
   if (!archivo) return NextResponse.json({registered}, {headers:privateHeaders});
   if (!registered) return new Response(null, {status:403, headers:privateHeaders});
-  if (archivo !== "valoracion") return new Response(null, {status:404, headers:privateHeaders});
-  const file = await readFile(join(process.cwd(), "src/material-aeeb/Valoracion-ofensiva-AEEB.xlsx"));
+  if (archivo !== "valoracion" && archivo !== "entreno") return new Response(null, {status:404, headers:privateHeaders});
+  const filename = archivo === "entreno" ? "Hoja-de-Entreno.xlsx" : "Valoracion-ofensiva-AEEB.xlsx";
+  const file = archivo === "entreno"
+    ? await readFile(join(process.cwd(), "src/material-aeeb/Hoja-de-Entreno.xlsx"))
+    : await readFile(join(process.cwd(), "src/material-aeeb/Valoracion-ofensiva-AEEB.xlsx"));
   return new Response(new Uint8Array(file), {headers:{
     ...privateHeaders,
     "Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "Content-Disposition":'attachment; filename="Valoracion-ofensiva-AEEB.xlsx"',
+    "Content-Disposition":`attachment; filename="${filename}"`,
     "X-Content-Type-Options":"nosniff"
   }});
 }
