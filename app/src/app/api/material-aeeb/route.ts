@@ -1,6 +1,37 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { MARKETING_CONSENT_VERSION } from "@/lib/marketing-consent";
 import { verifyLead } from "@/lib/verify-lead";
+
+const cookieName = "aeeb_2027_material";
+const lifetime = 30 * 24 * 3600;
+const privateHeaders = {"Cache-Control":"private, no-store", "X-Robots-Tag":"noindex"};
+function sign(expiry: string, secret: string) {
+  return createHmac("sha256", secret).update("aeeb-2027:material:" + expiry).digest("hex");
+}
+function hasAccess(req: NextRequest) {
+  const secret = process.env.JORGE_LORENZO_COACH_CONTACT_EVENTS_SECRET;
+  const match = /^(\d{10})\.([0-9a-f]{64})$/.exec(req.cookies.get(cookieName)?.value ?? "");
+  if (!secret || !match || Number(match[1]) <= Date.now()/1000) return false;
+  return timingSafeEqual(Buffer.from(match[2]), Buffer.from(sign(match[1],secret)));
+}
+export async function GET(req: NextRequest) {
+  const registered = hasAccess(req);
+  const archivo = req.nextUrl.searchParams.get("archivo");
+  if (!archivo) return NextResponse.json({registered}, {headers:privateHeaders});
+  if (!registered) return new Response(null, {status:403, headers:privateHeaders});
+  if (archivo !== "valoracion") return new Response(null, {status:404, headers:privateHeaders});
+  const file = await readFile(join(process.cwd(), "src/material-aeeb/Valoracion-ofensiva-AEEB.xlsx"));
+  return new Response(new Uint8Array(file), {headers:{
+    ...privateHeaders,
+    "Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "Content-Disposition":'attachment; filename="Valoracion-ofensiva-AEEB.xlsx"',
+    "X-Content-Type-Options":"nosniff"
+  }});
+}
 
 export async function POST(request: Request) {
   const data = await request.json().catch(() => null);
@@ -30,7 +61,12 @@ export async function POST(request: Request) {
       })
     });
     if (!response.ok || (await response.json()).ok !== true) return unavailable();
-    return NextResponse.json({ok:true});
+    const result = NextResponse.json({ok:true}, {headers:privateHeaders});
+    const expiry = String(Math.floor(Date.now()/1000) + lifetime);
+    result.cookies.set(cookieName, expiry+"."+sign(expiry,secret), {
+      maxAge:lifetime, path:"/api/material-aeeb", httpOnly:true, secure:true, sameSite:"lax"
+    });
+    return result;
   } catch {
     return unavailable();
   }
