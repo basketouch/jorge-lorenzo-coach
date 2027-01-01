@@ -40,18 +40,8 @@ export default function MaterialAEEB() {
     <div className={css.intro}>
       <p className={css.label}>CLÍNIC RAIMUNDO SAPORTA · 2 ENE 2027</p>
       <h2 id="material-aeeb">Llévate el material <em>del clínic</em></h2>
-      <p>El Excel incluye un ejemplo y una hoja en blanco para tu equipo. El PDF del entrenamiento estará disponible más adelante.</p>
+      <p>La plantilla de valoración ofensiva en Excel incluye un ejemplo y una hoja en blanco para tu equipo. El PDF del entrenamiento estará disponible más adelante.</p>
     </div>
-      <table className={css.example}>
-        <caption>Dos jugadores, 400 puntos de valoración cada uno</caption>
-        <thead><tr><th scope="col">Valoración ofensiva</th><th scope="col">J2</th><th scope="col">J8</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Generar ventaja</th><td>145</td><td><strong>185</strong></td></tr>
-          <tr><th scope="row">Toma de decisiones</th><td><strong>180</strong></td><td>105</td></tr>
-          <tr><th scope="row">Finalización</th><td>75</td><td>110</td></tr>
-        </tbody>
-        <tfoot><tr><th scope="row">Total</th><td>400</td><td>400</td></tr></tfoot>
-      </table>
     {state === "done" ? <div role="status" className={css.panel}>
       <strong>¡Ya tienes acceso al material!</strong>
       <a className={css.download} href="/api/material-aeeb?archivo=valoracion" download>Descargar valoración ofensiva (.xlsx)</a>
