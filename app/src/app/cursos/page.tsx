@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase-server";
 import Footer from "@/components/Footer";
 import CursosGrid from "./CursosGrid";
 import SiteNav from "@/components/SiteNav";
+import { openingAccess } from "@/lib/course-opening";
+import { SCOUTING_SLUG, scoutingOffer } from "@/lib/scouting-payment-links";
 
 export const metadata = { title: "Cursos — Jorge Lorenzo" };
 
@@ -22,6 +24,28 @@ export default async function CursosPage() {
       .lte("fecha_apertura", ahora)
       .or(`fecha_cierre_venta.is.null,fecha_cierre_venta.gte.${ahora}`),
   ]);
+
+  // Scouting's public rate comes from its verified current offer, not the
+  // historical price stored in the course row. Never expose a stale price
+  // (or a private invitation rate) when the public offer is unavailable.
+  const catalogCourses = await Promise.all((cursos ?? []).map(async (curso) => {
+    if (curso.slug !== SCOUTING_SLUG) return curso;
+    let catalogPrice: number | null = null;
+    const enVenta = curso.en_venta || (curso.fecha_apertura && Date.parse(curso.fecha_apertura) <= Date.parse(ahora));
+    const cerrado = curso.fecha_cierre && Date.parse(curso.fecha_cierre) <= Date.parse(ahora);
+    if (enVenta && !cerrado) {
+      try {
+        const access = await openingAccess(SCOUTING_SLUG);
+        if (access.allowed && !access.priority) {
+          const offer = await scoutingOffer(false);
+          if (offer.estado === "disponible") catalogPrice = offer.precio;
+        }
+      } catch {
+        // The detail page remains the source of truth if Stripe is unavailable.
+      }
+    }
+    return { ...curso, catalogPrice };
+  }));
 
   let drillLabAccess: "anonymous" | "free" | "member" = "anonymous";
   let drillViewsUsed = 0;
@@ -46,7 +70,7 @@ export default async function CursosPage() {
           <p className="lead">Formación en profundidad sobre técnica, táctica y gestión de equipo.</p>
 
           <CursosGrid
-            cursos={cursos ?? []}
+            cursos={catalogCourses}
             modulosEnVenta={(modulosEnVenta ?? []) as any}
             drillLabAccess={drillLabAccess}
             drillViewsUsed={drillViewsUsed}
