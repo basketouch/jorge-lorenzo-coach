@@ -16,6 +16,7 @@ interface Curso {
   titulo: string;
   descripcion?: string;
   precio: number;
+  catalogPrice?: number | null;
   portada_url?: string;
   landing_config?: unknown;
 }
@@ -121,7 +122,7 @@ export default function CursosGrid({
                   {readCourseEdition(c.landing_config) && <div className="course-edition-card"><CourseEditionLabel edition={readCourseEdition(c.landing_config)} /></div>}
                   <p className="tier-nombre">{c.titulo}</p>
                   {c.descripcion && <p className="tier-desc" style={{ marginTop: 8 }}>{c.descripcion}</p>}
-                  <div className="tier-precio" style={{ marginTop: 16 }}>{formatPrecio(c.precio)}€</div>
+                  <div className="tier-precio" style={{ marginTop: 16 }}>{c.catalogPrice === null ? "Consultar disponibilidad" : `${formatPrecio(c.catalogPrice ?? c.precio)}€`}</div>
                   <span className="tier-cta tier-cta-primary" style={{ display: "block", textAlign: "center", marginTop: 16 }}>Ver curso</span>
                 </div>
               </Link>
