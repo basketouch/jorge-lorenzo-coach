@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-// Fixed-price pilot. No subscription; one Checkout payment and one standalone invoice.
+// Fixed-price pilot. No subscription; one fiscal invoice and two payments.
 export const LAB_PLAN = Object.freeze({ slug: "laboratorio-2526", courseId: 2, total: 24999, first: 12500, second: 12499, currency: "eur", days: 30, graceDays: 7 });
 export const TERMS_VERSION = "lab-2-cobros-v1";
 export const MARKER = "lab_two_payments_test";
@@ -9,7 +9,7 @@ export type Plan = {
   checkout_id: string | null; first_intent_id: string | null; customer_id: string | null;
   method_id: string | null; invoice_id: string | null; second_intent_id: string | null;
   first_paid_at: string | null; second_paid_at: string | null; due_at: string | null;
-  invoice_finalized_at?: string | null; billing_issue?: string | null;
+  invoice_finalized_at?: string | null; billing_issue?: string | null; second_attempt_at?: string | null;
   review_reason: string | null; created_at: string;
 };
 export function dueFromFirstPaid(seconds: number) {
@@ -43,7 +43,7 @@ export function sandboxEnabled(env: Record<string,string|undefined> = process.en
       !env.LAB_INSTALLMENTS_STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") ||
       !/^pmc_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_TEST_PMC ?? "") ||
       !/^price_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_FIRST_PRICE ?? "") ||
-      !/^price_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_SECOND_PRICE ?? "")) return false;
+      !/^price_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_TOTAL_PRICE ?? "")) return false;
   try {
     const db = new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? "");
     const expected = env.LAB_INSTALLMENTS_ISOLATED_DB_URL;

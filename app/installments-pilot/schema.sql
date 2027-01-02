@@ -10,7 +10,7 @@ create table public.course_installment_plans (
  checkout_id text unique, first_intent_id text unique, customer_id text unique,
  method_id text, invoice_id text unique, second_intent_id text unique,
  first_paid_at timestamptz, second_paid_at timestamptz, due_at timestamptz,
- invoice_finalized_at timestamptz, billing_issue text,
+ invoice_finalized_at timestamptz, billing_issue text, second_attempt_at timestamptz,
  review_reason text,
  created_at timestamptz not null default now(),
  unique(user_id,course_id),
@@ -60,7 +60,7 @@ create view public.course_installment_order_reconciliation with (security_invoke
     -case when p.second_paid_at is not null then 12499 else 0 end as remaining_gross_minor,
   p.first_intent_id,p.second_intent_id,p.invoice_id,
   coalesce(p.review_reason,p.billing_issue) as review_reason,
-  'pending_fiscal_document'::text as fiscal_status
+  case when p.invoice_id is not null then 'stripe_document_pending_reconciliation' else 'pending_fiscal_document' end::text as fiscal_status
  from public.course_installment_plans p where p.first_paid_at is not null;
 revoke all on public.course_installment_order_reconciliation from public,anon,authenticated;
 grant select on public.course_installment_order_reconciliation to service_role;

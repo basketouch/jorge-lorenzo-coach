@@ -21,10 +21,12 @@ registerHooks({resolve(specifier,ctx,next){
  if(specifier==="./model"&&ctx.parentURL?.includes("course-installments/"))return{url:pathToFileURL(resolve(root,"lib/course-installments/model.ts")).href,shortCircuit:true};
  return next(specifier,ctx);
 }});
-Object.assign(process.env,{LAB_INSTALLMENTS_SANDBOX:"1",LAB_INSTALLMENTS_STRIPE_KEY:"sk_test_fixture",LAB_INSTALLMENTS_STRIPE_WEBHOOK_SECRET:secret,LAB_INSTALLMENTS_TEST_PMC:"pmc_fixture",LAB_INSTALLMENTS_FIRST_PRICE:"price_first",LAB_INSTALLMENTS_SECOND_PRICE:"price_second",NEXT_PUBLIC_SUPABASE_URL:"https://integration.invalid",LAB_INSTALLMENTS_ISOLATED_DB_URL:"https://integration.invalid",SUPABASE_SERVICE_ROLE_KEY:"test-service-key",NEXT_PUBLIC_SUPABASE_ANON_KEY:"test-anon-key"});
+Object.assign(process.env,{LAB_INSTALLMENTS_SANDBOX:"1",LAB_INSTALLMENTS_STRIPE_KEY:"sk_test_fixture",LAB_INSTALLMENTS_STRIPE_WEBHOOK_SECRET:secret,LAB_INSTALLMENTS_TEST_PMC:"pmc_fixture",LAB_INSTALLMENTS_FIRST_PRICE:"price_first",LAB_INSTALLMENTS_TOTAL_PRICE:"price_second",NEXT_PUBLIC_SUPABASE_URL:"https://integration.invalid",LAB_INSTALLMENTS_ISOLATED_DB_URL:"https://integration.invalid",SUPABASE_SERVICE_ROLE_KEY:"test-service-key",NEXT_PUBLIC_SUPABASE_ANON_KEY:"test-anon-key"});
 delete process.env.VERCEL_ENV;
 const webhook=(await import("../src/app/api/installments/webhook/route.ts")).POST;
 const checkout=(await import("../src/app/api/installments/checkout/route.ts")).POST;
+const collect=(await import("../src/app/api/installments/collect/route.ts")).GET;
+process.env.CRON_SECRET="isolated-cron-fixture";
 const {planStore,fullLabEntitlement}=await import("../src/lib/course-installments/store.ts");
 const {paymentSummary}=await import("../src/lib/course-installments/model.ts");
 test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL → aula and one order/two receipts",async()=>{
@@ -50,8 +52,8 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
     const method=init.method??"GET",params=[],param=v=>{params.push(v);return "$"+params.length};
     const wh=[];
     for(const [k,v] of u.searchParams){
-      if(["select","limit","on_conflict"].includes(k))continue;
-      if(v==="is.null")wh.push(column(k)+" is null");else{assert(v.startsWith("eq."));wh.push(column(k)+"="+param(v.slice(3)))}
+      if(["select","limit","on_conflict","order"].includes(k))continue;
+      if(v==="is.null")wh.push(column(k)+" is null");else if(v.startsWith("lte."))wh.push(column(k)+"<="+param(v.slice(4)));else{assert(v.startsWith("eq."));wh.push(column(k)+"="+param(v.slice(3)))}
     }
     const where=wh.length?" where "+wh.join(" and "):"";
     const select=u.searchParams.get("select")??"*",cols=select==="*"?"*":select.split(",").map(column).join(",");
@@ -76,13 +78,13 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
   const pi=id=>({id,livemode:false,status:"succeeded",amount:id==="pi_first"?12500:12499,amount_received:id==="pi_first"?12500:12499,currency:"eur",customer:"cus_test",latest_charge:id==="pi_first"?"ch_first":"ch_second",payment_method:"pm_test",setup_future_usage:"off_session"});
   globalThis.integrationStripe={
    webhooks:sdk.webhooks,
-   prices:{retrieve:async id=>({id,livemode:false,active:true,type:"one_time",currency:"eur",unit_amount:id===price1?12500:12499,tax_behavior:"inclusive",product:"prod_test"})},
+   prices:{retrieve:async id=>({id,livemode:false,active:true,type:"one_time",currency:"eur",unit_amount:id===price1?12500:24999,tax_behavior:"inclusive",product:"prod_test"})},
    paymentMethodConfigurations:{retrieve:async()=>({active:true,livemode:false,card:{available:true}})},
-   checkout:{sessions:{create:async p=>{session={id:"cs_test_fixture",livemode:false,url:"https://checkout.stripe.com/test",status:"open",payment_status:"unpaid",mode:"payment",amount_total:12500,currency:"eur",customer:"cus_test",payment_intent:"pi_first",metadata:p.metadata,client_reference_id:p.client_reference_id};return session},retrieve:async()=>session,listLineItems:async()=>({data:[{quantity:1,price:{id:price1}}],has_more:false})}},
+   checkout:{sessions:{create:async p=>{session={id:"cs_test_fixture",livemode:false,url:"https://checkout.stripe.com/test",status:"open",payment_status:"unpaid",automatic_tax:{enabled:false},invoice:null,mode:"payment",amount_total:12500,currency:"eur",customer:"cus_test",payment_intent:"pi_first",metadata:p.metadata,client_reference_id:p.client_reference_id};return session},retrieve:async()=>session,listLineItems:async()=>({data:[{quantity:1,price:{id:price1}}],has_more:false})}},
    paymentIntents:{retrieve:async id=>pi(id)},charges:{retrieve:async id=>({livemode:false,paid:true,captured:true,amount:id==="ch_first"?12500:12499,amount_refunded:0,disputed:false,created:time})},
    paymentMethods:{retrieve:async()=>({livemode:false,type:"card",customer:"cus_test"})},
-   invoices:{create:async p=>{creates++;invoice={id:"in_second",livemode:false,customer:p.customer,metadata:p.metadata,status:"draft",auto_advance:false,currency:"eur",total:0,amount_due:0,collection_method:"charge_automatically",default_payment_method:p.default_payment_method};return invoice},retrieve:async()=>invoice,listLineItems:async()=>({data:lines,has_more:false}),update:async(id,p)=>{schedules++;Object.assign(invoice,p);return invoice}},
-   invoiceItems:{create:async()=>{lines.push({amount:12499});invoice.total=12499;invoice.amount_due=12499;return {id:"ii_test"}}},
+   invoices:{create:async p=>{creates++;invoice={id:"in_second",livemode:false,customer:p.customer,metadata:p.metadata,status:"draft",auto_advance:false,currency:"eur",total:0,amount_due:0,collection_method:"send_invoice",default_payment_method:p.default_payment_method,automatic_tax:{status:"complete"},due_date:p.due_date,amount_paid:0,amount_remaining:24999,amount_overpaid:0};return invoice},retrieve:async()=>invoice,listLineItems:async()=>({data:lines,has_more:false}),finalizeInvoice:async(id,p)=>{schedules++;invoice.status="open";return invoice},attachPayment:async()=>{invoice.amount_paid=12500;invoice.amount_remaining=12499;payments.push({status:"paid",amount_paid:12500,payment:{type:"payment_intent",payment_intent:"pi_first"},status_transitions:{paid_at:time}});return invoice},pay:async(id,params,options)=>{assert.equal(id,invoice.id);assert.equal(params.off_session,true);assert.equal(invoice.amount_remaining,12499);assert.match(options.idempotencyKey,/lab-order-collect-/);invoice.status="paid";invoice.amount_paid=24999;invoice.amount_remaining=0;payments.push({status:"paid",amount_paid:12499,payment:{type:"payment_intent",payment_intent:"pi_second"},status_transitions:{paid_at:time}});return invoice}},
+   invoiceItems:{create:async()=>{lines.push({amount:24999});invoice.total=24999;invoice.amount_due=24999;return {id:"ii_test"}}},
    invoicePayments:{list:async()=>({data:payments,has_more:false})}
   };
   const order={nextUrl:new URL("https://integration.invalid/api/installments/checkout"),headers:{get:k=>k==="origin"?"https://integration.invalid":null},formData:async()=>new Map([["consent","lab-2-cobros-v1"]])};
@@ -104,11 +106,14 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
   assert.equal(await access(buyer),true);assert.equal(await access(other),false);assert.equal(await fullLabEntitlement(buyer,2),false);
   assert.equal(paymentSummary(p).receivedMinor,12500);
   assert.deepEqual([creates,schedules,lines.length],[1,1,1]);
-  invoice.status="open";invoice.attempted=true;invoice.status_transitions={finalized_at:time+30*86400};
-  assert.equal((await event("invoice.payment_failed",invoice)).status,200);
-  assert.equal((await planStore().byUser(buyer)).stage,"payment_failed");
-  invoice.status="paid";invoice.amount_paid=12499;invoice.amount_remaining=0;
-  payments.push({status:"paid",amount_paid:12499,payment:{type:"payment_intent",payment_intent:"pi_second"},status_transitions:{paid_at:time+30*86400}});
+  // Simulated passage of 30 days in the isolated database, no live scheduler.
+  const cron={headers:{get:k=>k==="authorization"?"Bearer isolated-cron-fixture":null}};
+  assert.equal((await collect({headers:{get:()=>null}})).status,401);
+  assert.equal((await collect(cron)).body.processed,0);
+  await pg.exec("update course_installment_plans set first_paid_at=now()-interval '721 hours',due_at=now()-interval '1 hour'");
+  p=await planStore().byUser(buyer);invoice.due_date=Math.floor(Date.parse(p.due_at)/1000);
+  assert.equal((await collect(cron)).status,200);
+  assert.equal((await collect(cron)).body.processed,0);
   assert.equal((await event("invoice.paid",invoice)).status,200);
   assert.equal((await event("invoice.paid",invoice)).status,200);
   p=await planStore().byUser(buyer);assert.equal(p.stage,"settled");assert.equal(await fullLabEntitlement(buyer,2),true);

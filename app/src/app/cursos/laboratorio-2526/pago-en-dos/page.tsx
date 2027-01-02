@@ -2,7 +2,7 @@ import {notFound,redirect} from "next/navigation";
 import Link from "next/link";
 import {createClient} from "@/lib/supabase-server";
 import {LAB_PLAN,TERMS_VERSION,sandboxEnabled,paymentSummary,accessAllowed} from "@/lib/course-installments/model";
-import {recoveryLink,sandboxStripe} from "@/lib/course-installments/stripe";
+import {invoiceDocument,recoveryLink,sandboxStripe} from "@/lib/course-installments/stripe";
 import {planStore} from "@/lib/course-installments/store";
 
 export const dynamic="force-dynamic";
@@ -15,7 +15,8 @@ export default async function TwoPayments(){
   if(!user?.email_confirmed_at)redirect("/login?redirect=/cursos/laboratorio-2526/pago-en-dos");
   const plan=await planStore().byUser(user.id);
   const summary=plan?paymentSummary(plan):null;
-  const recovery=plan&&["payment_failed","scheduled"].includes(plan.stage)?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
+  const document=plan?await invoiceDocument(sandboxStripe(),plan).catch(()=>null):null;
+  const recovery=plan&&plan.stage==="payment_failed"?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
   return <main className="container" style={{maxWidth:620,padding:"90px 20px 50px"}}>
     <p className="section-label">Entorno de pruebas · No hay cobros reales</p>
     <h1>Laboratorio 25/26</h1>
@@ -23,7 +24,7 @@ export default async function TwoPayments(){
     <p style={{fontSize:35,fontWeight:800}}>{eur(LAB_PLAN.total)}</p>
     <p>Primer cobro: {eur(LAB_PLAN.first)} ahora.</p>
     <p>Segundo y último cobro: {eur(LAB_PLAN.second)} a los 30 días.</p>
-    <p>Sin intereses, sin costes adicionales y sin renovación automática.</p>
+    <p>IVA incluido cuando corresponda. Sin intereses, sin costes adicionales y sin renovación automática.</p>
     {plan&&summary&&<section style={{padding:18,margin:"20px 0",border:"1px solid var(--borde)",borderRadius:10}}>
       <p>Recibido: {eur(summary.receivedMinor)} · Pendiente: {eur(summary.outstandingMinor)}</p>
       {plan.due_at&&<p>Fecha prevista del segundo cobro: {new Date(plan.due_at).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid"})}</p>}
@@ -32,6 +33,7 @@ export default async function TwoPayments(){
        plan.stage==="billing_review"?<p role="status">No hemos podido emitir el segundo cobro. Lo estamos revisando. Mantienes el acceso al curso y no debes realizar otro pago.</p>:
        plan.stage==="payment_failed"?<p>Segundo pago pendiente. Stripe puede solicitar que confirmes o actualices tu método de pago.</p>:
        plan.first_paid_at?<p>Primer pago confirmado. El segundo se programa automáticamente.</p>:<p>Pendiente de confirmar el primer cobro.</p>}
+      {document&&<p><a href={document.url} target="_blank" rel="noopener noreferrer">Descargar factura {document.number??""} →</a></p>}
       {recovery&&<a href={recovery} className="btn-secondary">Completar el segundo pago en Stripe →</a>}
       {accessAllowed(plan)&&<Link className="btn-primary" href="/ver/laboratorio-2526">Acceder al curso →</Link>}
     </section>}
