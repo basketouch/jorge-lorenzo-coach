@@ -18,10 +18,16 @@ function hasAccess(req: NextRequest) {
   if (!secret || !match || Number(match[1]) <= Date.now()/1000) return false;
   return timingSafeEqual(Buffer.from(match[2]), Buffer.from(sign(match[1],secret)));
 }
+const videos = [
+  { title: "Calentamiento", url: "https://youtu.be/stsVkpwYfu8" },
+  { title: "Superioridades", url: "https://youtu.be/0mQVaavD93Y" },
+  { title: "Normas defensivas", url: "https://youtu.be/dwnH5onuoyk" },
+];
+
 export async function GET(req: NextRequest) {
   const registered = hasAccess(req);
   const archivo = req.nextUrl.searchParams.get("archivo");
-  if (!archivo) return NextResponse.json({registered}, {headers:privateHeaders});
+  if (!archivo) return NextResponse.json({registered, videos: registered ? videos : []}, {headers:privateHeaders});
   if (!registered) return new Response(null, {status:403, headers:privateHeaders});
   if (archivo !== "valoracion" && archivo !== "entreno") return new Response(null, {status:404, headers:privateHeaders});
   const filename = archivo === "entreno" ? "Hoja-de-Entreno.xlsx" : "Valoracion-ofensiva-AEEB.xlsx";
@@ -64,7 +70,7 @@ export async function POST(request: Request) {
       })
     });
     if (!response.ok || (await response.json()).ok !== true) return unavailable();
-    const result = NextResponse.json({ok:true}, {headers:privateHeaders});
+    const result = NextResponse.json({ok:true, videos}, {headers:privateHeaders});
     const expiry = String(Math.floor(Date.now()/1000) + lifetime);
     result.cookies.set(cookieName, expiry+"."+sign(expiry,secret), {
       maxAge:lifetime, path:"/api/material-aeeb", httpOnly:true, secure:true, sameSite:"lax"
