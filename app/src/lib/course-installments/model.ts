@@ -1,0 +1,50 @@
+import { createHash } from "node:crypto";
+// Fixed-price pilot. No subscription; one Checkout payment and one standalone invoice.
+export const LAB_PLAN = Object.freeze({ slug: "laboratorio-2526", courseId: 2, total: 24999, first: 12500, second: 12499, currency: "eur", days: 30, graceDays: 7 });
+export const TERMS_VERSION = "lab-2-cobros-v1";
+export const MARKER = "lab_two_payments_test";
+export type Stage = "reserved" | "first_paid" | "scheduled" | "payment_failed" | "settled" | "review";
+export type Plan = {
+  id: string; user_id: string; course_id: number; stage: Stage;
+  checkout_id: string | null; first_intent_id: string | null; customer_id: string | null;
+  method_id: string | null; invoice_id: string | null; second_intent_id: string | null;
+  first_paid_at: string | null; second_paid_at: string | null; due_at: string | null;
+  review_reason: string | null; created_at: string;
+};
+export function dueFromFirstPaid(seconds: number) {
+  if (!Number.isSafeInteger(seconds) || seconds <= 0) throw new Error("Invalid payment date");
+  return seconds + LAB_PLAN.days * 86400;
+}
+export function asId(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object" && "id" in value && typeof value.id === "string") return value.id;
+  return null;
+}
+export function accessAllowed(plan: Plan, now = Date.now()) {
+  if (plan.review_reason || !plan.first_paid_at) return false;
+  if (plan.stage === "settled" && !!plan.second_paid_at) return true;
+  return !!plan.due_at && ["first_paid","scheduled","payment_failed"].includes(plan.stage) &&
+    now < Date.parse(plan.due_at) + LAB_PLAN.graceDays * 86400000;
+}
+// Only confirmed cash, never promised revenue or duplicate rows.
+export function paymentSummary(plan: Plan) {
+  const received = (plan.first_paid_at ? LAB_PLAN.first : 0) + (plan.second_paid_at ? LAB_PLAN.second : 0);
+  return { orderId: plan.id, totalMinor: LAB_PLAN.total, receivedMinor: received, outstandingMinor: LAB_PLAN.total - received, currency: LAB_PLAN.currency, needsReview: !!plan.review_reason, firstPaidAt: plan.first_paid_at, secondPaidAt: plan.second_paid_at };
+}
+const productionProjectHashes = new Set(["9b8de6372e07125ee34f2eb83317f5ac200a4e9ff4a7fdafef239eb114454a3b", "97b8f9b2b689240b67a85420ccb1c79bffc1d8c7b93b895be15b3bd799bf0396"]);
+export function sandboxEnabled(env: Record<string,string|undefined> = process.env) {
+  if (env.VERCEL_ENV === "production" || env.LAB_INSTALLMENTS_SANDBOX !== "1" ||
+      !/^([sr]k)_test_/.test(env.LAB_INSTALLMENTS_STRIPE_KEY ?? "") ||
+      !env.LAB_INSTALLMENTS_STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") ||
+      !/^pmc_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_TEST_PMC ?? "") ||
+      !/^price_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_FIRST_PRICE ?? "") ||
+      !/^price_[A-Za-z0-9]+$/.test(env.LAB_INSTALLMENTS_SECOND_PRICE ?? "")) return false;
+  try {
+    const db = new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    const expected = env.LAB_INSTALLMENTS_ISOLATED_DB_URL;
+    const project = db.hostname.split(".")[0];
+    return !!expected && db.origin === new URL(expected).origin &&
+      !productionProjectHashes.has(createHash("sha256").update(project).digest("hex")) &&
+      (!!env.SUPABASE_SERVICE_ROLE_KEY && !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  } catch { return false; }
+}

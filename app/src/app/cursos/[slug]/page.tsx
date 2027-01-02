@@ -1,3 +1,4 @@
+import { sandboxEnabled } from "@/lib/course-installments/model";
 import {newGiftSalesEnabled,GIFT_CONTENT} from "@/lib/course-gifts";
 import { publishedCourse, shareMetadata } from "@/lib/course-share";
 import {openingAccess} from "@/lib/course-opening";
@@ -412,6 +413,8 @@ export default async function CursoPage({ params, searchParams }: CursoPageProps
                       </>
                     )}
 
+                    {slug==="laboratorio-2526"&&!previsualizacion&&sandboxEnabled()&&
+                      <a href="/cursos/laboratorio-2526/pago-en-dos" className="btn-secondary" style={{display:"block",textAlign:"center",marginBottom:10}}>PRUEBA · Pagar en dos plazos →</a>}
                     {/* Compra directa */}
                     {(previsualizacion || (esScouting ? ofertaScouting?.estado === "disponible" : Boolean(curso.stripe_price_id))) && (
                       <div style={{ background: "var(--card)", border: "1px solid var(--borde)", borderRadius: 10, padding: "16px 20px", marginBottom: 10 }}>

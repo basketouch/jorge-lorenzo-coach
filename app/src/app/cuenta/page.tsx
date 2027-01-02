@@ -1,3 +1,4 @@
+import { sandboxEnabled } from "@/lib/course-installments/model";
 import ScoutingCut from "../ver/[slug]/ScoutingCut";
 import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
@@ -29,6 +30,7 @@ export default async function CuentaPage() {
     admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url, cursos(slug, titulo, portada_url))").eq("user_id", user.id),
   ]);
 
+  const labPilot=sandboxEnabled();
   const cutCode=user.email_confirmed_at&&compras?.some(c=>c.curso_id===6)?await scoutingCutCode(user.id):null;
   // Existing gifts remain available after the campaign is switched off. Older
   // environments without the migration degrade gracefully: no link is shown.
@@ -64,6 +66,7 @@ export default async function CuentaPage() {
   return (
     <>
       <MetaPurchase />
+      {labPilot&&<p style={{padding:12,textAlign:"center"}}><Link href="/cursos/laboratorio-2526/pago-en-dos">Mi pago en dos plazos (pruebas)</Link></p>}
       <NavBar
         links={[
           { label: "Cursos", href: "/cursos" },
