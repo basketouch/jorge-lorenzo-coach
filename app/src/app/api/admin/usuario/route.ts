@@ -1,3 +1,4 @@
+import { installmentsSchemaReady } from "@/lib/course-installments/model";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 
@@ -36,6 +37,11 @@ export async function DELETE(req: NextRequest) {
 
   if (!userId) return NextResponse.json({ error: "userId requerido" }, { status: 400 });
 
+  if(installmentsSchemaReady()){
+    const {data,error}=await admin.from("course_installment_plans").select("id,stage").eq("user_id",userId).limit(1);
+    if(error)return NextResponse.json({error:"No se pudo verificar el estado del plan de pagos."},{status:503});
+    if(data?.length)return NextResponse.json({error:"El usuario tiene un expediente de pago a plazos. Revisar la obligación y el archivo fiscal antes de eliminar la cuenta."},{status:409});
+  }
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

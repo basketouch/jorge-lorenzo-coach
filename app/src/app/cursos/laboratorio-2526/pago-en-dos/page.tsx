@@ -1,7 +1,7 @@
 import {notFound,redirect} from "next/navigation";
 import Link from "next/link";
 import {createClient} from "@/lib/supabase-server";
-import {LAB_PLAN,TERMS_VERSION,sandboxEnabled,paymentSummary,accessAllowed} from "@/lib/course-installments/model";
+import {LAB_PLAN,TERMS_VERSION,sandboxEnabled,installmentsSchemaReady,installmentsProcessingEnabled,installmentsSalesEnabled,paymentSummary,accessAllowed} from "@/lib/course-installments/model";
 import {invoiceDocument,recoveryLink,sandboxStripe} from "@/lib/course-installments/stripe";
 import {planStore} from "@/lib/course-installments/store";
 
@@ -9,16 +9,17 @@ export const dynamic="force-dynamic";
 export const metadata={title:"Pago en dos plazos · Laboratorio",robots:{index:false,follow:false}};
 const eur=(n:number)=>new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(n/100);
 export default async function TwoPayments(){
-  if(!sandboxEnabled())notFound();
+  if(!installmentsSchemaReady())notFound();
   const client=await createClient();
   const {data:{user}}=await client.auth.getUser();
   if(!user?.email_confirmed_at)redirect("/login?redirect=/cursos/laboratorio-2526/pago-en-dos");
   const plan=await planStore().byUser(user.id);
+  if(!plan&&!installmentsSalesEnabled())notFound();
   const summary=plan?paymentSummary(plan):null;
-  const document=plan?await invoiceDocument(sandboxStripe(),plan).catch(()=>null):null;
-  const recovery=plan&&plan.stage==="payment_failed"?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
+  const document=plan&&installmentsProcessingEnabled()?await invoiceDocument(sandboxStripe(),plan).catch(()=>null):null;
+  const recovery=plan&&installmentsProcessingEnabled()&&plan.stage==="payment_failed"?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
   return <main className="container" style={{maxWidth:620,padding:"90px 20px 50px"}}>
-    <p className="section-label">Entorno de pruebas · No hay cobros reales</p>
+    {sandboxEnabled()&&<p className="section-label">Entorno de pruebas · No hay cobros reales</p>}
     <h1>Laboratorio 25/26</h1>
     <h2>Pago en dos plazos</h2>
     <p style={{fontSize:35,fontWeight:800}}>{eur(LAB_PLAN.total)}</p>
@@ -37,11 +38,11 @@ export default async function TwoPayments(){
       {recovery&&<a href={recovery} className="btn-secondary">Completar el segundo pago en Stripe →</a>}
       {accessAllowed(plan)&&<Link className="btn-primary" href="/ver/laboratorio-2526">Acceder al curso →</Link>}
     </section>}
-    {(!plan||plan.stage==="reserved")&&<form method="post" action="/api/installments/checkout" style={{marginTop:20}}>
+    {installmentsSalesEnabled()&&(!plan||plan.stage==="reserved")&&<form method="post" action="/api/installments/checkout" style={{marginTop:20}}>
       <label style={{display:"flex",gap:10,alignItems:"start",marginBottom:15}}><input type="checkbox" name="consent" value={TERMS_VERSION} required/>
         <span>Acepto el primer cobro de 125 € y autorizo guardar mi método de pago para un único cobro de 124,99 € a los 30 días. Si no se completa el pago, el acceso temporal se suspenderá tras 7 días de margen.</span>
       </label>
-      <button type="submit" className="btn-primary">Pagar 125 € en pruebas →</button>
+      <button type="submit" className="btn-primary">Pagar 125 €{sandboxEnabled()?" en pruebas":""} →</button>
     </form>}
     <p style={{marginTop:20}}><Link href="/cursos/laboratorio-2526">Volver al Laboratorio</Link></p>
   </main>;

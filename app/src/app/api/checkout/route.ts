@@ -1,4 +1,4 @@
-import { LAB_PLAN, sandboxEnabled } from "@/lib/course-installments/model";
+import { LAB_PLAN, installmentsSchemaReady } from "@/lib/course-installments/model";
 import { planStore } from "@/lib/course-installments/store";
 import {openingAccess} from "@/lib/course-opening";
 import { NextRequest, NextResponse } from "next/server";
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     if (!data || data.id === SCOUTING_ID || data.stripe_price_id !== priceId) return NextResponse.json({error:"Curso o precio inválido"},{status:400});
     // Only in the isolated pilot, prevent a signed-in student from paying the
     // full price on top of a reserved or active installment plan. No live changes.
-    if(sandboxEnabled()&&data.id===LAB_PLAN.courseId&&customerUserId&&await planStore().byUser(customerUserId)){
+    if(installmentsSchemaReady()&&data.id===LAB_PLAN.courseId&&customerUserId&&await planStore().byUser(customerUserId)){
       return NextResponse.json({error:"Ya tienes un plan de pago del Laboratorio. Consúltalo en Mi cuenta."},{status:409});
     }
     const special = data.activo && data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));

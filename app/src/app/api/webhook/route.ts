@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
   const signedSession=event.data.object as Stripe.Checkout.Session;
   // El piloto de dos cobros tiene su webhook aislado y nunca matricula por este circuito.
-  if(signedSession.metadata?.kind==="lab_two_payments_test")return NextResponse.json({ok:true});
+  if(signedSession.metadata?.kind==="lab_two_payments_test"||signedSession.metadata?.kind==="lab_two_payments_v1")return NextResponse.json({ok:true});
   const sessionId=signedSession.id;
   const signedLive=typeof signedSession.livemode==="boolean"?signedSession.livemode:event.livemode;
   if(typeof sessionId!=="string"||!/^cs_(live|test)_[A-Za-z0-9_]+$/.test(sessionId)||typeof signedLive!=="boolean")

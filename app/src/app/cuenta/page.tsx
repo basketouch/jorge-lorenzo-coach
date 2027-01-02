@@ -1,5 +1,5 @@
 import { planStore } from "@/lib/course-installments/store";
-import { sandboxEnabled, accessAllowed, LAB_PLAN } from "@/lib/course-installments/model";
+import { installmentsSchemaReady, installmentsSalesEnabled, accessAllowed, LAB_PLAN } from "@/lib/course-installments/model";
 import ScoutingCut from "../ver/[slug]/ScoutingCut";
 import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
@@ -31,7 +31,8 @@ export default async function CuentaPage() {
     admin.from("accesos_modulo").select("modulo_id, modulos(id, titulo, portada_url, cursos(slug, titulo, portada_url))").eq("user_id", user.id),
   ]);
 
-  const labPilot=sandboxEnabled();
+  const labPilot=installmentsSchemaReady();
+  const paymentPlan=labPilot?await planStore().byUser(user.id):null;
   const cutCode=user.email_confirmed_at&&compras?.some(c=>c.curso_id===6)?await scoutingCutCode(user.id):null;
   // Existing gifts remain available after the campaign is switched off. Older
   // environments without the migration degrade gracefully: no link is shown.
@@ -57,7 +58,6 @@ export default async function CuentaPage() {
     if (course?.slug === SCOUTING_SLUG) courses.set(course.slug, course);
   }
   if(labPilot){
-    const paymentPlan=await planStore().byUser(user.id);
     if(paymentPlan&&accessAllowed(paymentPlan)&&!courses.has(LAB_PLAN.slug)){
       const {data:lab,error}=await admin.from("cursos").select("slug,titulo,portada_url").eq("id",LAB_PLAN.courseId).maybeSingle();
       if(error)throw new Error("No se pudo consultar el curso");
@@ -75,7 +75,7 @@ export default async function CuentaPage() {
   return (
     <>
       <MetaPurchase />
-      {labPilot&&<p style={{padding:12,textAlign:"center"}}><Link href="/cursos/laboratorio-2526/pago-en-dos">Mi pago en dos plazos (pruebas)</Link></p>}
+      {(paymentPlan||installmentsSalesEnabled())&&<p style={{padding:12,textAlign:"center"}}><Link href="/cursos/laboratorio-2526/pago-en-dos">Mi pago en dos plazos</Link></p>}
       <NavBar
         links={[
           { label: "Cursos", href: "/cursos" },

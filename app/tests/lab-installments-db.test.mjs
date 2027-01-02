@@ -57,3 +57,34 @@ test("isolated PostgreSQL: access and private ledger, no incomplete purchase row
   assert.equal(await access(buyer,1),true);
  }finally{await db.close()}
 });
+
+test("production schema candidate preserves ordinary access, collision trigger, read-only finance projection",async()=>{
+ const db=new PGlite();const buyer="11111111-1111-1111-1111-111111111111",other="22222222-2222-2222-2222-222222222222";
+ try{
+  await db.exec(await readFile(new URL("./course-purchase-outbox.sql",import.meta.url),"utf8"));
+  await db.exec(`insert into public.cursos values (2); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+   grant usage on schema auth to authenticated,anon;
+   grant execute on function auth.uid() to authenticated,anon;
+   create function public.tiene_acceso(p_curso_id integer) returns boolean language sql security definer as $$select exists(select 1 from public.compras where user_id=auth.uid() and curso_id=p_curso_id)$$;`);
+  await db.exec(await readFile(new URL("../installments-pilot/production-schema-candidate.sql",import.meta.url),"utf8"));
+  await db.exec("set role anon");
+  assert.equal((await db.query("select public.tiene_acceso(2) as allowed")).rows[0].allowed,false);
+  await assert.rejects(db.query("select public.finance_lab_installments_snapshot()"));
+  await db.exec("reset role");
+  await db.exec(`insert into public.course_installment_plans(user_id,course_id,terms_version,stage,first_paid_at,due_at,first_intent_id,invoice_id,fiscal_invoice_number,fiscal_issued_at,fiscal_base_minor,fiscal_tax_minor)
+    values ('${buyer}',2,'lab-2-cobros-v1','scheduled',now(),now()+interval '720h','pi_fixture','in_fixture','LAB-001',now(),20660,4339);`);
+  await db.exec("set role service_role");
+  const snapshot=(await db.query("select public.finance_lab_installments_snapshot() as x")).rows[0].x;
+  assert.equal(snapshot.complete,true);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.orders[0].fiscal_tax_minor,4339);
+  assert.equal(snapshot.receipts.length,1);assert(!("user_id" in snapshot.orders[0]));
+  await db.exec("reset role");
+  await db.exec(`insert into public.compras(user_id,curso_id,stripe_session_id) values ('${buyer}',2,'ordinary_paid_fixture');`);
+  assert.equal((await db.query("select review_reason from public.course_installment_plans")).rows[0].review_reason,"ordinary_purchase_exists");
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${buyer}',false)`);
+  assert.equal((await db.query("select public.tiene_acceso(2) as allowed")).rows[0].allowed,true);
+  await db.exec(`select set_config('request.jwt.claim.sub','${other}',false)`);
+  assert.equal((await db.query("select public.tiene_acceso(2) as allowed")).rows[0].allowed,false);
+  await assert.rejects(db.query("select public.finance_lab_installments_snapshot()"));
+  await db.exec("reset role");
+ }finally{await db.close()}
+});

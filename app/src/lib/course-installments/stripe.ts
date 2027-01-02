@@ -1,36 +1,42 @@
 import Stripe from "stripe";
-import { LAB_PLAN, MARKER, TERMS_VERSION, asId, dueFromFirstPaid, sandboxEnabled, type Plan } from "./model";
+import { LAB_PLAN, TERMS_VERSION, asId, dueFromFirstPaid, installmentsProcessingEnabled, expectedLivemode, installmentMarker, type Plan } from "./model";
 import type { Store } from "./store";
 
 const stamp = (s:number) => new Date(s*1000).toISOString();
-const metadata = (id:string) => ({ kind:MARKER, plan_id:id, terms:TERMS_VERSION });
+const metadata = (id:string) => ({ kind:installmentMarker(), plan_id:id, terms:TERMS_VERSION });
 const verify = (ok:unknown, message:string) => { if(!ok) throw new Error(message); };
 export function sandboxStripe() {
-  if (!sandboxEnabled()) throw new Error("Piloto no habilitado");
-  return new Stripe(process.env.LAB_INSTALLMENTS_STRIPE_KEY!);
+  if (!installmentsProcessingEnabled()) throw new Error("Piloto no habilitado");
+  return new Stripe(expectedLivemode()?process.env.LAB_INSTALLMENTS_LIVE_STRIPE_KEY!:process.env.LAB_INSTALLMENTS_STRIPE_KEY!);
 }
 export function pilotPrices() {
-  return {first:process.env.LAB_INSTALLMENTS_FIRST_PRICE!, second:process.env.LAB_INSTALLMENTS_TOTAL_PRICE!, configuration:process.env.LAB_INSTALLMENTS_TEST_PMC!};
+  return expectedLivemode()?{first:process.env.LAB_INSTALLMENTS_LIVE_FIRST_PRICE!,second:process.env.LAB_INSTALLMENTS_LIVE_TOTAL_PRICE!,configuration:process.env.LAB_INSTALLMENTS_LIVE_PMC!}:{first:process.env.LAB_INSTALLMENTS_FIRST_PRICE!, second:process.env.LAB_INSTALLMENTS_TOTAL_PRICE!, configuration:process.env.LAB_INSTALLMENTS_TEST_PMC!};
 }
 export async function assertPrice(stripe:Stripe,id:string,amount:number) {
   const p=await stripe.prices.retrieve(id);
-  verify(!p.livemode&&p.active&&p.type==="one_time"&&p.currency==="eur"&&p.unit_amount===amount&&p.tax_behavior==="inclusive","Precio de prueba incorrecto");
+  verify(p.livemode===expectedLivemode()&&p.active&&p.type==="one_time"&&p.currency==="eur"&&p.unit_amount===amount&&p.tax_behavior==="inclusive","Precio incorrecto");
   return p;
 }
 export async function startCheckout(stripe:Stripe, db:Store, plan:Plan, email:string, origin:string, prices:{first:string;second:string;configuration:string}) {
   verify(plan.stage==="reserved"&&!plan.review_reason,"Ya existe un plan de pago");
-  // No new Checkout after the provider's idempotency window or an expired checkout.
   if(plan.checkout_id) {
     const cs=await stripe.checkout.sessions.retrieve(plan.checkout_id);
-    verify(!cs.livemode&&cs.status==="open"&&cs.metadata?.plan_id===plan.id&&cs.url,"Sesión no disponible; revisar el plan");
-    return cs.url!;
+    verify(cs.livemode===expectedLivemode()&&cs.metadata?.kind===installmentMarker()&&cs.metadata.plan_id===plan.id,"Sesión ajena");
+    if(cs.status==="open"&&cs.url)return cs.url;
+    // A verified, expired, unpaid session cannot be charged. Advance the durable
+    // generation before opening a fresh session; never reuse an uncertain ID.
+    verify(cs.status==="expired"&&cs.payment_status==="unpaid"&&!cs.payment_intent&&!plan.first_intent_id,"Sesión no disponible; revisar el plan");
+    const generation=plan.checkout_generation??0;
+    const updated=await db.patch(plan.id,{checkout_id:null,checkout_generation:generation+1,checkout_attempt_at:new Date().toISOString()},{checkout_id:cs.id,stage:"reserved",review_reason:null,checkout_generation:generation});
+    verify(updated,"La reserva está siendo actualizada");
+    plan=updated!;
   }
-  verify(Date.now()-Date.parse(plan.created_at)<22*3600000,"Reserva caducada; revisión necesaria");
+  verify(Date.now()-Date.parse(plan.checkout_attempt_at??plan.created_at)<22*3600000,"Reserva caducada; revisión necesaria");
   const p1=await assertPrice(stripe,prices.first,LAB_PLAN.first);
   const p2=await assertPrice(stripe,prices.second,LAB_PLAN.total);
   verify(asId(p1.product)===asId(p2.product),"Los dos precios deben representar el mismo producto");
   const config=await stripe.paymentMethodConfigurations.retrieve(prices.configuration);
-  verify(config.active&&!config.livemode&&config.card?.available&&
+  verify(config.active&&config.livemode===expectedLivemode()&&config.card?.available&&
     Object.entries(config).every(([name,v])=>{
       if(!v||typeof v!=="object"||!("available" in v))return true;
       return name==="card"||name==="apple_pay"||name==="google_pay"||!v.available;
@@ -42,11 +48,11 @@ export async function startCheckout(stripe:Stripe, db:Store, plan:Plan, email:st
     metadata:metadata(plan.id),payment_intent_data:{setup_future_usage:"off_session",metadata:metadata(plan.id)},
     billing_address_collection:"required",adaptive_pricing:{enabled:false},
     automatic_tax:{enabled:false},invoice_creation:{enabled:false},tax_id_collection:{enabled:true},
-    custom_text:{submit:{message:"PRUEBA. 125 € ahora y un único segundo cobro de 124,99 € 30 días después. Total 249,99 €, sin intereses ni renovación. Autorizas guardar el método de pago para ese segundo cobro."}},
+    custom_text:{submit:{message:(expectedLivemode()?"":"PRUEBA. ")+"125 € ahora y un único segundo cobro de 124,99 € 30 días después. Total 249,99 €, sin intereses ni renovación. Autorizas guardar el método de pago para ese segundo cobro."}},
     success_url:origin+"/cursos/laboratorio-2526/pago-en-dos?result=paid",
     cancel_url:origin+"/cursos/laboratorio-2526/pago-en-dos?result=cancelled",
-  },{idempotencyKey:"lab-first-"+plan.id});
-  verify(!cs.livemode&&cs.url,"Checkout de prueba no válido");
+  },{idempotencyKey:"lab-first-"+plan.id+"-"+(plan.checkout_generation??0)});
+  verify(cs.livemode===expectedLivemode()&&cs.url,"Checkout no válido");
   const won=await db.patch(plan.id,{checkout_id:cs.id},{checkout_id:null,stage:"reserved"});
   const current=won??await db.get(plan.id);
   verify(current?.checkout_id===cs.id,"Conflicto de Checkout");
@@ -54,11 +60,11 @@ export async function startCheckout(stripe:Stripe, db:Store, plan:Plan, email:st
 }
 async function verifiedCharge(stripe:Stripe,piId:string,amount:number,customerId:string) {
   const pi=await stripe.paymentIntents.retrieve(piId);
-  verify(!pi.livemode&&pi.status==="succeeded"&&pi.amount===amount&&pi.amount_received===amount&&pi.currency==="eur"&&asId(pi.customer)===customerId,"Cobro no verificado");
+  verify(pi.livemode===expectedLivemode()&&pi.status==="succeeded"&&pi.amount===amount&&pi.amount_received===amount&&pi.currency==="eur"&&asId(pi.customer)===customerId,"Cobro no verificado");
   const chargeId=asId(pi.latest_charge);
   verify(chargeId,"Cargo ausente");
   const ch=await stripe.charges.retrieve(chargeId!);
-  verify(!ch.livemode&&ch.paid&&ch.captured&&ch.amount===amount&&ch.amount_refunded===0&&!ch.disputed,"Cargo revertido o en disputa");
+  verify(ch.livemode===expectedLivemode()&&ch.paid&&ch.captured&&ch.amount===amount&&ch.amount_refunded===0&&!ch.disputed,"Cargo revertido o en disputa");
   return {pi,ch};
 }
 async function markReview(db:Store,id:string,reason:string) {
@@ -66,12 +72,12 @@ async function markReview(db:Store,id:string,reason:string) {
 }
 export async function registerFirst(stripe:Stripe,db:Store,sessionId:string,prices:{first:string;second:string}) {
   const session=await stripe.checkout.sessions.retrieve(sessionId);
-  verify(!session.livemode&&session.metadata?.kind===MARKER&&session.metadata.terms===TERMS_VERSION,"Checkout ajeno al piloto");
+  verify(session.livemode===expectedLivemode()&&session.metadata?.kind===installmentMarker()&&session.metadata.terms===TERMS_VERSION,"Checkout ajeno al piloto");
   if(session.status!=="complete"||session.payment_status!=="paid")return;
   verify(session.mode==="payment"&&session.amount_total===LAB_PLAN.first&&session.currency==="eur"&&session.automatic_tax?.enabled===false&&!session.invoice,"Importe inicial no válido o factura duplicada");
   const plan=await db.get(session.client_reference_id??"");
   verify(plan&&session.metadata?.plan_id===plan.id&&plan.checkout_id===session.id,"Reserva no válida");
-  if(!plan||plan.review_reason||plan.stage==="settled")return;
+  if(!plan||plan.stage==="settled"||(plan.review_reason&&plan.review_reason!=="ordinary_purchase_exists"))return;
   const items=await stripe.checkout.sessions.listLineItems(session.id,{limit:2});
   verify(!items.has_more&&items.data.length===1&&items.data[0].quantity===1&&items.data[0].price?.id===prices.first,"Precio inicial incorrecto");
   const customerId=asId(session.customer),piId=asId(session.payment_intent);
@@ -80,11 +86,18 @@ export async function registerFirst(stripe:Stripe,db:Store,sessionId:string,pric
   const method=asId(pi.payment_method);
   verify(method&&pi.setup_future_usage==="off_session","Método no autorizado para el segundo cobro");
   const pm=await stripe.paymentMethods.retrieve(method!);
-  verify(!pm.livemode&&pm.type==="card"&&asId(pm.customer)===customerId,"Método no guardado en el cliente");
+  verify(pm.livemode===expectedLivemode()&&pm.type==="card"&&asId(pm.customer)===customerId,"Método no guardado en el cliente");
   const firstPaidAt=stamp(ch.created), dueAt=stamp(dueFromFirstPaid(ch.created));
-  if(!plan.first_intent_id) await db.patch(plan.id,{
-    stage:"first_paid",first_intent_id:piId,customer_id:customerId,method_id:method,first_paid_at:firstPaidAt,due_at:dueAt
-  },{stage:"reserved",first_intent_id:null,review_reason:null});
+  const collision=plan.review_reason==="ordinary_purchase_exists"||!!(await db.hasOrdinaryPurchase?.(plan.user_id));
+  if(!plan.first_intent_id) {
+    const initial={first_intent_id:piId,customer_id:customerId,method_id:method,first_paid_at:firstPaidAt,due_at:dueAt};
+    if(collision)await db.patch(plan.id,{...initial,stage:"review",review_reason:"ordinary_purchase_exists"},{stage:plan.stage,first_intent_id:null,review_reason:plan.review_reason});
+    else await db.patch(plan.id,{...initial,stage:"first_paid"},{stage:"reserved",first_intent_id:null,review_reason:null});
+    // A conventional purchase may have appeared while the first webhook verified the charge.
+    const check=await db.get(plan.id);
+    if(check?.review_reason==="ordinary_purchase_exists"&&!check.first_intent_id)
+      await db.patch(plan.id,initial,{stage:"review",first_intent_id:null,review_reason:"ordinary_purchase_exists"});
+  }
   const canonical=await db.get(plan.id);
   verify(canonical?.first_intent_id===piId&&canonical.customer_id===customerId,"Pago inicial en conflicto");
   if(canonical&&!canonical.review_reason)await ensureSecondInvoice(stripe,db,canonical,prices.second);
@@ -104,9 +117,9 @@ export async function ensureSecondInvoice(stripe:Stripe,db:Store,plan:Plan,price
       customer:plan.customer_id,collection_method:"send_invoice",currency:"eur",
       auto_advance:false,due_date:due,default_payment_method:plan.method_id,pending_invoice_items_behavior:"exclude",
       automatic_tax:{enabled:true},discounts:[],metadata:metadata(plan.id),
-      description:"PRUEBA · Laboratorio 25/26 · Única factura, dos cobros sin suscripción"
+      description:(expectedLivemode()?"":"PRUEBA · ")+"Laboratorio 25/26 · Única factura, dos cobros sin suscripción"
     },{idempotencyKey:"lab-order-invoice-"+plan.id});
-    verify(!inv.livemode&&inv.status==="draft"&&inv.auto_advance===false,"Borrador incorrecto");
+    verify(inv.livemode===expectedLivemode()&&inv.status==="draft"&&inv.auto_advance===false,"Borrador incorrecto");
     const stored=await db.patch(plan.id,{invoice_id:inv.id},{invoice_id:null,review_reason:null});
     const actual=stored??await db.get(plan.id);
     verify(actual?.invoice_id===inv.id&&!actual.review_reason,"Borrador no registrado");
@@ -143,10 +156,24 @@ export async function ensureSecondInvoice(stripe:Stripe,db:Store,plan:Plan,price
   verify(inv.amount_paid===LAB_PLAN.first&&inv.amount_remaining===LAB_PLAN.second&&inv.amount_overpaid===0,"No coincide el saldo de la factura");
   const paid=await paidInvoiceIntents(stripe,invoiceId);
   verify(paid.length===1&&paid[0].id===plan.first_intent_id&&paid[0].amount===LAB_PLAN.first,"No coincide primer cobro");
-  await db.patch(plan.id,{stage:"scheduled",billing_issue:null},{stage:plan.stage,review_reason:null,second_attempt_at:null});
+  await db.patch(plan.id,{...fiscalSnapshot(inv),stage:"scheduled",billing_issue:null},{stage:plan.stage,review_reason:null,second_attempt_at:null});
 }
+
+/** Snapshot of the issued Stripe document, not a VAT declaration. Tax is
+ * provider-reported; do not infer it from cash movements or a hard-coded rate. */
+export function fiscalSnapshot(inv:Stripe.Invoice):Partial<Plan>{
+  const base=inv.total_excluding_tax, taxes=inv.total_taxes, issued=inv.status_transitions?.finalized_at;
+  const tax=Array.isArray(taxes)?taxes.reduce((sum,row)=>sum+row.amount,0):null;
+  if(!inv.number||!issued||typeof base!=="number"||typeof tax!=="number"||!Number.isSafeInteger(base)||!Number.isSafeInteger(tax)||
+      base<0||tax<0||base+tax!==LAB_PLAN.total||inv.total!==LAB_PLAN.total||inv.automatic_tax?.status!=="complete"){
+    if(expectedLivemode())throw new Error("Factura sin desglose fiscal verificado");
+    return {};
+  }
+  return {fiscal_invoice_number:inv.number,fiscal_issued_at:stamp(issued),fiscal_base_minor:base,fiscal_tax_minor:tax};
+}
+
 function verifyInvoiceOwnership(inv:Stripe.Invoice,plan:Plan){
-  verify(!inv.livemode&&inv.metadata?.kind===MARKER&&inv.metadata.plan_id===plan.id&&asId(inv.customer)===plan.customer_id&&inv.currency==="eur","Factura ajena");
+  verify(inv.livemode===expectedLivemode()&&inv.metadata?.kind===installmentMarker()&&inv.metadata.plan_id===plan.id&&asId(inv.customer)===plan.customer_id&&inv.currency==="eur","Factura ajena");
 }
 async function paidInvoiceIntents(stripe:Stripe,invoiceId:string){
   const payments=await stripe.invoicePayments.list({invoice:invoiceId,limit:10});
@@ -161,6 +188,7 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
   if(!p||p.review_reason)return;
   const inv=await stripe.invoices.retrieve(invoiceId);
   verifyInvoiceOwnership(inv,p);
+  if(inv.amount_overpaid>0){await markReview(db,p.id,"invoice_overpaid");return;}
   if(inv.status==="void"||inv.status==="uncollectible") {await markReview(db,p.id,"order_void_or_uncollectible");return;}
   if(inv.status==="draft"){
     if(inv.last_finalization_error||inv.automatic_tax?.status==="requires_location_inputs"||inv.automatic_tax?.status==="failed"){
@@ -176,7 +204,7 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
     if(p.stage!=="settled") {
       const paid=await paidInvoiceIntents(stripe,invoiceId);
       verify(paid.length===1&&paid[0].id===p.first_intent_id&&paid[0].amount===LAB_PLAN.first,"Primer cobro no acreditado");
-      const patch:Partial<Plan>={stage:p.second_attempt_at&&inv.attempted?"payment_failed":"scheduled",billing_issue:null};
+      const patch:Partial<Plan>={...fiscalSnapshot(inv),stage:p.stage==="payment_failed"||(p.second_attempt_at&&inv.attempted)?"payment_failed":"scheduled",billing_issue:null};
       if(inv.status_transitions?.finalized_at)patch.invoice_finalized_at=stamp(inv.status_transitions.finalized_at);
       await db.patch(p.id,patch,{stage:p.stage,review_reason:null,second_intent_id:null});
     }
@@ -190,7 +218,7 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
   verify(paid.length===2&&first&&second?.id&&second.at&&p.customer_id,"No existen exactamente dos cobros acreditados");
   await verifiedCharge(stripe,first!.id!,LAB_PLAN.first,p.customer_id!);
   await verifiedCharge(stripe,second!.id!,LAB_PLAN.second,p.customer_id!);
-  await db.patch(p.id,{stage:"settled",billing_issue:null,second_intent_id:second!.id,second_paid_at:stamp(second!.at!)},{review_reason:null,second_intent_id:null});
+  await db.patch(p.id,{...fiscalSnapshot(inv),stage:"settled",billing_issue:null,second_intent_id:second!.id,second_paid_at:stamp(second!.at!)},{review_reason:null,second_intent_id:null});
 }
 /** Due-only worker. Pay the remaining balance on the existing invoice; never create a
  * replacement invoice or a second checkout. Do not retry an uncertain attempt outside
@@ -198,6 +226,7 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
 export async function collectDue(stripe:Stripe,db:Store,plan:Plan,now=Date.now()){
   const fresh=await db.get(plan.id);
   if(!fresh||fresh.review_reason||fresh.stage!=="scheduled"||!fresh.due_at||!fresh.invoice_id||!fresh.method_id||Date.parse(fresh.due_at)>now)return false;
+  if(await db.hasOrdinaryPurchase?.(fresh.user_id)){await markReview(db,fresh.id,"ordinary_purchase_exists");return false;}
   const inv=await stripe.invoices.retrieve(fresh.invoice_id);
   verifyInvoiceOwnership(inv,fresh);
   if(inv.status==="paid"){await reconcileInvoice(stripe,db,inv.id);return true;}
@@ -237,7 +266,7 @@ export async function blockRisk(stripe:Stripe,db:Store,piId:string,reason:string
   // PaymentIntent to its Checkout Session and reservation rather than using client input.
   if(!p){
     const sessions=await stripe.checkout.sessions.list({payment_intent:piId,limit:2});
-    const cs=sessions.data.find(s=>!s.livemode&&s.metadata?.kind===MARKER);
+    const cs=sessions.data.find(s=>s.livemode===expectedLivemode()&&s.metadata?.kind===installmentMarker());
     if(cs&&cs.client_reference_id)p=await db.get(cs.client_reference_id);
     if(p&&p.checkout_id!==cs?.id)p=null;
   }
@@ -256,7 +285,7 @@ export async function blockRisk(stripe:Stripe,db:Store,piId:string,reason:string
 }
 async function disableSecondInvoice(stripe:Stripe,id:string) {
   const i=await stripe.invoices.retrieve(id);
-  verify(!i.livemode&&i.metadata?.kind===MARKER,"No se puede modificar una factura externa");
+  verify(i.livemode===expectedLivemode()&&i.metadata?.kind===installmentMarker(),"No se puede modificar una factura externa");
   if(i.status==="draft")await stripe.invoices.update(i.id,{auto_advance:false});
   // A partly paid invoice cannot be voided. Leave auto-advance off; the blocked
   // plan is excluded by the worker, and fiscal rectification is manual.
@@ -267,8 +296,8 @@ async function disableSecondInvoice(stripe:Stripe,id:string) {
 export async function recoveryLink(stripe:Stripe,plan:Plan) {
   if(plan.review_reason||plan.stage==="settled"||!plan.invoice_id||plan.stage!=="payment_failed")return null;
   const inv=await stripe.invoices.retrieve(plan.invoice_id);
-  if(inv.livemode||inv.status!=="open"||asId(inv.customer)!==plan.customer_id||
-      inv.metadata?.plan_id!==plan.id||inv.metadata.kind!==MARKER||inv.currency!=="eur"||
+  if(inv.livemode!==expectedLivemode()||inv.status!=="open"||asId(inv.customer)!==plan.customer_id||
+      inv.metadata?.plan_id!==plan.id||inv.metadata.kind!==installmentMarker()||inv.currency!=="eur"||
       inv.amount_remaining!==LAB_PLAN.second||inv.amount_paid!==LAB_PLAN.first||!inv.hosted_invoice_url)return null;
   const url=new URL(inv.hosted_invoice_url);
   return url.protocol==="https:"&&url.hostname==="invoice.stripe.com"?url.href:null;

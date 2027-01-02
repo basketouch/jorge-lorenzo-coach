@@ -13,7 +13,8 @@ const now=Math.floor(Date.now()/1000);
 const prices={first:"price_first",second:"price_second",configuration:"pmc_fixture"};
 const paidAt=new Date(now*1000).toISOString();
 const details={kind:MARKER,plan_id:"uid",terms:TERMS_VERSION};
-function fixtures(){
+function fixtures(live=false){
+  const fixtureDetails={...details,kind:live?"lab_two_payments_v1":MARKER};
   let plan={id:"uid",user_id:"buyer",course_id:2,stage:"reserved",checkout_id:null,first_intent_id:null,customer_id:null,method_id:null,invoice_id:null,second_intent_id:null,first_paid_at:null,second_paid_at:null,due_at:null,review_reason:null,second_attempt_at:null,created_at:paidAt};
   const calls=[],keys=new Map();
   const copy=x=>structuredClone(x);
@@ -25,11 +26,11 @@ function fixtures(){
       plan={...plan,...updates};return copy(plan);
     }
   };
-  const session={id:"cs_test_one",livemode:false,url:"https://checkout.stripe.com/test",status:"open",mode:"payment",payment_status:"unpaid",automatic_tax:{enabled:false},invoice:null,amount_total:12500,currency:"eur",metadata:details,client_reference_id:"uid",customer:"cus_test",payment_intent:"pi_first"};
-  const first={id:"pi_first",livemode:false,status:"succeeded",amount:12500,amount_received:12500,currency:"eur",customer:"cus_test",latest_charge:"ch_first",payment_method:"pm_test",setup_future_usage:"off_session"};
+  const session={id:"cs_test_one",livemode:live,url:"https://checkout.stripe.com/test",status:"open",mode:"payment",payment_status:"unpaid",automatic_tax:{enabled:false},invoice:null,amount_total:12500,currency:"eur",metadata:fixtureDetails,client_reference_id:"uid",customer:"cus_test",payment_intent:"pi_first"};
+  const first={id:"pi_first",livemode:live,status:"succeeded",amount:12500,amount_received:12500,currency:"eur",customer:"cus_test",latest_charge:"ch_first",payment_method:"pm_test",setup_future_usage:"off_session"};
   const second={...first,id:"pi_second",amount:12499,amount_received:12499,latest_charge:"ch_second"};
-  const charges={ch_first:{livemode:false,paid:true,captured:true,amount:12500,amount_refunded:0,disputed:false,created:now},ch_second:{livemode:false,paid:true,captured:true,amount:12499,amount_refunded:0,disputed:false,created:now+30*86400}};
-  const invoice={id:"in_second",livemode:false,customer:"cus_test",metadata:details,status:"draft",auto_advance:false,automatically_finalizes_at:null,currency:"eur",total:0,amount_due:0,collection_method:"send_invoice",default_payment_method:"pm_test",amount_paid:0,amount_remaining:24999,amount_overpaid:0,automatic_tax:{status:"complete"},attempted:false};
+  const charges={ch_first:{livemode:live,paid:true,captured:true,amount:12500,amount_refunded:0,disputed:false,created:now},ch_second:{livemode:live,paid:true,captured:true,amount:12499,amount_refunded:0,disputed:false,created:now+30*86400}};
+  const invoice={id:"in_second",livemode:live,customer:"cus_test",metadata:fixtureDetails,status:"draft",auto_advance:false,automatically_finalizes_at:null,currency:"eur",total:0,amount_due:0,collection_method:"send_invoice",default_payment_method:"pm_test",amount_paid:0,amount_remaining:24999,amount_overpaid:0,automatic_tax:{status:"complete"},attempted:false,number:"LAB-001",total_excluding_tax:20660,total_taxes:[{amount:4339}]};
   const lines=[];
   const firstPayment={status:"paid",amount_paid:12500,payment:{type:"payment_intent",payment_intent:"pi_first"},invoice:"in_second",status_transitions:{paid_at:now}};
   const invoicePayment={status:"paid",amount_paid:12499,payment:{type:"payment_intent",payment_intent:"pi_second"},invoice:"in_second",status_transitions:{paid_at:now+30*86400}};
@@ -38,15 +39,15 @@ function fixtures(){
     keys.set(key,copy(args));fn();
   };
   const stripe={
-    paymentMethodConfigurations:{retrieve:async()=>({active:true,livemode:false,card:{available:true}})},
-    prices:{retrieve:async id=>({id,livemode:false,active:true,type:"one_time",currency:"eur",unit_amount:id===prices.first?12500:24999,tax_behavior:"inclusive",product:"prod_lab"})},
+    paymentMethodConfigurations:{retrieve:async()=>({active:true,livemode:live,card:{available:true}})},
+    prices:{retrieve:async id=>({id,livemode:live,active:true,type:"one_time",currency:"eur",unit_amount:id===prices.first?12500:24999,tax_behavior:"inclusive",product:"prod_lab"})},
     checkout:{sessions:{
       create:async (params,opt)=>{once(opt.idempotencyKey,params,()=>calls.push(["checkout",params]));return copy(session);},
       retrieve:async()=>copy(session),list:async ({payment_intent})=>({data:payment_intent==="pi_first"?[copy(session)]:[],has_more:false}),
       listLineItems:async()=>({data:[{quantity:1,price:{id:prices.first}}],has_more:false})
     }},
     paymentIntents:{retrieve:async id=>copy(id==="pi_first"?first:second)},
-    paymentMethods:{retrieve:async()=>({livemode:false,customer:"cus_test",type:"card"})},
+    paymentMethods:{retrieve:async()=>({livemode:live,customer:"cus_test",type:"card"})},
     charges:{retrieve:async id=>copy(charges[id])},
     invoices:{
       create:async (params,opt)=>{once(opt.idempotencyKey,params,()=>{calls.push(["invoice",params]);invoice.due_date=params.due_date;});return copy(invoice);},
@@ -210,4 +211,68 @@ test("due worker refuses wrong remaining balance and does not retry unknown atte
  assert.equal(await collectDue(f.stripe,f.db,p,(now+31*86400)*1000),false);
  assert.equal((await f.db.get("uid")).stage,"payment_failed");
  assert.equal(f.calls.filter(x=>x[0]==="collect").length,0);
+});
+
+test("live configuration fail closed: exact production DB, restricted live key, separate switches",async()=>{
+ const {liveSchemaReady,liveProcessingEnabled,installmentsSalesEnabled,installmentsSchemaReady,expectedLivemode,installmentMarker}=await import("../src/lib/course-installments/model.ts");
+ const e={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://otsbpiukzftacmvmkajy.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"fixture",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture",LAB_INSTALLMENTS_LIVE_SCHEMA_READY:"1",LAB_INSTALLMENTS_LIVE_PROCESSING:"1",LAB_INSTALLMENTS_LIVE_STRIPE_KEY:"rk_live_fixture",LAB_INSTALLMENTS_LIVE_WEBHOOK_SECRET:"whsec_fixture",LAB_INSTALLMENTS_LIVE_PMC:"pmc_fixture",LAB_INSTALLMENTS_LIVE_FIRST_PRICE:"price_first",LAB_INSTALLMENTS_LIVE_TOTAL_PRICE:"price_total"};
+ assert.equal(liveSchemaReady(e),true);assert.equal(liveProcessingEnabled(e),true);assert.equal(expectedLivemode(e),true);
+ assert.equal(installmentMarker(e),"lab_two_payments_v1");assert.equal(installmentsSalesEnabled(e),false);
+ assert.equal(installmentsSalesEnabled({...e,LAB_INSTALLMENTS_LIVE_SALES:"1"}),true);
+ assert.equal(installmentsSchemaReady({...e,LAB_INSTALLMENTS_LIVE_PROCESSING:"0"}),true);
+ for(const bad of [{VERCEL_ENV:"preview"},{NEXT_PUBLIC_SUPABASE_URL:"https://zezvxjrjpufvpqneafhr.supabase.co"},{LAB_INSTALLMENTS_LIVE_STRIPE_KEY:"sk_live_fixture"},{LAB_INSTALLMENTS_LIVE_STRIPE_KEY:"rk_test_fixture"},{LAB_INSTALLMENTS_LIVE_SCHEMA_READY:"0"},{LAB_INSTALLMENTS_SANDBOX:"1"}]){
+   assert.equal(liveProcessingEnabled({...e,...bad}),false);assert.equal(installmentsSalesEnabled({...e,...bad,LAB_INSTALLMENTS_LIVE_SALES:"1"}),false);
+ }
+});
+test("fiscal document snapshot uses provider total and tax, not estimate",async()=>{
+ const {fiscalSnapshot}=await import("../src/lib/course-installments/stripe.ts");
+ const inv={number:"LAB-001",total:24999,total_excluding_tax:20660,total_taxes:[{amount:4339}],status_transitions:{finalized_at:now},automatic_tax:{status:"complete"}};
+ assert.deepEqual(fiscalSnapshot(inv),{fiscal_invoice_number:"LAB-001",fiscal_issued_at:new Date(now*1000).toISOString(),fiscal_base_minor:20660,fiscal_tax_minor:4339});
+ assert.deepEqual(fiscalSnapshot({...inv,total_excluding_tax:20661}),{});
+});
+test("conventional independent purchase stops deferred collection and records captured first without more charge",async()=>{
+ const f=fixtures();await f.checkout();f.db.hasOrdinaryPurchase=async()=>true;
+ await registerFirst(f.stripe,f.db,f.session.id,prices);
+ const p=await f.db.get("uid");assert.equal(p.stage,"review");assert.equal(p.review_reason,"ordinary_purchase_exists");assert.equal(p.first_intent_id,"pi_first");
+ assert.equal(f.calls.filter(x=>x[0]==="invoice").length,0);
+ const g=fixtures();await g.schedule();g.db.hasOrdinaryPurchase=async()=>true;
+ assert.equal(await collectDue(g.stripe,g.db,await g.db.get("uid"),(now+30*86400)*1000),false);
+ assert.equal((await g.db.get("uid")).stage,"review");
+ assert.equal(g.calls.filter(x=>x[0]==="collect").length,0);
+});
+test("expired verified unpaid checkout is restartable, old session cannot be reused",async()=>{
+ const f=fixtures();await f.checkout();
+ await f.db.patch("uid",{checkout_generation:0});
+ f.session.status="expired";f.session.payment_status="unpaid";f.session.payment_intent=null;
+ const old=f.stripe.checkout.sessions.create;f.stripe.checkout.sessions.create=async(params,opt)=>{const cs=await old(params,opt);return{...cs,id:"cs_test_next",status:"open",payment_status:"unpaid",url:"https://checkout.stripe.com/new"}};
+ const url=await startCheckout(f.stripe,f.db,await f.db.get("uid"),"test@example.invalid","https://test.invalid",prices);
+ assert.equal(url,"https://checkout.stripe.com/new");assert.equal((await f.db.get("uid")).checkout_id,"cs_test_next");assert.equal((await f.db.get("uid")).checkout_generation,1);
+});
+
+test("production-mode lifecycle mocked end-to-end: live marker and fiscal invoice, no real calls",async()=>{
+ const entries={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://otsbpiukzftacmvmkajy.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"fixture",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture",LAB_INSTALLMENTS_LIVE_SCHEMA_READY:"1",LAB_INSTALLMENTS_LIVE_PROCESSING:"1",LAB_INSTALLMENTS_LIVE_STRIPE_KEY:"rk_live_fixture",LAB_INSTALLMENTS_LIVE_WEBHOOK_SECRET:"whsec_fixture",LAB_INSTALLMENTS_LIVE_PMC:"pmc_fixture",LAB_INSTALLMENTS_LIVE_FIRST_PRICE:"price_first",LAB_INSTALLMENTS_LIVE_TOTAL_PRICE:"price_second"};
+ const previous=Object.fromEntries(Object.keys(entries).map(k=>[k,process.env[k]]));Object.assign(process.env,entries);
+ try{
+   const f=fixtures(true);await f.schedule();
+   const p=await f.db.get("uid");
+   assert.equal(p.fiscal_invoice_number,"LAB-001");assert.equal(p.fiscal_base_minor,20660);assert.equal(p.fiscal_tax_minor,4339);
+   assert.equal(f.calls[0][1].metadata.kind,"lab_two_payments_v1");
+   assert(!f.calls[0][1].custom_text.submit.message.includes("PRUEBA"));
+   const testMode=fixtures(false);await assert.rejects(testMode.checkout());
+   assert.equal(await collectDue(f.stripe,f.db,p,(now+30*86400)*1000),true);
+   assert.equal((await f.db.get("uid")).stage,"settled");
+   assert.equal(f.calls.filter(x=>x[0]==="collect").length,1);
+ }finally{for(const [k,v] of Object.entries(previous)){if(v===undefined)delete process.env[k];else process.env[k]=v;}}
+});
+
+test("verified invoice overpayment is flagged, never treated as another sale or silently refunded",async()=>{
+ const f=fixtures();await f.schedule();f.pay();f.invoice.amount_overpaid=12499;
+ await reconcileInvoice(f.stripe,f.db,f.invoice.id);
+ assert.equal((await f.db.get("uid")).review_reason,"invoice_overpaid");
+});
+test("private read-only finance header requires exactly the configured random secret",async()=>{
+ const {authorizeFinance}=await import("../src/lib/course-installments/finance-auth.ts");
+ const key="a".repeat(64);assert.equal(authorizeFinance(key,key),true);
+ assert.equal(authorizeFinance(null,key),false);assert.equal(authorizeFinance(key,undefined),false);
+ assert.equal(authorizeFinance("b".repeat(64),key),false);assert.equal(authorizeFinance("a","a"),false);
 });

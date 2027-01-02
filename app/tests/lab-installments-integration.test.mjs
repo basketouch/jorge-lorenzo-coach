@@ -34,8 +34,8 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
  try{
   await pg.exec(await readFile(new URL("./course-purchase-outbox.sql",import.meta.url),"utf8"));
   await pg.exec(`insert into public.cursos values (2);
-  alter table public.cursos add column slug text,add column activo boolean,add column en_venta boolean,add column fecha_apertura timestamptz,add column fecha_cierre timestamptz;
-  update public.cursos set slug='laboratorio-2526',activo=true,en_venta=true where id=2;
+  alter table public.cursos add column slug text,add column activo boolean,add column en_venta boolean,add column fecha_apertura timestamptz,add column fecha_cierre timestamptz,add column precio integer,add column web_precio integer;
+  update public.cursos set slug='laboratorio-2526',activo=true,en_venta=true,precio=24999,web_precio=24999 where id=2;
   grant select on public.cursos to service_role;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
   grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
@@ -53,7 +53,7 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
     const wh=[];
     for(const [k,v] of u.searchParams){
       if(["select","limit","on_conflict","order"].includes(k))continue;
-      if(v==="is.null")wh.push(column(k)+" is null");else if(v.startsWith("lte."))wh.push(column(k)+"<="+param(v.slice(4)));else{assert(v.startsWith("eq."));wh.push(column(k)+"="+param(v.slice(3)))}
+      if(v==="is.null")wh.push(column(k)+" is null");else if(v.startsWith("in.(")&&v.endsWith(")"))wh.push(column(k)+" in ("+v.slice(4,-1).split(",").map(param).join(",")+")");else if(v.startsWith("lte."))wh.push(column(k)+"<="+param(v.slice(4)));else{assert(v.startsWith("eq."));wh.push(column(k)+"="+param(v.slice(3)))}
     }
     const where=wh.length?" where "+wh.join(" and "):"";
     const select=u.searchParams.get("select")??"*",cols=select==="*"?"*":select.split(",").map(column).join(",");
@@ -65,11 +65,11 @@ test("signed webhook → unmodified route/core/admin SDK/store → PostgreSQL �
       const body=JSON.parse(init.body);
       sql="update public."+table+" set "+Object.entries(body).map(([k,v])=>column(k)+"="+param(v)).join(",")+where+" returning "+cols;
     }else{
-      assert.equal(method,"GET");sql="select "+cols+" from public."+table+where+(u.searchParams.get("limit")?" limit "+Number(u.searchParams.get("limit")):"");
+      assert(["GET","HEAD"].includes(method));sql="select "+cols+" from public."+table+where+(u.searchParams.get("limit")?" limit "+Number(u.searchParams.get("limit")):"");
     }
     await pg.exec("set role service_role");
     try{const rows=(await pg.query(sql,params)).rows;
-      return new Response(method==="POST"?null:JSON.stringify(rows),{status:method==="POST"?201:200,headers:{"Content-Type":"application/json"}});
+      return new Response(method==="POST"||method==="HEAD"?null:JSON.stringify(rows),{status:method==="POST"?201:200,headers:{"Content-Type":"application/json",...(method==="HEAD"?{"Content-Range":"0-"+Math.max(0,rows.length-1)+"/"+rows.length}:{})}});
     }finally{await pg.exec("reset role")}
    });requestChain=work.catch(()=>{});return work;
   };
