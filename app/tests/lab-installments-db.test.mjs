@@ -46,10 +46,12 @@ test("isolated PostgreSQL: access and private ledger, no incomplete purchase row
   assert.equal(await access(buyer,2),true);assert.equal(await access(other,2),false);
   await db.exec("update public.course_installment_plans set first_paid_at='2027-03-20T12:00:00Z',due_at='2027-04-19T12:00:00Z',second_paid_at='2027-04-19T12:00:00Z'");
   const ledger=(await db.query("select order_id,installment,gross_minor,extract(quarter from paid_at)::int as quarter from public.course_installment_cash_ledger order by installment")).rows;
+  const orders=(await db.query("select contract_gross_minor,confirmed_gross_minor,remaining_gross_minor,fiscal_status from public.course_installment_order_reconciliation")).rows;
+  assert.deepEqual(orders,[{contract_gross_minor:24999,confirmed_gross_minor:24999,remaining_gross_minor:0,fiscal_status:"pending_fiscal_document"}]);
   assert.equal(ledger.length,2);assert.equal(ledger[0].order_id,ledger[1].order_id);
   assert.deepEqual(ledger.map(r=>[r.installment,r.gross_minor,r.quarter]),[[1,12500,1],[2,12499,2]]);
   await db.exec("set role authenticated");
-  try{await assert.rejects(db.query("select * from public.course_installment_cash_ledger"))}finally{await db.exec("reset role")}
+  try{await assert.rejects(db.query("select * from public.course_installment_cash_ledger"));await assert.rejects(db.query("select * from public.course_installment_order_reconciliation"))}finally{await db.exec("reset role")}
   await db.exec("update public.course_installment_plans set stage='review',review_reason='charge.refunded'");
   assert.equal(await access(buyer,2),false);
   assert.equal(await access(buyer,1),true);

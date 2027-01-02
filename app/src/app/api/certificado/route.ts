@@ -1,3 +1,4 @@
+import { fullLabEntitlement } from "@/lib/course-installments/store";
 import { programa, minutosPrograma } from "@/lib/edicion-directos";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
 import { createClient } from "@/lib/supabase-server";
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest) {
 
   const { data: acceso } = await supabase.rpc("tiene_acceso", { p_curso_id: curso.id });
   if (!acceso) return NextResponse.json({ error: "El certificado es para quienes tienen el curso completo." }, { status: 403 });
+
+  if(!await fullLabEntitlement(user.id,curso.id).catch(()=>false))return NextResponse.json({error:"El certificado estará disponible cuando se complete el pago del Laboratorio."},{status:403});
 
   const estado = await estadoCertificado(admin, user.id, curso.id, edicion);
   if (!estado.abierto) return NextResponse.json({error:"El certificado se habilita al finalizar el último directo."},{status:409});

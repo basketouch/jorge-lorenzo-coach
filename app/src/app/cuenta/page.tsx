@@ -1,4 +1,5 @@
-import { sandboxEnabled } from "@/lib/course-installments/model";
+import { planStore } from "@/lib/course-installments/store";
+import { sandboxEnabled, accessAllowed, LAB_PLAN } from "@/lib/course-installments/model";
 import ScoutingCut from "../ver/[slug]/ScoutingCut";
 import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import { SCOUTING_SLUG } from "@/lib/scouting-payment-links";
@@ -54,6 +55,14 @@ export default async function CuentaPage() {
   for (const grant of grants) {
     const course = grant.modulos?.cursos;
     if (course?.slug === SCOUTING_SLUG) courses.set(course.slug, course);
+  }
+  if(labPilot){
+    const paymentPlan=await planStore().byUser(user.id);
+    if(paymentPlan&&accessAllowed(paymentPlan)&&!courses.has(LAB_PLAN.slug)){
+      const {data:lab,error}=await admin.from("cursos").select("slug,titulo,portada_url").eq("id",LAB_PLAN.courseId).maybeSingle();
+      if(error)throw new Error("No se pudo consultar el curso");
+      if(lab)courses.set(lab.slug,lab);
+    }
   }
   const individuales = grants.filter(g => g.modulos?.cursos?.slug !== SCOUTING_SLUG);
 

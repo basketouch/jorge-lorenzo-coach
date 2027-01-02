@@ -49,4 +49,19 @@ create view public.course_installment_cash_ledger with (security_invoker=true) a
  from public.course_installment_plans where second_paid_at is not null;
 revoke all on public.course_installment_cash_ledger from public,anon,authenticated;
 grant select on public.course_installment_cash_ledger to service_role;
+-- Order-level reconciliation: one commercial order, distinct cash movements.
+-- Do not infer the VAT quarter, invoice number or refunded balance from this view.
+create view public.course_installment_order_reconciliation with (security_invoker=true) as
+ select p.id as order_id,p.course_id,24999 as contract_gross_minor,'EUR'::text as currency,
+  p.first_paid_at as order_paid_first_at,p.stage,
+  case when p.first_paid_at is not null then 12500 else 0 end
+    +case when p.second_paid_at is not null then 12499 else 0 end as confirmed_gross_minor,
+  24999-case when p.first_paid_at is not null then 12500 else 0 end
+    -case when p.second_paid_at is not null then 12499 else 0 end as remaining_gross_minor,
+  p.first_intent_id,p.second_intent_id,p.invoice_id,
+  coalesce(p.review_reason,p.billing_issue) as review_reason,
+  'pending_fiscal_document'::text as fiscal_status
+ from public.course_installment_plans p where p.first_paid_at is not null;
+revoke all on public.course_installment_order_reconciliation from public,anon,authenticated;
+grant select on public.course_installment_order_reconciliation to service_role;
 commit;

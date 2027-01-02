@@ -1,3 +1,4 @@
+import { fullLabEntitlement } from "@/lib/course-installments/store";
 import {scoutingCutCode} from "@/lib/scouting-cut-code";
 import ScoutingCut from "./ScoutingCut";
 import { programa, minutosPrograma } from "@/lib/edicion-directos";
@@ -56,7 +57,7 @@ export default async function PlayerIndex({ params, searchParams }: { searchPara
   let certificadoPanel: ReactNode = null;
   const plan=acceso ? await programa(createAdminClient(),curso.id) : null;
   const grupo=plan?.certificado ? plan : null;
-  if ((slug === "laboratorio-2526" || scouting || grupo) && acceso) {
+  if ((slug === "laboratorio-2526" || scouting || grupo) && acceso && await fullLabEntitlement(user.id,curso.id).catch(()=>false)) {
     const admin = createAdminClient();
     const estado = await estadoCertificado(admin, user.id, curso.id,grupo);
     if (scouting && estado.sesion) {

@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase-admin";
-import { LAB_PLAN, TERMS_VERSION, type Plan } from "./model";
+import { LAB_PLAN, TERMS_VERSION, sandboxEnabled, type Plan } from "./model";
 
 export type Store = {
   get(id: string): Promise<Plan | null>;
@@ -36,4 +36,15 @@ export function planStore(): Store {
       return data as Plan|null;
     },
   };
+}
+
+/** Full-payment benefits only; existing independent purchases remain valid. */
+export async function fullLabEntitlement(userId:string, courseId:number):Promise<boolean> {
+  if(courseId!==LAB_PLAN.courseId||!sandboxEnabled())return true;
+  const admin=createAdminClient();
+  const {data:ordinary,error}=await admin.from("compras").select("id").eq("user_id",userId).eq("curso_id",courseId).limit(1);
+  if(error)throw new Error("No se pudo verificar la compra completa");
+  if(ordinary?.length)return true;
+  const plan=await planStore().byUser(userId);
+  return !!plan&&plan.stage==="settled"&&!!plan.second_paid_at&&!plan.review_reason;
 }

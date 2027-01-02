@@ -1,3 +1,5 @@
+import { LAB_PLAN, sandboxEnabled } from "@/lib/course-installments/model";
+import { planStore } from "@/lib/course-installments/store";
 import {openingAccess} from "@/lib/course-opening";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -21,10 +23,11 @@ export async function POST(req: NextRequest) {
 
   // Obtener email del usuario si está logueado
   let customerEmail: string | undefined;
+  let customerUserId: string | undefined;
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (user?.email) customerEmail = user.email;
+    if (user?.email) { customerEmail = user.email; customerUserId=user.id; }
   } catch { /* anónimo */ }
 
   const origin = process.env.VERCEL_ENV === "preview" ? req.nextUrl.origin : "https://www.jorgelorenzo.coach";
@@ -54,6 +57,11 @@ export async function POST(req: NextRequest) {
     const {data,error} = await admin.from("cursos").select("id,slug,stripe_price_id,activo,en_venta,fecha_apertura,fecha_cierre").eq("slug",metadata.slug).maybeSingle();
     if (error) return NextResponse.json({error:"No se pudo validar el curso"},{status:500});
     if (!data || data.id === SCOUTING_ID || data.stripe_price_id !== priceId) return NextResponse.json({error:"Curso o precio inválido"},{status:400});
+    // Only in the isolated pilot, prevent a signed-in student from paying the
+    // full price on top of a reserved or active installment plan. No live changes.
+    if(sandboxEnabled()&&data.id===LAB_PLAN.courseId&&customerUserId&&await planStore().byUser(customerUserId)){
+      return NextResponse.json({error:"Ya tienes un plan de pago del Laboratorio. Consúltalo en Mi cuenta."},{status:409});
+    }
     const special = data.activo && data.slug === "laboratorio-2526" && ((promotionCode === BF_PROMO_CODE && isBlackFridayOfferOpen()) || (entidad?.codigo && promotionCode === entidad.codigo));
     const abierto = data.activo && (data.en_venta || (data.fecha_apertura && Date.parse(data.fecha_apertura)<=ahora)) && (!data.fecha_cierre || Date.parse(data.fecha_cierre)>ahora);
     if (!special && !abierto) return NextResponse.json({error:"Curso no disponible para compra"},{status:400});
