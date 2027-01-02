@@ -16,7 +16,7 @@ export async function POST(req:NextRequest){
     if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
       const cs=event.data.object as Stripe.Checkout.Session;
       if(cs.metadata?.kind===MARKER)await registerFirst(stripe,store,cs.id,pilotPrices());
-    } else if(event.type==="invoice.paid"||event.type==="invoice.payment_failed"||event.type==="invoice.payment_action_required"||event.type==="invoice.voided"||event.type==="invoice.marked_uncollectible"){
+    } else if(event.type==="invoice.paid"||event.type==="invoice.payment_failed"||event.type==="invoice.payment_action_required"||event.type==="invoice.finalization_failed"||event.type==="invoice.finalized"||event.type==="invoice.voided"||event.type==="invoice.marked_uncollectible"){
       await reconcileInvoice(stripe,store,(event.data.object as Stripe.Invoice).id);
     } else if(event.type==="charge.refunded"||event.type==="charge.dispute.created"||event.type==="radar.early_fraud_warning.created"){
       const obj=event.data.object as Stripe.Charge|Stripe.Dispute|Stripe.Radar.EarlyFraudWarning;

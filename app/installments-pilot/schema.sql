@@ -6,10 +6,11 @@ create table public.course_installment_plans (
  user_id uuid not null references auth.users(id) on delete restrict,
  course_id integer not null references public.cursos(id),
  terms_version text not null check (terms_version='lab-2-cobros-v1'),
- stage text not null default 'reserved' check(stage in ('reserved','first_paid','scheduled','payment_failed','settled','review')),
+ stage text not null default 'reserved' check(stage in ('reserved','first_paid','scheduled','billing_review','payment_failed','settled','review')),
  checkout_id text unique, first_intent_id text unique, customer_id text unique,
  method_id text, invoice_id text unique, second_intent_id text unique,
  first_paid_at timestamptz, second_paid_at timestamptz, due_at timestamptz,
+ invoice_finalized_at timestamptz, billing_issue text,
  review_reason text,
  created_at timestamptz not null default now(),
  unique(user_id,course_id),
@@ -30,7 +31,8 @@ language sql stable security definer set search_path='' as $$
   where p.user_id=auth.uid() and p.course_id=p_curso_id and p.review_reason is null
    and p.first_paid_at is not null and (
      (p.stage='settled' and p.second_paid_at is not null) or
-     (p.stage in ('first_paid','scheduled','payment_failed') and now()<p.due_at+interval '168 hours')
+     (p.stage='billing_review' and p.billing_issue is not null) or
+     (p.stage in ('first_paid','scheduled','payment_failed') and now()<greatest(p.due_at,p.invoice_finalized_at)+interval '168 hours')
    ))
  );
 $$;
@@ -40,10 +42,10 @@ grant execute on function public.tiene_acceso(integer) to authenticated,service_
 -- not VAT declarations or net collections; flagged plans need charge-level reconciliation.
 create view public.course_installment_cash_ledger with (security_invoker=true) as
  select id as order_id, course_id, 1 as installment, first_intent_id as stripe_payment_id,
-  12500 as gross_minor, 'EUR'::text as currency, first_paid_at as paid_at, review_reason
+  12500 as gross_minor, 'EUR'::text as currency, first_paid_at as paid_at, coalesce(review_reason,billing_issue) as review_reason
  from public.course_installment_plans where first_paid_at is not null
  union all
- select id,course_id,2,second_intent_id,12499,'EUR'::text,second_paid_at,review_reason
+ select id,course_id,2,second_intent_id,12499,'EUR'::text,second_paid_at,coalesce(review_reason,billing_issue)
  from public.course_installment_plans where second_paid_at is not null;
 revoke all on public.course_installment_cash_ledger from public,anon,authenticated;
 grant select on public.course_installment_cash_ledger to service_role;

@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 export const LAB_PLAN = Object.freeze({ slug: "laboratorio-2526", courseId: 2, total: 24999, first: 12500, second: 12499, currency: "eur", days: 30, graceDays: 7 });
 export const TERMS_VERSION = "lab-2-cobros-v1";
 export const MARKER = "lab_two_payments_test";
-export type Stage = "reserved" | "first_paid" | "scheduled" | "payment_failed" | "settled" | "review";
+export type Stage = "reserved" | "first_paid" | "scheduled" | "billing_review" | "payment_failed" | "settled" | "review";
 export type Plan = {
   id: string; user_id: string; course_id: number; stage: Stage;
   checkout_id: string | null; first_intent_id: string | null; customer_id: string | null;
   method_id: string | null; invoice_id: string | null; second_intent_id: string | null;
   first_paid_at: string | null; second_paid_at: string | null; due_at: string | null;
+  invoice_finalized_at?: string | null; billing_issue?: string | null;
   review_reason: string | null; created_at: string;
 };
 export function dueFromFirstPaid(seconds: number) {
@@ -23,13 +24,17 @@ export function asId(value: unknown): string | null {
 export function accessAllowed(plan: Plan, now = Date.now()) {
   if (plan.review_reason || !plan.first_paid_at) return false;
   if (plan.stage === "settled" && !!plan.second_paid_at) return true;
-  return !!plan.due_at && ["first_paid","scheduled","payment_failed"].includes(plan.stage) &&
-    now < Date.parse(plan.due_at) + LAB_PLAN.graceDays * 86400000;
+  // Stripe could not issue the charge, so do not penalize the learner while
+  // the supplier investigates. This is not a permanent entitlement.
+  if(plan.stage==="billing_review"&&plan.billing_issue)return true;
+  const graceStart=Math.max(Date.parse(plan.due_at??""),Date.parse(plan.invoice_finalized_at??plan.due_at??""));
+  return ["first_paid","scheduled","payment_failed"].includes(plan.stage) &&
+    now < graceStart + LAB_PLAN.graceDays * 86400000;
 }
 // Only confirmed cash, never promised revenue or duplicate rows.
 export function paymentSummary(plan: Plan) {
   const received = (plan.first_paid_at ? LAB_PLAN.first : 0) + (plan.second_paid_at ? LAB_PLAN.second : 0);
-  return { orderId: plan.id, totalMinor: LAB_PLAN.total, receivedMinor: received, outstandingMinor: LAB_PLAN.total - received, currency: LAB_PLAN.currency, needsReview: !!plan.review_reason, firstPaidAt: plan.first_paid_at, secondPaidAt: plan.second_paid_at };
+  return { orderId: plan.id, totalMinor: LAB_PLAN.total, receivedMinor: received, outstandingMinor: LAB_PLAN.total - received, currency: LAB_PLAN.currency, needsReview: !!plan.review_reason || !!plan.billing_issue, firstPaidAt: plan.first_paid_at, secondPaidAt: plan.second_paid_at };
 }
 const productionProjectHashes = new Set(["9b8de6372e07125ee34f2eb83317f5ac200a4e9ff4a7fdafef239eb114454a3b", "97b8f9b2b689240b67a85420ccb1c79bffc1d8c7b93b895be15b3bd799bf0396"]);
 export function sandboxEnabled(env: Record<string,string|undefined> = process.env) {

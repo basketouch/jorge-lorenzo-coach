@@ -37,6 +37,10 @@ test("isolated PostgreSQL: access and private ledger, no incomplete purchase row
   await db.exec(`update public.course_installment_plans set stage='payment_failed',
      first_paid_at=now()-interval '912 hours',due_at=now()-interval '192 hours'`);
   assert.equal(await access(buyer,2),false);
+  await db.exec("update public.course_installment_plans set stage='billing_review',billing_issue='invoice_finalization_failed'");
+  assert.equal(await access(buyer,2),true);assert.equal(await access(other,2),false);
+  await db.exec("update public.course_installment_plans set stage='payment_failed',billing_issue=null,invoice_finalized_at=now()");
+  assert.equal(await access(buyer,2),true);
   await assert.rejects(db.exec("update public.course_installment_plans set stage='settled'"));
   await db.exec("update public.course_installment_plans set stage='settled',second_paid_at=now(),second_intent_id='pi_second'");
   assert.equal(await access(buyer,2),true);assert.equal(await access(other,2),false);

@@ -91,7 +91,7 @@ export async function registerFirst(stripe:Stripe,db:Store,sessionId:string,pric
 }
 
 export async function ensureSecondInvoice(stripe:Stripe,db:Store,plan:Plan,priceId:string) {
-  if(plan.review_reason||plan.stage==="settled"||!plan.first_intent_id||!plan.customer_id||!plan.method_id||!plan.due_at)return;
+  if(plan.review_reason||plan.stage==="settled"||plan.stage==="billing_review"||!plan.first_intent_id||!plan.customer_id||!plan.method_id||!plan.due_at)return;
   // A new standalone invoice is always non-advancing until its exact contents and stored id are verified.
   await verifiedCharge(stripe,plan.first_intent_id,LAB_PLAN.first,plan.customer_id);
   await assertPrice(stripe,priceId,LAB_PLAN.second);
@@ -143,8 +143,22 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
   const inv=await stripe.invoices.retrieve(invoiceId);
   verify(!inv.livemode&&inv.metadata?.kind===MARKER&&inv.metadata.plan_id===p.id&&asId(inv.customer)===p.customer_id,"Factura ajena");
   if(inv.status==="void"||inv.status==="uncollectible") {await markReview(db,p.id,"second_void_or_uncollectible");return;}
+  if(inv.status==="draft"){
+    if(inv.last_finalization_error||inv.automatic_tax?.status==="requires_location_inputs"||inv.automatic_tax?.status==="failed"){
+      // Distinguish an invoice the merchant could not issue from a declined card.
+      // The signed event triggers a canonical read; stale failures cannot undo a paid invoice.
+      await db.patch(p.id,{stage:"billing_review",billing_issue:"invoice_finalization_failed"},{stage:p.stage,review_reason:null});
+    }
+    return;
+  }
   if(inv.status!=="paid"){
-    if(inv.status==="open"&&inv.attempted)await db.patch(p.id,{stage:"payment_failed"},{stage:p.stage,review_reason:null});
+    if(inv.status==="open"&&p.stage!=="settled"){
+      const finalizedAt=inv.status_transitions?.finalized_at;
+      const patch:Partial<Plan>={stage:inv.attempted?"payment_failed":"scheduled",billing_issue:null};
+      if(finalizedAt)patch.invoice_finalized_at=stamp(finalizedAt);
+      // A late failure event cannot overwrite a concurrent settled/risk update.
+      await db.patch(p.id,patch,{stage:p.stage,review_reason:null,second_intent_id:null});
+    }
     return;
   }
   verify(inv.total===LAB_PLAN.second&&inv.amount_paid===LAB_PLAN.second&&inv.amount_remaining===0&&inv.currency==="eur","Segundo importe incorrecto");
@@ -157,7 +171,7 @@ export async function reconcileInvoice(stripe:Stripe,db:Store,invoiceId:string) 
   await verifiedCharge(stripe,p.first_intent_id!,LAB_PLAN.first,p.customer_id!);
   const secondPaidAt=paid[0].status_transitions.paid_at;
   verify(secondPaidAt,"Fecha de cobro ausente");
-  await db.patch(p.id,{stage:"settled",second_intent_id:pi,second_paid_at:stamp(secondPaidAt!)},{review_reason:null,second_intent_id:null});
+  await db.patch(p.id,{stage:"settled",billing_issue:null,second_intent_id:pi,second_paid_at:stamp(secondPaidAt!)},{review_reason:null,second_intent_id:null});
 }
 export async function blockRisk(stripe:Stripe,db:Store,piId:string,reason:string) {
   let p=await db.by("first_intent_id",piId)??await db.by("second_intent_id",piId);

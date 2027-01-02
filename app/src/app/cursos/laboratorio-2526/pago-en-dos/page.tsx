@@ -15,7 +15,7 @@ export default async function TwoPayments(){
   if(!user?.email_confirmed_at)redirect("/login?redirect=/cursos/laboratorio-2526/pago-en-dos");
   const plan=await planStore().byUser(user.id);
   const summary=plan?paymentSummary(plan):null;
-  const recovery=plan?.stage==="payment_failed"?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
+  const recovery=plan&&["payment_failed","scheduled"].includes(plan.stage)?await recoveryLink(sandboxStripe(),plan).catch(()=>null):null;
   return <main className="container" style={{maxWidth:620,padding:"90px 20px 50px"}}>
     <p className="section-label">Entorno de pruebas · No hay cobros reales</p>
     <h1>Laboratorio 25/26</h1>
@@ -29,6 +29,7 @@ export default async function TwoPayments(){
       {plan.due_at&&<p>Fecha prevista del segundo cobro: {new Date(plan.due_at).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid"})}</p>}
       {plan.review_reason?<p role="status">Pago en revisión. Contacta con soporte.</p>:
        plan.second_paid_at?<p>Pago completo. Acceso permanente.</p>:
+       plan.stage==="billing_review"?<p role="status">No hemos podido emitir el segundo cobro. Lo estamos revisando. Mantienes el acceso al curso y no debes realizar otro pago.</p>:
        plan.stage==="payment_failed"?<p>Segundo pago pendiente. Stripe puede solicitar que confirmes o actualices tu método de pago.</p>:
        plan.first_paid_at?<p>Primer pago confirmado. El segundo se programa automáticamente.</p>:<p>Pendiente de confirmar el primer cobro.</p>}
       {recovery&&<a href={recovery} className="btn-secondary">Completar el segundo pago en Stripe →</a>}

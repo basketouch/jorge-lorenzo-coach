@@ -160,3 +160,27 @@ test("late webhook cannot schedule date in past or create replacement invoice",a
   await assert.rejects(registerFirst(f.stripe,f.db,f.session.id,prices));
   assert.equal(f.calls.filter(x=>x[0]==="invoice").length,0);
 });
+test("invoice finalization failure preserves temporary access and retries only the same invoice",async()=>{
+  const f=fixtures();await f.schedule();
+  f.invoice.last_finalization_error={code:"customer_tax_location_invalid"};
+  f.invoice.automatic_tax={status:"requires_location_inputs"};
+  await reconcileInvoice(f.stripe,f.db,f.invoice.id);
+  let p=await f.db.get("uid");
+  assert.equal(p.stage,"billing_review");assert.equal(p.billing_issue,"invoice_finalization_failed");
+  assert.equal(paymentSummary(p).needsReview,true);
+  assert(accessAllowed(p,(now+45*86400)*1000));
+  await registerFirst(f.stripe,f.db,f.session.id,prices);
+  assert.equal(f.calls.filter(x=>x[0]==="invoice").length,1);
+  // Same invoice is issued after the supplier resolves the location.
+  f.invoice.last_finalization_error=null;f.invoice.automatic_tax={status:"complete"};
+  f.invoice.status="open";f.invoice.attempted=true;f.invoice.status_transitions={finalized_at:now+45*86400};
+  await reconcileInvoice(f.stripe,f.db,f.invoice.id);
+  p=await f.db.get("uid");assert.equal(p.stage,"payment_failed");assert.equal(p.billing_issue,null);
+  assert(accessAllowed(p,(now+51*86400)*1000));assert(!accessAllowed(p,(now+52*86400)*1000));
+  f.pay();await reconcileInvoice(f.stripe,f.db,f.invoice.id);
+  p=await f.db.get("uid");assert.equal(p.stage,"settled");assert(accessAllowed(p,(now+500*86400)*1000));
+  // A stale finalization event retrieves the canonical paid invoice: no downgrade.
+  await reconcileInvoice(f.stripe,f.db,f.invoice.id);
+  assert.equal((await f.db.get("uid")).stage,"settled");
+  assert.equal(f.calls.filter(x=>x[0]==="invoice").length,1);
+});

@@ -41,9 +41,11 @@ test("pilot route unavailable by default, signature and livemode checks",async()
 test("actual webhook routes known lifecycle events only",async()=>{
  flags.enabled=true;flags.calls=[];
  await webhook(req(event("checkout.session.completed",{id:"cs_test_standard",metadata:{slug:"scouting"}})));
+ await webhook(req(event("invoice.finalization_failed",{id:"in_second"})));
+ await webhook(req(event("invoice.finalized",{id:"in_second"})));
  await webhook(req(event("invoice.paid",{id:"in_second"})));
  await webhook(req(event("charge.refunded",{payment_intent:"pi_first"})));
- assert.deepEqual(flags.calls,[["second","in_second"],["risk","pi_first","charge.refunded"]]);
+ assert.deepEqual(flags.calls,[["second","in_second"],["second","in_second"],["second","in_second"],["risk","pi_first","charge.refunded"]]);
 });
 test("actual checkout route requires explicit consent, origin and verified user; approved existing purchases protected",async()=>{
  flags.enabled=false;assert.equal((await checkout(order())).status,404);
